@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trust Domain Zero: The Forged SVID — Cyber Noir Forensics</title>
+<style>
+  :root {
+    --bg: #050810;
+    --panel: #0b1120;
+    --panel2: #10192e;
+    --border: #213459;
+    --cyan: #38e8ff;
+    --crimson: #ff3864;
+    --amber: #f5b942;
+    --emerald: #34d399;
+    --violet: #a78bfa;
+    --text: #dce8ff;
+    --muted: #7f97bf;
+    --mono: "Menlo", "Consolas", "SFMono-Regular", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #131e3b 0%, #050810 60%, #030409 100%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 22px;
+    background: rgba(9, 14, 27, 0.96);
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    font-family: var(--mono);
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .brand .sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .hud-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--amber);
+  }
+  button {
+    font-family: var(--mono);
+    font-size: 0.77rem;
+    padding: 7px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: #132038;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--cyan); color: var(--cyan); background: #1a2d4f; }
+  button.primary { border-color: var(--cyan); color: #04101c; background: var(--cyan); font-weight: 700; }
+  button.primary:hover { background: #6ef1ff; }
+  button.danger { border-color: var(--crimson); color: #fff; background: #5a1228; }
+  button.danger:hover { background: var(--crimson); }
+  button.sealed { border-color: var(--emerald); color: var(--emerald); background: #0c2c24; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .act-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 22px;
+    background: rgba(11, 17, 32, 0.85);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .act-btn {
+    flex: 1;
+    min-width: 185px;
+    text-align: left;
+    padding: 8px 12px;
+  }
+  .act-btn.active {
+    border-color: var(--cyan);
+    background: #132946;
+    color: var(--cyan);
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    gap: 16px;
+    padding: 16px 22px;
+    max-width: 1460px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: rgba(11, 17, 32, 0.93);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .narrative {
+    font-size: 0.92rem;
+    line-height: 1.62;
+    color: #cfdef7;
+  }
+  .narrative strong { color: var(--amber); }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 680px) {
+    .probe-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .probe-btn.used {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: #0d2722;
+  }
+  .terminal {
+    background: #04070e;
+    border: 1px solid #1d2f52;
+    border-radius: 6px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    min-height: 250px;
+    max-height: 310px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: #b7d3ff;
+  }
+  .term-line-cmd { color: var(--cyan); font-weight: 700; }
+  .term-line-warn { color: var(--crimson); }
+  .term-line-ok { color: var(--emerald); }
+  .term-line-note { color: var(--amber); }
+  .cli-row {
+    display: flex;
+    gap: 8px;
+  }
+  .cli-row input {
+    flex: 1;
+    background: #060b16;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 11px;
+    color: var(--cyan);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    outline: none;
+  }
+  .cli-row input:focus { border-color: var(--cyan); }
+
+  .suspect-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+  }
+  .suspect-role { font-size: 0.74rem; color: var(--muted); }
+  .meter-track {
+    width: 100%;
+    height: 8px;
+    background: #060b16;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid #1f3257;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--amber), var(--crimson));
+    transition: width 0.25s ease;
+  }
+  .gate-item {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .gate-item.locked {
+    border-color: var(--emerald);
+    background: #0b2420;
+  }
+  .gate-desc { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+  .evidence-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 170px;
+    overflow-y: auto;
+  }
+  .ev-pill {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    padding: 6px 9px;
+    border-left: 3px solid var(--violet);
+    background: #0e172c;
+    border-radius: 3px;
+    color: #d6e4ff;
+  }
+  .tribunal-box {
+    background: #101528;
+    border: 1px solid var(--crimson);
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .verdict-banner {
+    display: none;
+    padding: 14px;
+    border-radius: 6px;
+    border: 1px solid var(--cyan);
+    background: #091c2e;
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+  .verdict-banner.show { display: block; }
+  footer {
+    margin-top: auto;
+    padding: 12px 22px;
+    background: rgba(8, 12, 23, 0.96);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  footer a {
+    color: var(--cyan);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--cyan);
+  }
+  footer a:hover { color: var(--amber); border-color: var(--amber); }
+  .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Trust Domain Zero: The Forged SVID</h1>
+    <div class="sub">ITCH57 // SPIFFE/SPIRE + GraphQL Federation + FluxCD GitOps Cyber-Noir Forensics (100% Offline)</div>
+  </div>
+  <div class="hud-controls">
+    <span class="badge" id="hudAct">ACT 1 / 4</span>
+    <span class="badge" id="hudProbes">PROBES: 0 / 6</span>
+    <span class="badge" id="hudGates">IDENTITYGUARD: 0 / 3</span>
+    <button id="btnSave" type="button">SAVE</button>
+    <button id="btnLoad" type="button">LOAD</button>
+    <button id="btnReset" class="danger" type="button">RESET</button>
+  </div>
+</header>
+
+<nav class="act-bar" id="actBar">
+  <button class="act-btn active" data-act="1" type="button">ACT 1: Forged X.509-SVID</button>
+  <button class="act-btn" data-act="2" type="button">ACT 2: Supergraph Depth Storm</button>
+  <button class="act-btn" data-act="3" type="button">ACT 3: Phantom FluxCD Drift</button>
+  <button class="act-btn" data-act="4" type="button">ACT 4: IdentityGuard Tribunal</button>
+</nav>
+
+<main>
+  <section class="col">
+    <div class="card">
+      <div class="card-title">
+        <span id="actTitle">ACT 1 // THE FORGED WORKLOAD IDENTITY</span>
+        <span id="saveToast" style="color:var(--emerald);font-size:0.74rem;"></span>
+      </div>
+      <div class="narrative" id="actNarrative"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>OFFLINE FORENSIC CLI TERMINAL (6 PROBES)</span>
+        <span style="color:var(--muted);font-size:0.72rem;">Type command or click probe</span>
+      </div>
+      <div class="probe-grid" id="probeGrid">
+        <button class="probe-btn" data-cmd="spiffe-svid-trace" type="button">spiffe-svid-trace</button>
+        <button class="probe-btn" data-cmd="spire-attest-dump" type="button">spire-attest-dump</button>
+        <button class="probe-btn" data-cmd="gql-depth-scan" type="button">gql-depth-scan</button>
+        <button class="probe-btn" data-cmd="apollo-router-diff" type="button">apollo-router-diff</button>
+        <button class="probe-btn" data-cmd="flux-kustomize-audit" type="button">flux-kustomize-audit</button>
+        <button class="probe-btn" data-cmd="trust-domain-seal" type="button">trust-domain-seal</button>
+      </div>
+      <div class="terminal" id="terminalOut"></div>
+      <div class="cli-row">
+        <input id="cliInput" type="text" placeholder="Enter probe (e.g. spiffe-svid-trace, help, status, clear)..." autocomplete="off">
+        <button id="btnRunCli" class="primary" type="button">EXECUTE</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>COLLECTED FORENSIC EVIDENCE ARTIFACTS</span>
+        <span id="evCount" style="color:var(--violet);">0 / 6</span>
+      </div>
+      <div class="evidence-list" id="evidenceList">
+        <div class="ev-pill">Awaiting CLI forensic probes... Run `spiffe-svid-trace` to begin Act 1.</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col">
+    <div class="card">
+      <div class="card-title">
+        <span>DYNAMIC SUSPECT EXPOSURE MATRIX (3)</span>
+        <span style="color:var(--amber);font-size:0.72rem;">LIVE TELEMETRY</span>
+      </div>
+      <div id="suspectMatrix"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>IDENTITYGUARD REMEDIATION GATES (3)</span>
+        <span style="color:var(--emerald);font-size:0.72rem;">ZERO-TRUST LOCK</span>
+      </div>
+      <div id="gatesBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>ACT 4 // IDENTITYGUARD TRIBUNAL VERDICT</span>
+        <span style="color:var(--crimson);font-size:0.72rem;">S / A / B / F ENDINGS</span>
+      </div>
+      <div class="tribunal-box">
+        <div style="font-size:0.82rem;color:#c9dbf8;">
+          Cross-check all 6 CLI traces, lock all 3 IdentityGuard gates, then indict the insider who forged the wildcard SVID and poisoned the Apollo Federation router.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="danger" data-accuse="elena" type="button">INDICT ELENA VANCE</button>
+          <button class="danger" data-accuse="marcus" type="button">INDICT MARCUS KORR</button>
+          <button class="danger" data-accuse="soren" type="button">INDICT DR. TAKAHASHI</button>
+        </div>
+      </div>
+      <div class="verdict-banner" id="verdictBanner"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <div>Laabe Studio / QuanTong Master Inc // ITCH57 Offline Noir Engine v6.4</div>
+  <div class="footer-links">
+    <a href="https://laabe-studio.pages.dev/tools/tool_302/" target="_blank" rel="noopener noreferrer">Free Scanner: Tool #302</a>
+    <a href="https://laabe-studio.pages.dev/pro/ls-137/" target="_blank" rel="noopener noreferrer">Enterprise Pack: LS-137</a>
+    <a href="https://laabe-studio.pages.dev/substack/issue-207/" target="_blank" rel="noopener noreferrer">Substack Dispatch #207</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "itch57_trust_domain_zero_save_v1";
+
+  var ACTS = {
+    1: {
+      title: "ACT 1 // THE FORGED WORKLOAD IDENTITY",
+      html: "At 03:17 UTC inside Sector-9 Core Cluster, a rogue payment microservice presented a valid-looking X.509-SVID claiming <strong>spiffe://prod.laabe.internal/ns/treasury/sa/ledger-admin</strong> with an abnormal 72-hour TTL. Run <strong>spiffe-svid-trace</strong> and <strong>spire-attest-dump</strong> to inspect the forged SAN URI and wildcard SPIRE node selector."
+    },
+    2: {
+      title: "ACT 2 // THE RECURSIVE SUPERGRAPH STORM",
+      html: "Minutes after the forged SVID bypassed mTLS peering, the Apollo GraphQL Federation router absorbed a 19-level recursive alias query while introspection was mysteriously re-enabled in production. Execute <strong>gql-depth-scan</strong> and <strong>apollo-router-diff</strong> to uncover who stripped the query depth ceiling and exported the internal subgraph schema."
+    },
+    3: {
+      title: "ACT 3 // THE PHANTOM FLUXCD GITOPS DRIFT",
+      html: "No manual kubectl exec occurred — the sabotage arrived via an unsigned OCI artifact reconciled by FluxCD Kustomization with <strong>verify: null</strong> and a drifted <strong>cluster-admin</strong> binding. Run <strong>flux-kustomize-audit</strong> and <strong>trust-domain-seal</strong> to trace the signing key bypass back to its operator."
+    },
+    4: {
+      title: "ACT 4 // IDENTITYGUARD TRIBUNAL",
+      html: "Every forensic signal converges. Lock all three <strong>IdentityGuard</strong> remediation gates (SPIFFE/SPIRE 1h TTL + strict selectors, Apollo Router depth<=6 + persisted queries, FluxCD Cosign OCI verification), then deliver your tribunal indictment to unlock Ending <strong>S / A / B / F</strong>."
+    }
+  };
+
+  var PROBES = {
+    "spiffe-svid-trace": {
+      act: 1,
+      evidence: "E1: Forged X.509-SVID issued with TTL=72h (259200s) under wildcard trust domain `spiffe://*.laabe.internal`.",
+      exposure: { elena: 22, marcus: 28, soren: 8 },
+      output: [
+        { cls: "term-line-cmd", text: "$ spiffe-svid-trace --workload treasury/ledger-admin --verify-chain" },
+        { cls: "term-line-warn", text: "[CRITICAL] SVID SAN URI: spiffe://shadow-gw.laabe.internal/ns/gateway/sa/router-proxy" },
+        { cls: "term-line-warn", text: "[CRITICAL] X.509 Validity Window: 72h 00m (Policy Max: 1h 00m) | Trust Domain Wildcard: MATCHED" },
+        { cls: "term-line-note", text: "[TRACE] Leaf cert requested from gateway pod owned by Supergraph Team (Operator Tag: MK-409)." }
+      ]
+    },
+    "spire-attest-dump": {
+      act: 1,
+      evidence: "E2: SPIRE Server registration entry #884 modified to accept bare `k8s:ns:gateway` without pod UID/image digest attestation.",
+      exposure: { elena: 28, marcus: 22, soren: 10 },
+      output: [
+        { cls: "term-line-cmd", text: "$ spire-attest-dump --entry-id 884 --diff-baseline" },
+        { cls: "term-line-warn", text: "[DRIFT] Selector downgraded: k8s:pod-image-digest REMOVED -> replaced with k8s:ns:gateway" },
+        { cls: "term-line-note", text: "[AUDIT] Elena Vance approved emergency staging template; Marcus Korr promoted it to prod at 03:02 UTC." }
+      ]
+    },
+    "gql-depth-scan": {
+      act: 2,
+      evidence: "E3: Apollo Supergraph hit by 19-level cyclic `account -> ledger -> parent -> account` query with `introspection: true`.",
+      exposure: { elena: 6, marcus: 34, soren: 12 },
+      output: [
+        { cls: "term-line-cmd", text: "$ gql-depth-scan --router prod-supergraph --window 15m" },
+        { cls: "term-line-warn", text: "[ALERT] Query Depth=19 (Limit: UNBOUNDED) | Alias Fanout=420 | Introspection=__schema ALLOWED" },
+        { cls: "term-line-note", text: "[FORENSIC] Malicious payload queried private subgraph `treasury-settlement` using forged SVID mTLS header." }
+      ]
+    },
+    "apollo-router-diff": {
+      act: 2,
+      evidence: "E4: Commit `9e41b0c` by `marcus.korr` disabled `limits.max_depth` and bypassed `persisted_queries.safelist`.",
+      exposure: { elena: 8, marcus: 36, soren: 8 },
+      output: [
+        { cls: "term-line-cmd", text: "$ apollo-router-diff --config router.yaml --against golden-v6.4" },
+        { cls: "term-line-warn", text: " - limits.max_depth: 6          -> + limits.max_depth: 0 (DISABLED)" },
+        { cls: "term-line-warn", text: " - introspection: false         -> + introspection: true" },
+        { cls: "term-line-warn", text: " - persisted_queries: enforce   -> + persisted_queries: allow_arbitrary" },
+        { cls: "term-line-note", text: "[SIG] Config pushed from workstation token belonging to Marcus Korr (Gateway Lead)." }
+      ]
+    },
+    "flux-kustomize-audit": {
+      act: 3,
+      evidence: "E5: FluxCD OCIRepository `gateway-overlay` ran with `verify: null` (Cosign skipped) and `prune: false`, masking drift.",
+      exposure: { elena: 10, marcus: 24, soren: 30 },
+      output: [
+        { cls: "term-line-cmd", text: "$ flux-kustomize-audit --namespace flux-system --strict" },
+        { cls: "term-line-warn", text: "[CRITICAL] OCIRepository/gateway-overlay: cosign verify block MISSING (unsigned digest accepted)" },
+        { cls: "term-line-warn", text: "[CRITICAL] Kustomization/prod-router: spec.prune=false | force=true | RBAC escalation detected" },
+        { cls: "term-line-note", text: "[AUDIT] Dr. Takahashi flagged verify=null in ticket #4412, but Marcus Korr overrode the Flux reconciliation gate." }
+      ]
+    },
+    "trust-domain-seal": {
+      act: 3,
+      evidence: "E6: Cross-correlation proves Marcus Korr chained Elena's staging SPIRE template + Flux unsigned OCI to hijack Supergraph settlement.",
+      exposure: { elena: 6, marcus: 30, soren: 8 },
+      output: [
+        { cls: "term-line-cmd", text: "$ trust-domain-seal --correlate-identities --timeline" },
+        { cls: "term-line-ok", text: "[CORRELATION 99.4%] 03:02 SPIRE selector weaken -> 03:09 Unsigned Flux OCI push -> 03:17 Forged SVID + GQL Depth=19." },
+        { cls: "term-line-warn", text: "[PRIMARY CULPRIT CONFIRMED] Operator Key MK-409 (Marcus Korr) executed the end-to-end trust domain breach." },
+        { cls: "term-line-ok", text: "[READY] All IdentityGuard gates ready to lock. Proceed to ACT 4 Tribunal." }
+      ]
+    }
+  };
+
+  var SUSPECTS = [
+    { id: "elena", name: "Elena Vance", role: "Platform PKI Architect (Authored staging SPIRE template)" },
+    { id: "marcus", name: "Marcus Korr", role: "Supergraph Gateway Lead (Operator Key MK-409)" },
+    { id: "soren", name: "Dr. Soren Takahashi", role: "GitOps Release Auditor (FluxCD Policy Maintainer)" }
+  ];
+
+  var GATES = [
+    {
+      id: "g1",
+      title: "Gate 1: SPIFFE/SPIRE Strict Attestation",
+      desc: "Enforce 1h SVID TTL, ban wildcard trust domains, require k8s pod-image-digest attestation.",
+      reqProbe: "spire-attest-dump"
+    },
+    {
+      id: "g2",
+      title: "Gate 2: Apollo Router Supergraph Shield",
+      desc: "Lock max_depth <= 6, disable prod introspection, enforce persisted-query safelist.",
+      reqProbe: "apollo-router-diff"
+    },
+    {
+      id: "g3",
+      title: "Gate 3: FluxCD Cosign OCI & Drift Seal",
+      desc: "Require Cosign keyless OCI verification, set spec.prune: true, revoke cluster-admin drift.",
+      reqProbe: "flux-kustomize-audit"
+    }
+  ];
+
+  function freshState() {
+    return {
+      act: 1,
+      probesRun: [],
+      gatesLocked: [],
+      exposure: { elena: 10, marcus: 12, soren: 10 },
+      verdict: null,
+      logs: [
+        { cls: "term-line-ok", text: "LAABE IDENTITYGUARD FORENSIC SHELL v6.4.0 // OFFLINE MODE" },
+        { cls: "term-line-note", text: "Type `help` or click any of the 6 forensic probe buttons above." }
+      ]
+    };
+  }
+
+  var state = freshState();
+
+  function el(id) { return document.getElementById(id); }
+
+  function appendLog(cls, text) {
+    state.logs.push({ cls: cls, text: text });
+    if (state.logs.length > 90) {
+      state.logs = state.logs.slice(state.logs.length - 90);
+    }
+  }
+
+  function runProbe(cmd) {
+    var clean = String(cmd || "").trim().toLowerCase();
+    if (!clean) return;
+    if (clean === "help") {
+      appendLog("term-line-cmd", "$ help");
+      appendLog("term-line-note", "Commands: spiffe-svid-trace | spire-attest-dump | gql-depth-scan | apollo-router-diff | flux-kustomize-audit | trust-domain-seal | status | clear");
+      render();
+      return;
+    }
+    if (clean === "clear") {
+      state.logs = [{ cls: "term-line-ok", text: "Terminal buffer cleared. Probes retained in forensic ledger." }];
+      render();
+      return;
+    }
+    if (clean === "status") {
+      appendLog("term-line-cmd", "$ status");
+      appendLog("term-line-ok", "Probes: " + state.probesRun.length + "/6 | Gates Sealed: " + state.gatesLocked.length + "/3 | Act: " + state.act);
+      render();
+      return;
+    }
+    var spec = PROBES[clean];
+    if (!spec) {
+      appendLog("term-line-warn", "Unknown probe `" + clean + "`. Type `help` for valid offline commands.");
+      render();
+      return;
+    }
+    for (var i = 0; i < spec.output.length; i++) {
+      appendLog(spec.output[i].cls, spec.output[i].text);
+    }
+    if (state.probesRun.indexOf(clean) === -1) {
+      state.probesRun.push(clean);
+      state.exposure.elena = Math.min(100, state.exposure.elena + spec.exposure.elena);
+      state.exposure.marcus = Math.min(100, state.exposure.marcus + spec.exposure.marcus);
+      state.exposure.soren = Math.min(100, state.exposure.soren + spec.exposure.soren);
+      if (state.probesRun.length >= 2 && state.act < 2) state.act = 2;
+      if (state.probesRun.length >= 4 && state.act < 3) state.act = 3;
+      if (state.probesRun.length >= 6 && state.act < 4) state.act = 4;
+    }
+    render();
+  }
+
+  function lockGate(gateId) {
+    var g = null;
+    for (var i = 0; i < GATES.length; i++) {
+      if (GATES[i].id === gateId) g = GATES[i];
+    }
+    if (!g) return;
+    if (state.gatesLocked.indexOf(gateId) !== -1) return;
+    if (state.probesRun.indexOf(g.reqProbe) === -1) {
+      appendLog("term-line-warn", "[BLOCKED] Run probe `" + g.reqProbe + "` before locking " + g.title + ".");
+      render();
+      return;
+    }
+    state.gatesLocked.push(gateId);
+    appendLog("term-line-ok", "[IDENTITYGUARD SEALED] " + g.title + " active in cluster.");
+    render();
+  }
+
+  function indict(suspectId) {
+    var probes = state.probesRun.length;
+    var gates = state.gatesLocked.length;
+    var rank = "F";
+    var headline = "";
+    var detail = "";
+
+    if (suspectId === "marcus" && probes === 6 && gates === 3) {
+      rank = "S";
+      headline = "ENDING S // TRUST DOMAIN SOVEREIGNTY RESTORED";
+      detail = "Flawless forensic chain! Marcus Korr is apprehended with all 6 cryptographic artifacts intact, and all 3 IdentityGuard gates (SPIFFE 1h TTL, Apollo Router depth<=6, FluxCD Cosign OCI) seal Sector-9 against future supply-chain hijacks.";
+    } else if (suspectId === "marcus" && (probes >= 4 || gates >= 2)) {
+      rank = "A";
+      headline = "ENDING A // CULPRIT CONTAINED, HARDENING INCOMPLETE";
+      detail = "You correctly indicted Marcus Korr, halting the forged SVID breach. However, leaving " + (3 - gates) + " IdentityGuard gate(s) open or " + (6 - probes) + " probe(s) uncollected leaves residual exposure in the Supergraph pipeline.";
+    } else if (suspectId === "marcus") {
+      rank = "B";
+      headline = "ENDING B // PREMATURE ARREST ON THIN EVIDENCE";
+      detail = "Right suspect (Marcus Korr), weak tribunal dossier (" + probes + "/6 probes, " + gates + "/3 gates). Defense counsel challenges the unsigned FluxCD chain while temporary router downtime hits billing.";
+    } else {
+      rank = "F";
+      headline = "ENDING F // WRONGFUL INDICTMENT — TRUST DOMAIN COLLAPSE";
+      detail = "You indicted the wrong engineer while Marcus Korr rotated a second wildcard X.509-SVID and drained the treasury subgraph via recursive GraphQL queries. Reset or Load to rerun the forensic probes.";
+    }
+
+    state.act = 4;
+    state.verdict = { rank: rank, headline: headline, detail: detail };
+    appendLog(rank === "S" ? "term-line-ok" : "term-line-warn", "[TRIBUNAL VERDICT] " + headline);
+    render();
+  }
+
+  function saveGame() {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      el("saveToast").textContent = "SAVED TO LOCALSTORAGE";
+      setTimeout(function () { el("saveToast").textContent = ""; }, 2200);
+    } catch (e) {
+      el("saveToast").textContent = "STORAGE UNAVAILABLE";
+    }
+  }
+
+  function loadGame() {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        el("saveToast").textContent = "NO SAVED DOSSIER";
+        return;
+      }
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.act === "number") {
+        state = parsed;
+        el("saveToast").textContent = "DOSSIER RESTORED";
+        setTimeout(function () { el("saveToast").textContent = ""; }, 2200);
+        render();
+      }
+    } catch (e) {
+      el("saveToast").textContent = "LOAD ERROR";
+    }
+  }
+
+  function render() {
+    el("hudAct").textContent = "ACT " + state.act + " / 4";
+    el("hudProbes").textContent = "PROBES: " + state.probesRun.length + " / 6";
+    el("hudGates").textContent = "IDENTITYGUARD: " + state.gatesLocked.length + " / 3";
+
+    var actObj = ACTS[state.act] || ACTS[1];
+    el("actTitle").textContent = actObj.title;
+    el("actNarrative").innerHTML = actObj.html;
+
+    var actBtns = document.querySelectorAll(".act-btn");
+    for (var a = 0; a < actBtns.length; a++) {
+      var num = Number(actBtns[a].getAttribute("data-act"));
+      actBtns[a].classList.toggle("active", num === state.act);
+    }
+
+    var pBtns = document.querySelectorAll(".probe-btn");
+    for (var p = 0; p < pBtns.length; p++) {
+      var c = pBtns[p].getAttribute("data-cmd");
+      pBtns[p].classList.toggle("used", state.probesRun.indexOf(c) !== -1);
+    }
+
+    var term = el("terminalOut");
+    term.innerHTML = "";
+    for (var i = 0; i < state.logs.length; i++) {
+      var div = document.createElement("div");
+      div.className = state.logs[i].cls;
+      div.textContent = state.logs[i].text;
+      term.appendChild(div);
+    }
+    term.scrollTop = term.scrollHeight;
+
+    el("evCount").textContent = state.probesRun.length + " / 6";
+    var evBox = el("evidenceList");
+    evBox.innerHTML = "";
+    if (state.probesRun.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "ev-pill";
+      empty.textContent = "Awaiting CLI forensic probes... Run `spiffe-svid-trace` to begin Act 1.";
+      evBox.appendChild(empty);
+    } else {
+      for (var k = 0; k < state.probesRun.length; k++) {
+        var pill = document.createElement("div");
+        pill.className = "ev-pill";
+        pill.textContent = PROBES[state.probesRun[k]].evidence;
+        evBox.appendChild(pill);
+      }
+    }
+
+    var sm = el("suspectMatrix");
+    sm.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      var sup = SUSPECTS[s];
+      var pct = state.exposure[sup.id] || 0;
+      var sc = document.createElement("div");
+      sc.className = "suspect-card";
+      sc.innerHTML =
+        "<div class='suspect-head'><span>" + sup.name + "</span><span style='color:var(--crimson)'>" + pct + "% EXPOSURE</span></div>" +
+        "<div class='suspect-role'>" + sup.role + "</div>" +
+        "<div class='meter-track'><div class='meter-fill' style='width:" + pct + "%'></div></div>";
+      sm.appendChild(sc);
+    }
+
+    var gb = el("gatesBox");
+    gb.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      var gate = GATES[g];
+      var locked = state.gatesLocked.indexOf(gate.id) !== -1;
+      var item = document.createElement("div");
+      item.className = "gate-item" + (locked ? " locked" : "");
+      var left = document.createElement("div");
+      left.innerHTML = "<div style='font-family:var(--mono);font-size:0.8rem;color:" + (locked ? "var(--emerald)" : "var(--text)") + "'>" + gate.title + "</div>" +
+        "<div class='gate-desc'>" + gate.desc + "</div>";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = locked ? "sealed" : "primary";
+      btn.textContent = locked ? "SEALED" : "LOCK GATE";
+      btn.disabled = locked;
+      btn.setAttribute("data-gate", gate.id);
+      btn.addEventListener("click", (function (gid) { return function () { lockGate(gid); }; })(gate.id));
+      item.appendChild(left);
+      item.appendChild(btn);
+      gb.appendChild(item);
+    }
+
+    var vb = el("verdictBanner");
+    if (state.verdict) {
+      vb.className = "verdict-banner show";
+      vb.innerHTML = "<div style='color:var(--amber);font-weight:700;margin-bottom:6px;'>RANK " + state.verdict.rank + " — " + state.verdict.headline + "</div><div>" + state.verdict.detail + "</div>";
+    } else {
+      vb.className = "verdict-banner";
+      vb.textContent = "";
+    }
+  }
+
+  // Wire events
+  var actButtons = document.querySelectorAll(".act-btn");
+  for (var i = 0; i < actButtons.length; i++) {
+    actButtons[i].addEventListener("click", function () {
+      state.act = Number(this.getAttribute("data-act"));
+      render();
+    });
+  }
+
+  var probeButtons = document.querySelectorAll(".probe-btn");
+  for (var j = 0; j < probeButtons.length; j++) {
+    probeButtons[j].addEventListener("click", function () {
+      runProbe(this.getAttribute("data-cmd"));
+    });
+  }
+
+  el("btnRunCli").addEventListener("click", function () {
+    var inp = el("cliInput");
+    runProbe(inp.value);
+    inp.value = "";
+  });
+  el("cliInput").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      runProbe(this.value);
+      this.value = "";
+    }
+  });
+
+  var accBtns = document.querySelectorAll("[data-accuse]");
+  for (var m = 0; m < accBtns.length; m++) {
+    accBtns[m].addEventListener("click", function () {
+      indict(this.getAttribute("data-accuse"));
+    });
+  }
+
+  el("btnSave").addEventListener("click", saveGame);
+  el("btnLoad").addEventListener("click", loadGame);
+  el("btnReset").addEventListener("click", function () {
+    state = freshState();
+    try { window.localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

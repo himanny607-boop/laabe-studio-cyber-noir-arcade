@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 56,
+  "totalGames": 57,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -620,6 +620,17 @@
       "url": "games/itch56/index.html",
       "cover": "games/itch56/cover.png",
       "sizeKb": 29.9
+    },
+    {
+      "num": 57,
+      "code": "ITCH57",
+      "slug": "itch57",
+      "title": "Trust Domain Zero: The Forged SVID",
+      "category": "Crypto & Identity",
+      "tagline": "Offline cyber-noir forensic investigation (Crypto & Identity) — SPIFFE SVID GRAPHQL FEDERATION NOIR GAME.",
+      "url": "games/itch57/index.html",
+      "cover": "games/itch57/cover.png",
+      "sizeKb": 30.1
     }
   ]
 }
