@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telemetry Zero: The Leaked Span | Laabe Studio</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1424;
+    --panel-alt: #111b30;
+    --border: #1e3154;
+    --cyan: #38e8ff;
+    --amber: #ffb84d;
+    --rose: #ff5470;
+    --mint: #3ef0a5;
+    --text: #dce8fa;
+    --muted: #7f97bd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #132240 0%, var(--bg) 58%);
+    color: var(--text);
+    font-family: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+  }
+  .shell {
+    width: 100%;
+    max-width: 1240px;
+    border: 1px solid var(--border);
+    background: rgba(10, 16, 30, 0.96);
+    box-shadow: 0 0 38px rgba(56, 232, 255, 0.12);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: linear-gradient(90deg, #0b1326, #13203d);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+  .brand h1 { font-size: 18px; color: var(--cyan); letter-spacing: 0.8px; }
+  .brand p { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .pill {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .pill strong { color: var(--cyan); }
+  .pill.warn strong { color: var(--amber); }
+  .pill.mint strong { color: var(--mint); }
+  .btn-sm {
+    background: #132342;
+    color: var(--text);
+    border: 1px solid #2b487a;
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-sm:hover { border-color: var(--cyan); color: var(--cyan); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 {
+    font-size: 13px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .narrative {
+    background: #080e1c;
+    border: 1px solid #182947;
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.58;
+    min-height: 92px;
+  }
+  .terminal {
+    background: #050912;
+    border: 1px solid #1a2d4f;
+    border-radius: 6px;
+    padding: 12px;
+    height: 270px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .log-line { margin-bottom: 6px; white-space: pre-wrap; }
+  .log-cmd { color: var(--cyan); }
+  .log-ok { color: var(--mint); }
+  .log-alert { color: var(--rose); }
+  .log-info { color: var(--text); }
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .cmd-btn {
+    text-align: left;
+    background: var(--panel-alt);
+    border: 1px solid #263f6b;
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .cmd-btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-1px); }
+  .cmd-btn:disabled { opacity: 0.5; cursor: default; }
+  .cmd-btn .sub { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .suspect {
+    background: #0a1120;
+    border: 1px solid #1c2f52;
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .suspect-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .suspect-role { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .bar-bg {
+    height: 7px;
+    background: #17233b;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--rose));
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .gate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0a1222;
+    border: 1px solid #1c2f52;
+    border-radius: 6px;
+    padding: 8px 10px;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .gate-row.armed { border-color: var(--mint); }
+  .gate-btn {
+    background: #162c4d;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gate-btn:disabled { border-color: var(--mint); color: var(--mint); background: #0f2922; cursor: default; }
+  .tribunal-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #0b1324;
+    border: 1px dashed var(--amber);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .accuse-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .accuse-btn {
+    background: #241322;
+    border: 1px solid var(--rose);
+    color: #ffd5dc;
+    border-radius: 5px;
+    padding: 7px 6px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .accuse-btn:hover { background: #3b1930; }
+  .clue-list {
+    font-size: 11px;
+    color: #b7cbed;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 112px;
+    overflow-y: auto;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 12px 20px;
+    background: #09101f;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .links { display: flex; flex-wrap: wrap; gap: 14px; }
+  .links a { color: var(--cyan); text-decoration: none; }
+  .links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>TELEMETRY ZERO: THE LEAKED SPAN</h1>
+      <p>Laabe Studio // QuanTong Master Inc -- Offline Cyber-Noir Forensics (ITCH58)</p>
+    </div>
+    <div class="hud">
+      <div class="pill">ACT <strong id="hud-act">1 / 4</strong></div>
+      <div class="pill warn">WINDOW <strong id="hud-time">18m</strong></div>
+      <div class="pill mint">GATES <strong id="hud-gates">0 / 3</strong></div>
+      <button class="btn-sm" id="btn-save">SAVE</button>
+      <button class="btn-sm" id="btn-load">LOAD</button>
+      <button class="btn-sm" id="btn-reset">RESET</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Case Dispatch &amp; Offline Forensics Console</h2>
+      <div class="narrative" id="narrative-box"></div>
+      <div class="terminal" id="terminal-log"></div>
+      <div class="cmd-grid" id="cmd-grid"></div>
+      <div class="tribunal-box" id="tribunal-box">
+        <div style="font-size:11px;color:var(--amber);">ACT IV TRIBUNAL -- ISSUE FINAL INDICTMENT (Best Rank requires 5+ probes &amp; 3/3 TelemetryGuard gates):</div>
+        <div class="accuse-grid" id="accuse-grid"></div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>Suspect Exposure Matrix</h2>
+      <div id="suspect-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <h2>TelemetryGuard Remediation Gates</h2>
+      <div id="gate-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <h2>Verified Forensic Evidence</h2>
+      <div class="clue-list" id="clue-list">
+        <div style="color:var(--muted);">No span artifacts captured yet. Run CLI probes to build the chain of custody.</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div>100% Offline Single-File HTML5 Build | Zero External CDN | LocalStorage Ready</div>
+    <div class="links">
+      <a href="https://laabe-studio.pages.dev/tools/tool_305/" target="_blank" rel="noopener">OTel Span Inspector (Tool 305)</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-138/" target="_blank" rel="noopener">Laabe Pro Vault (LS-138)</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-211/" target="_blank" rel="noopener">Substack #211 Forensics Essay</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch58_telemetry_zero_v1";
+
+  var ACTS = [
+    {
+      act: 1,
+      title: "Act I: Midnight Span Alert",
+      text: "02:14 UTC. NovaMesh Cloud's payment edge fired a DLP anomaly: OpenTelemetry traces leaving cluster prod-us-west are carrying raw Authorization headers and customer SSNs inside span attributes. Inspect the OTLP stream before the 18-minute exfiltration window closes."
+    },
+    {
+      act: 2,
+      title: "Act II: Entropy & Redaction Drift",
+      text: "High-entropy bearer tokens are leaking through an unredacted collector pipeline. Cross-check the OpenTelemetry Collector config and trace who disabled the transform/redaction processor during last night's emergency deploy."
+    },
+    {
+      act: 3,
+      title: "Act III: The MCP Gateway Pivot",
+      text: "The leaked OTLP spans did not stop at logs -- an AI Agent sandbox queried the MCP Tool Gateway using a replayed session token harvested from the debug sink. Audit the MCP allowlist and seal all three TelemetryGuard gates."
+    },
+    {
+      act: 4,
+      title: "Act IV: TelemetryGuard Tribunal",
+      text: "Chain of custody is nearly complete. Confirm all three TelemetryGuard remediation gates are armed, review the suspect exposure matrix, and indict the orchestrator behind the leaked span."
+    }
+  ];
+
+  var PROBES = [
+    {
+      id: "otel-span-inspect",
+      label: "otel-span-inspect",
+      desc: "Inspect live OTLP gRPC span attributes",
+      cost: 2,
+      exposure: { nadia: 28, devon: 8, kenji: 4 },
+      clue: "Span attr `http.request.header.authorization` & `customer.ssn` emitted in cleartext.",
+      output: "[PROBE] otel-span-inspect --service checkout-edge\n  trace_id=9f2a88c1e740b1d2 | exporter=otlp/external-mirror\n  ALERT: span.attributes contains raw Bearer token prefix + unmasked PII fields.\n  Commit blame: commit 7a4c91e by Nadia Orlov (removed attribute redaction hook)."
+    },
+    {
+      id: "pii-entropy-scan",
+      label: "pii-entropy-scan",
+      desc: "Measure Shannon entropy on span payloads",
+      cost: 2,
+      exposure: { nadia: 24, devon: 12, kenji: 5 },
+      clue: "14 high-entropy secrets (H > 4.6 bits/char) captured in debug exporter logs.",
+      output: "[PROBE] pii-entropy-scan --threshold 4.5\n  MATCH #1: db.statement -> unparameterized payment token (H=4.82)\n  MATCH #2: mcp.session.jwt -> live agent gateway bearer credential (H=5.14)\n  NOTE: Secrets appear only after verbosity was flipped to `detailed`."
+    },
+    {
+      id: "collector-pipe-dump",
+      label: "collector-pipe-dump",
+      desc: "Diff otel-collector.yaml processor chain",
+      cost: 2,
+      exposure: { nadia: 32, devon: 10, kenji: 6 },
+      clue: "`redaction/pii` dropped from `service.pipelines.traces.processors`; `debug: detailed` active.",
+      output: "[PROBE] collector-pipe-dump --env prod-us-west\n  service.pipelines.traces.processors: [memory_limiter, batch]  <-- REDACTION REMOVED\n  exporters.debug.verbosity: detailed\n  exporters.otlp/shadow.tls.insecure: true\n  Signed-off-by: n.orlov@novamesh.internal (bypassed GitOps PR review)."
+    },
+    {
+      id: "mcp-policy-diff",
+      label: "mcp-policy-diff",
+      desc: "Audit AI Agent MCP Gateway tool allowlist",
+      cost: 2,
+      exposure: { nadia: 10, devon: 30, kenji: 5 },
+      clue: "MCP Gateway config grants `allowed_tools: ['*']` & `allow_shell_exec: true` (misconfig by Devon).",
+      output: "[PROBE] mcp-policy-diff --gateway prod-mcp-gw\n  WARNING: allowed_tools=['*'], schema_validation=false, rate_limit_rpm=0\n  Finding: Devon Sterling left staging wildcard policy in prod, creating the lateral pivot.\n  However, no exfiltration sink or OTLP collector changes originated from Devon's key."
+    },
+    {
+      id: "egress-dlp-audit",
+      label: "egress-dlp-audit",
+      desc: "Trace outbound OTLP sink & TLS pinning",
+      cost: 2,
+      exposure: { nadia: 26, devon: 6, kenji: 3 },
+      clue: "Shadow sink `http://telemetry-shadow.example:4317` registered with Nadia's SSH cert.",
+      output: "[PROBE] egress-dlp-audit --port 4317\n  Outbound flow -> http://telemetry-shadow.example:4317 (NO TLS / UNVERIFIED SINK)\n  DNS & sink registration token matches Nadia Orlov's hardware key fingerprint.\n  Dr. Kenji Sato only approved standard 30-day FinOps retention (clean audit trail)."
+    },
+    {
+      id: "gateway-seal",
+      label: "gateway-seal",
+      desc: "Verify forensic hash & prep zero-trust seal",
+      cost: 1,
+      exposure: { nadia: 14, devon: 8, kenji: 2 },
+      clue: "Forensic bundle SHA-256 anchored; all 3 TelemetryGuard gates ready for activation.",
+      output: "[PROBE] gateway-seal --verify-chain\n  Chain-of-custody digest locked: 0x58e0a4c9f112...\n  Verdict Readiness: Primary exfiltration actor isolated; arm all 3 TelemetryGuard gates now."
+    }
+  ];
+
+  var SUSPECTS = [
+    { id: "nadia", name: "Nadia Orlov", role: "Staff Observability Engineer (OTel Collector Owner)" },
+    { id: "devon", name: "Devon Sterling", role: "AI Platform Architect (MCP Gateway Lead)" },
+    { id: "kenji", name: "Dr. Kenji Sato", role: "Compliance & FinOps Director (Retention Approver)" }
+  ];
+
+  var GATES = [
+    {
+      id: "gate1",
+      label: "Gate 1: Enforce OTel Redaction & Drop High-Entropy Spans",
+      requires: "collector-pipe-dump"
+    },
+    {
+      id: "gate2",
+      label: "Gate 2: Lock MCP Gateway Allowlist & Sandbox Egress",
+      requires: "mcp-policy-diff"
+    },
+    {
+      id: "gate3",
+      label: "Gate 3: Sever Shadow OTLP Sink & Enforce mTLS Pinning",
+      requires: "egress-dlp-audit"
+    }
+  ];
+
+  function freshState() {
+    return {
+      act: 1,
+      timeLeft: 18,
+      probesRun: [],
+      gatesArmed: [],
+      exposure: { nadia: 10, devon: 10, kenji: 8 },
+      clues: [],
+      logs: [
+        { cls: "log-info", text: "=== TELEMETRY ZERO FORENSICS SHELL v6.5.0 (OFFLINE) ===" },
+        { cls: "log-alert", text: "[ALERT] Unredacted OTLP spans detected leaving prod-us-west. Execute probes below." }
+      ],
+      ended: false,
+      endingText: ""
+    };
+  }
+
+  var state = freshState();
+
+  function addLog(cls, text) {
+    state.logs.push({ cls: cls, text: text });
+    if (state.logs.length > 60) {
+      state.logs.shift();
+    }
+  }
+
+  function updateAct() {
+    var pCount = state.probesRun.length;
+    var gCount = state.gatesArmed.length;
+    if (gCount >= 2 || pCount >= 5) {
+      state.act = 4;
+    } else if (pCount >= 3) {
+      state.act = 3;
+    } else if (pCount >= 1) {
+      state.act = 2;
+    } else {
+      state.act = 1;
+    }
+  }
+
+  function runProbe(probeId) {
+    if (state.ended) return;
+    if (state.probesRun.indexOf(probeId) !== -1) return;
+    var probe = null;
+    for (var i = 0; i < PROBES.length; i++) {
+      if (PROBES[i].id === probeId) { probe = PROBES[i]; break; }
+    }
+    if (!probe) return;
+
+    state.probesRun.push(probeId);
+    state.timeLeft = Math.max(0, state.timeLeft - probe.cost);
+    state.clues.push(probe.clue);
+    state.exposure.nadia = Math.min(100, state.exposure.nadia + probe.exposure.nadia);
+    state.exposure.devon = Math.min(100, state.exposure.devon + probe.exposure.devon);
+    state.exposure.kenji = Math.min(100, state.exposure.kenji + probe.exposure.kenji);
+
+    addLog("log-cmd", "$ " + probe.label);
+    addLog("log-info", probe.output);
+    updateAct();
+    render();
+  }
+
+  function armGate(gateId) {
+    if (state.ended) return;
+    if (state.gatesArmed.indexOf(gateId) !== -1) return;
+    var gate = null;
+    for (var i = 0; i < GATES.length; i++) {
+      if (GATES[i].id === gateId) { gate = GATES[i]; break; }
+    }
+    if (!gate) return;
+    if (state.probesRun.indexOf(gate.requires) === -1) {
+      addLog("log-alert", "[DENIED] Run `" + gate.requires + "` first to collect required remediation evidence.");
+      render();
+      return;
+    }
+    state.gatesArmed.push(gateId);
+    addLog("log-ok", "[GATE ARMED] " + gate.label + " -- Active in zero-trust enforcement mode.");
+    updateAct();
+    render();
+  }
+
+  function indict(suspectId) {
+    if (state.ended) return;
+    state.ended = true;
+    var gCount = state.gatesArmed.length;
+    var pCount = state.probesRun.length;
+    var rank = "F";
+    var verdict = "";
+
+    if (suspectId === "nadia" && gCount === 3 && pCount >= 5) {
+      rank = "S";
+      verdict = "RANK S -- ZERO-TRUST SOVEREIGN: You unmasked Nadia Orlov's shadow OTLP exfiltration pipeline, preserved full chain of custody, and sealed all 3/3 TelemetryGuard gates before the PII window closed.";
+    } else if (suspectId === "nadia" && gCount >= 2) {
+      rank = "A";
+      verdict = "RANK A -- SENIOR RESPONDER: Correct indictment of Nadia Orlov with " + gCount + "/3 gates sealed. One residual hardening policy remains for post-incident review.";
+    } else if (suspectId === "nadia") {
+      rank = "B";
+      verdict = "RANK B -- PARTIAL CONTAINMENT: You identified Nadia Orlov, but leaving TelemetryGuard gates unsealed allowed residual spans to escape.";
+    } else {
+      rank = "F";
+      verdict = "RANK F -- MISDIRECTED INDICTMENT: You indicted the wrong suspect (" + suspectId.toUpperCase() + "). While Devon misconfigured the MCP allowlist, Nadia Orlov engineered the unredacted shadow OTLP exfiltration sink.";
+    }
+    state.endingText = verdict;
+    addLog(rank === "S" || rank === "A" ? "log-ok" : "log-alert", "=== CASE CLOSED [" + rank + "] ===\n" + verdict);
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-act").textContent = state.act + " / 4";
+    document.getElementById("hud-time").textContent = state.timeLeft + "m";
+    document.getElementById("hud-gates").textContent = state.gatesArmed.length + " / 3";
+
+    var actObj = ACTS[state.act - 1];
+    var narr = document.getElementById("narrative-box");
+    if (state.ended) {
+      narr.innerHTML = "<strong style='color:var(--mint)'>TRIBUNAL VERDICT:</strong> " + state.endingText;
+    } else {
+      narr.innerHTML = "<strong style='color:var(--cyan)'>" + actObj.title + "</strong><br>" + actObj.text;
+    }
+
+    var term = document.getElementById("terminal-log");
+    term.innerHTML = "";
+    for (var i = 0; i < state.logs.length; i++) {
+      var div = document.createElement("div");
+      div.className = "log-line " + state.logs[i].cls;
+      div.textContent = state.logs[i].text;
+      term.appendChild(div);
+    }
+    term.scrollTop = term.scrollHeight;
+
+    var cmdGrid = document.getElementById("cmd-grid");
+    cmdGrid.innerHTML = "";
+    for (var p = 0; p < PROBES.length; p++) {
+      (function (probe) {
+        var btn = document.createElement("button");
+        btn.className = "cmd-btn";
+        var used = state.probesRun.indexOf(probe.id) !== -1;
+        btn.disabled = used || state.ended;
+        btn.innerHTML = (used ? "[DONE] " : "$ ") + probe.label + "<span class='sub'>" + probe.desc + " (-" + probe.cost + "m)</span>";
+        btn.addEventListener("click", function () { runProbe(probe.id); });
+        cmdGrid.appendChild(btn);
+      })(PROBES[p]);
+    }
+
+    var sList = document.getElementById("suspect-list");
+    sList.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      var sus = SUSPECTS[s];
+      var exp = state.exposure[sus.id];
+      var box = document.createElement("div");
+      box.className = "suspect";
+      box.innerHTML =
+        "<div class='suspect-top'><strong>" + sus.name + "</strong><span>" + exp + "% EXPOSURE</span></div>" +
+        "<div class='suspect-role'>" + sus.role + "</div>" +
+        "<div class='bar-bg'><div class='bar-fill' style='width:" + exp + "%'></div></div>";
+      sList.appendChild(box);
+    }
+
+    var gList = document.getElementById("gate-list");
+    gList.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gate) {
+        var armed = state.gatesArmed.indexOf(gate.id) !== -1;
+        var row = document.createElement("div");
+        row.className = "gate-row" + (armed ? " armed" : "");
+        var txt = document.createElement("span");
+        txt.textContent = gate.label;
+        var btn = document.createElement("button");
+        btn.className = "gate-btn";
+        btn.disabled = armed || state.ended;
+        btn.textContent = armed ? "SEALED" : "ARM GATE";
+        btn.addEventListener("click", function () { armGate(gate.id); });
+        row.appendChild(txt);
+        row.appendChild(btn);
+        gList.appendChild(row);
+      })(GATES[g]);
+    }
+
+    var aGrid = document.getElementById("accuse-grid");
+    aGrid.innerHTML = "";
+    for (var k = 0; k < SUSPECTS.length; k++) {
+      (function (sus) {
+        var b = document.createElement("button");
+        b.className = "accuse-btn";
+        b.disabled = state.ended;
+        b.textContent = "INDICT " + sus.name.split(" ")[0].toUpperCase();
+        b.addEventListener("click", function () { indict(sus.id); });
+        aGrid.appendChild(b);
+      })(SUSPECTS[k]);
+    }
+
+    var cList = document.getElementById("clue-list");
+    cList.innerHTML = "";
+    if (state.clues.length === 0) {
+      cList.innerHTML = "<div style='color:var(--muted);'>No span artifacts captured yet. Run CLI probes to build the chain of custody.</div>";
+    } else {
+      for (var c = 0; c < state.clues.length; c++) {
+        var item = document.createElement("div");
+        item.textContent = "[" + (c + 1) + "] " + state.clues[c];
+        cList.appendChild(item);
+      }
+    }
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      addLog("log-ok", "[STORAGE] Case state saved locally.");
+      render();
+    } catch (e) {
+      addLog("log-alert", "[STORAGE] LocalStorage unavailable in this context.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        addLog("log-ok", "[STORAGE] Case state restored.");
+      } else {
+        addLog("log-alert", "[STORAGE] No saved snapshot found.");
+      }
+      render();
+    } catch (e) {
+      addLog("log-alert", "[STORAGE] Failed to load snapshot.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = freshState();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

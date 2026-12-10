@@ -1,23 +1,23 @@
-# Laabe Studio — Cyber-Noir Detective Arcade (57 Offline HTML5 Games)
+# Laabe Studio — Cyber-Noir Detective Arcade (58 Offline HTML5 Games)
 
 [![Play Live on GitHub Pages](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-00e5ff?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/)
 [![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-284%2B%20Free%20Tools%20%26%20129%2B%20Pro%20CLI-f5b942?style=for-the-badge)](https://laabe-studio.pages.dev/)
 
-A curated, **100% offline, zero-CDN** playable archive of **57 interactive cyber-noir forensic mystery and DevSecOps incident investigation games** (`ITCH01`–`ITCH57`) built by **Laabe Studio**.
+A curated, **100% offline, zero-CDN** playable archive of **58 interactive cyber-noir forensic mystery and DevSecOps incident investigation games** (`ITCH01`–`ITCH58`) built by **Laabe Studio**.
 
 ## Official Ecosystem Portals
 
-- **Play the Live Arcade (57 Games):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
+- **Play the Live Arcade (58 Games):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
 - **Laabe Studio Official Portal (284+ Free Tools & 129+ Pro CLI Suites):** https://laabe-studio.pages.dev/
 - **Laabe Studio GitHub Pages Mirror:** https://himanny607-boop.github.io/laabe-studio-site/
 
 ## Highlights
 
-- **57 Complete Playable Cases (`ITCH01`–`ITCH57`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, and Post-Quantum Cryptography investigations.
+- **58 Complete Playable Cases (`ITCH01`–`ITCH58`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, and Post-Quantum Cryptography investigations.
 - **Zero External Dependencies** — every single game is a self-contained single-file HTML5 bundle with zero CDN calls, zero analytics, and instant offline execution.
-- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#57`), theme filters, and random case launcher.
+- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#58`), theme filters, and random case launcher.
 
-## Complete 57-Game Directory
+## Complete 58-Game Directory
 
 | ID | Case Title (Click to Play Live) | Theme | Bundle Size |
 | :--- | :--- | :--- | ---: |
@@ -78,6 +78,7 @@ A curated, **100% offline, zero-CDN** playable archive of **57 interactive cyber
 | `ITCH55` | [Millennium Zero: The Sovereign Forge — 1,000 SKU Dark-Gold Edition](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch55/index.html) | SecOps & Supply Chain | `30.2 KB` |
 | `ITCH56` | [Shadow Tool: The Poisoned Prompt](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch56/index.html) | AI & MCP | `29.9 KB` |
 | `ITCH57` | [Trust Domain Zero: The Forged SVID](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch57/index.html) | Crypto & Identity | `30.1 KB` |
+| `ITCH58` | [Telemetry Zero: The Leaked Span](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch58/index.html) | AI & MCP | `22.4 KB` |
 
 ## Running Locally
 

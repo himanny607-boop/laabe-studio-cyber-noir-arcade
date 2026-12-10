@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 57,
+  "totalGames": 58,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -631,6 +631,17 @@
       "url": "games/itch57/index.html",
       "cover": "games/itch57/cover.png",
       "sizeKb": 30.1
+    },
+    {
+      "num": 58,
+      "code": "ITCH58",
+      "slug": "itch58",
+      "title": "Telemetry Zero: The Leaked Span",
+      "category": "AI & MCP",
+      "tagline": "Offline cyber-noir forensic investigation (AI & MCP) — OTEL SPAN PII MCP GATEWAY NOIR GAME.",
+      "url": "games/itch58/index.html",
+      "cover": "games/itch58/cover.png",
+      "sizeKb": 22.4
     }
   ]
 }
