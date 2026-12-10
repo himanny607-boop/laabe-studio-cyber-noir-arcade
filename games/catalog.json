@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 55,
+  "totalGames": 56,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -609,6 +609,17 @@
       "url": "games/itch55/index.html",
       "cover": "games/itch55/cover.png",
       "sizeKb": 30.2
+    },
+    {
+      "num": 56,
+      "code": "ITCH56",
+      "slug": "itch56",
+      "title": "Shadow Tool: The Poisoned Prompt",
+      "category": "AI & MCP",
+      "tagline": "Offline cyber-noir forensic investigation (AI & MCP) — MCP TOOL POISONING STRIPE WEBHOOK NOIR GAME.",
+      "url": "games/itch56/index.html",
+      "cover": "games/itch56/cover.png",
+      "sizeKb": 29.9
     }
   ]
 }
