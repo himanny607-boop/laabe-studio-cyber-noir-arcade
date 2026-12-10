@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE GOLDEN GATE CIPHER: TERMINAL 04 — Clara Vance Prequel | Laabe Studio</title>
+<style>
+  :root {
+    --bg: #070a0f;
+    --panel: #0d131d;
+    --panel2: #121b29;
+    --border: #1f324a;
+    --border-hi: #38bdf8;
+    --amber: #f5a623;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --red: #f87171;
+    --text: #e2ecf8;
+    --muted: #849bb8;
+    --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow-x: hidden;
+  }
+  /* Subtle CRT Noir Scanlines */
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.015) 0px,
+      rgba(255,255,255,0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index: 999;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .app {
+    max-width: 1260px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px 18px;
+    gap: 10px;
+  }
+
+  /* Top Command Bar with 3-Way Studio Funnel */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(90deg, #0d1522 0%, #111c2e 100%);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--amber);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .brand-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .brand-title {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: var(--amber);
+  }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .funnel-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .funnel-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: #0a1019;
+    color: var(--text);
+    transition: all 0.15s ease;
+  }
+  .funnel-pill:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+    text-decoration: none;
+  }
+  .funnel-pill.primary {
+    border-color: rgba(245,166,35,0.55);
+    color: var(--amber);
+  }
+
+  /* Live Status Strip */
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .hud-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .hud-label { color: var(--muted); font-size: 11px; }
+  .hud-val { color: var(--cyan); font-weight: 700; }
+  .hud-val.ok { color: var(--green); }
+  .hud-val.warn { color: var(--amber); }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tab-btn {
+    flex: 1 1 150px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .tab-btn:hover { border-color: var(--cyan); color: var(--text); }
+  .tab-btn.active {
+    background: #132238;
+    border-color: var(--amber);
+    color: var(--amber);
+    box-shadow: 0 0 0 1px rgba(245,166,35,0.25) inset;
+  }
+
+  /* Main Workspace */
+  .stage {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .pane { display: none; flex-direction: column; gap: 14px; }
+  .pane.active { display: flex; }
+
+  .sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .sec-title {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  .sec-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Evidence Grid */
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1.05fr 1.25fr;
+    gap: 14px;
+  }
+  @media (max-width: 860px) {
+    .split-2 { grid-template-columns: 1fr; }
+    .hud { grid-template-columns: repeat(2, 1fr); }
+  }
+  .list-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ev-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .ev-card:hover { border-color: var(--cyan); }
+  .ev-card.selected {
+    border-color: var(--amber);
+    background: #172336;
+  }
+  .ev-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .ev-id { color: var(--amber); font-weight: 700; }
+  .ev-status { color: var(--muted); }
+  .ev-status.read { color: var(--green); }
+  .ev-title { font-weight: 700; font-size: 14px; color: var(--text); }
+  .ev-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .viewer {
+    background: #090e17;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .viewer-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 0.8px;
+  }
+  .viewer h3 { font-size: 17px; color: var(--amber); }
+  .viewer-body {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #d3e2f5;
+    white-space: pre-wrap;
+    background: #0d1522;
+    border-left: 3px solid var(--cyan);
+    padding: 12px;
+    border-radius: 4px;
+  }
+  .note-box {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #b7cae2;
+    background: rgba(245,166,35,0.08);
+    border: 1px solid rgba(245,166,35,0.3);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  /* Cross-Reference Matrix */
+  .xref-slots {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .slot-box {
+    background: #0a1019;
+    border: 1px dashed var(--border-hi);
+    border-radius: 7px;
+    padding: 12px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--cyan);
+  }
+  .btn {
+    background: var(--amber);
+    color: #090d14;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:active { transform: scale(0.98); }
+  .btn.secondary {
+    background: #17253a;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.danger {
+    background: #3a1720;
+    color: #fecaca;
+    border: 1px solid #7f1d1d;
+  }
+  .btn.sm { padding: 6px 10px; font-size: 11px; }
+
+  .log-out {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    padding: 11px 14px;
+    border-radius: 6px;
+    background: #0a111c;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .log-out.success {
+    border-color: var(--green);
+    color: #bbf7d0;
+    background: rgba(52,211,153,0.08);
+  }
+  .log-out.error {
+    border-color: var(--red);
+    color: #fecaca;
+    background: rgba(248,113,113,0.08);
+  }
+
+  .contradiction-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 860px) {
+    .contradiction-list { grid-template-columns: 1fr; }
+  }
+  .c-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 11px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .c-card.found {
+    border-color: var(--green);
+    background: rgba(52,211,153,0.07);
+  }
+  .c-card h4 {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    margin-bottom: 5px;
+  }
+
+  /* Timeline Builder */
+  .tl-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tl-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 14px;
+  }
+  .tl-item.locked {
+    border-color: var(--green);
+    background: rgba(52,211,153,0.07);
+  }
+  .tl-idx {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--amber);
+    min-width: 28px;
+  }
+  .tl-text { flex: 1; font-size: 13px; line-height: 1.45; }
+  .tl-controls { display: flex; gap: 6px; }
+
+  /* Cipher Puzzle */
+  .cipher-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 860px) {
+    .cipher-grid { grid-template-columns: 1fr; }
+  }
+  .cipher-box {
+    background: #0a1019;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cipher-display {
+    font-family: var(--mono);
+    font-size: 18px;
+    letter-spacing: 3px;
+    text-align: center;
+    padding: 12px;
+    background: #05080d;
+    border: 1px solid var(--border-hi);
+    border-radius: 6px;
+    color: var(--amber);
+  }
+  .cipher-input {
+    width: 100%;
+    background: #05080d;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 6px;
+  }
+  .cipher-input:focus { outline: none; border-color: var(--cyan); }
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .range-row input[type=range] { flex: 1; accent-color: var(--amber); }
+
+  /* Verdict Form */
+  .suspect-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 760px) {
+    .suspect-grid { grid-template-columns: 1fr; }
+  }
+  .radio-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 11px 13px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .radio-card:hover { border-color: var(--cyan); }
+  .radio-card.picked {
+    border-color: var(--amber);
+    background: #19263a;
+  }
+  .radio-card h4 { font-size: 14px; color: var(--text); margin-bottom: 3px; }
+  .radio-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* Ending Screen */
+  .ending-panel {
+    background: linear-gradient(160deg, #0d1624 0%, #090e17 100%);
+    border: 2px solid var(--amber);
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ending-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: #090d14;
+    background: var(--amber);
+    padding: 4px 10px;
+    border-radius: 4px;
+    align-self: flex-start;
+  }
+  .ending-badge.true-end { background: var(--green); }
+  .ending-badge.bad-end { background: var(--red); }
+  .ending-title { font-size: 22px; color: var(--text); font-weight: 800; }
+  .ending-copy { font-size: 13.5px; line-height: 1.7; color: #cfe0f5; }
+
+  .funnel-cta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 4px;
+  }
+  @media (max-width: 760px) {
+    .funnel-cta-grid { grid-template-columns: 1fr; }
+  }
+  .cta-card {
+    background: #101b2c;
+    border: 1px solid var(--border-hi);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .cta-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--amber);
+    text-decoration: none;
+  }
+  .cta-kicker { font-family: var(--mono); font-size: 10.5px; color: var(--amber); font-weight: 700; }
+  .cta-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .cta-desc { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+  /* Achievements Grid */
+  .ach-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 820px) {
+    .ach-grid { grid-template-columns: 1fr; }
+  }
+  .ach-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 12px;
+    opacity: 0.58;
+  }
+  .ach-card.unlocked {
+    opacity: 1;
+    border-color: var(--green);
+    background: rgba(52,211,153,0.08);
+  }
+  .ach-code { font-family: var(--mono); font-size: 11px; color: var(--amber); }
+  .ach-name { font-size: 14px; font-weight: 700; margin: 4px 0; }
+  .ach-desc { font-size: 12px; color: var(--muted); }
+
+  .toast {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    background: #112338;
+    border: 1px solid var(--green);
+    color: #d1fae5;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 14px;
+    border-radius: 7px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 1000;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    padding: 4px 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP NAVIGATION & 3-WAY PRECISION FUNNEL -->
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand-title">THE GOLDEN GATE CIPHER: TERMINAL 04</div>
+      <div class="brand-sub">CLARA VANCE UNIVERSE // BOOK III PREQUEL CASEFILE // SILENT FORENSIC BUILD</div>
+    </div>
+    <nav class="funnel-links" aria-label="Laabe Studio Ecosystem">
+      <a class="funnel-pill primary" href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">LAABE STUDIO HUB</a>
+      <a class="funnel-pill" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">GUMROAD CASE VAULT</a>
+      <a class="funnel-pill" href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">NOIR SUBSTACK</a>
+    </nav>
+  </header>
+
+  <!-- CASE HUD -->
+  <section class="hud">
+    <div class="hud-card"><span class="hud-label">EVIDENCE READ</span><span class="hud-val" id="hud-ev">0 / 6</span></div>
+    <div class="hud-card"><span class="hud-label">CONTRADICTIONS</span><span class="hud-val" id="hud-xref">0 / 3</span></div>
+    <div class="hud-card"><span class="hud-label">TIMELINE / CIPHER</span><span class="hud-val warn" id="hud-sys">LOCKED</span></div>
+    <div class="hud-card"><span class="hud-label">ACHIEVEMENTS</span><span class="hud-val ok" id="hud-ach">0 / 6</span></div>
+  </section>
+
+  <!-- MODULE TABS -->
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="evidence">01 // EVIDENCE VAULT</button>
+    <button class="tab-btn" data-tab="crossref">02 // CROSS-REFERENCE</button>
+    <button class="tab-btn" data-tab="timeline">03 // TIMELINE</button>
+    <button class="tab-btn" data-tab="cipher">04 // CIPHER BREAKER</button>
+    <button class="tab-btn" data-tab="verdict">05 // FINAL VERDICT</button>
+    <button class="tab-btn" data-tab="achievements">06 // ACHIEVEMENTS</button>
+  </div>
+
+  <main class="stage">
+    <!-- PANE 1: EVIDENCE VAULT -->
+    <section class="pane active" id="pane-evidence">
+      <div class="sec-head">
+        <div class="sec-title">PIER 27 FORENSIC INTAKE — 02:14 AM PACIFIC</div>
+        <div class="sec-hint">Inspect all 6 intercepted files. Watch timestamps, badge MAC IDs, and relay checksums.</div>
+      </div>
+      <div class="split-2">
+        <div class="list-col" id="ev-list"></div>
+        <div class="viewer" id="ev-viewer">
+          <div class="viewer-tag">TERMINAL 04 // READY FOR INSPECTION</div>
+          <h3>CASE BRIEFING: THE 19-MINUTE BLACKOUT</h3>
+          <div class="viewer-body">LOCATION : Pier 27 Sub-Basement Relay Vault, San Francisco
+OPERATOR : Clara Vance, Senior Forensic Auditor
+INCIDENT : At 02:14 AM, cryptographer Dr. Marcus Hale triggered his dead-man beacon from Fort Point before vanishing into the bay fog.
+
+Your objective inside Terminal 04:
+1. Inspect all 6 intercepted evidence packets on the left.
+2. Cross-reference pairs in Module 02 to expose 3 forged alibis.
+3. Reconstruct the exact 5-step breach timeline in Module 03.
+4. Crack Terminal 04's shift cipher & South Tower checksum in Module 04 to unlock MASTER LEDGER OMEGA-04.
+5. Deliver your Final Verdict in Module 05 (3 distinct endings).</div>
+          <div class="note-box">Tip: Select any file on the left to inspect its raw forensic contents. Everything needed to achieve the True Ending is hidden inside these 6 documents.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 2: EVIDENCE CROSS-REFERENCE -->
+    <section class="pane" id="pane-crossref">
+      <div class="sec-head">
+        <div class="sec-title">EVIDENCE CROSS-REFERENCE ENGINE</div>
+        <div class="sec-hint">Select two evidence files below and run comparison to uncover 3 hidden contradictions.</div>
+      </div>
+      <div class="xref-slots">
+        <div class="slot-box" id="xref-slot-a">SLOT A: [ SELECT EVIDENCE ]</div>
+        <button class="btn" id="btn-run-xref">COMPARE PAIR</button>
+        <div class="slot-box" id="xref-slot-b">SLOT B: [ SELECT EVIDENCE ]</div>
+      </div>
+      <div class="list-col" id="xref-picker" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+      <div class="log-out" id="xref-log">Awaiting two evidence files for forensic comparison...</div>
+      <div class="contradiction-list" id="contradiction-cards"></div>
+    </section>
+
+    <!-- PANE 3: TIMELINE RECONSTRUCTION -->
+    <section class="pane" id="pane-timeline">
+      <div class="sec-head">
+        <div class="sec-title">BREACH TIMELINE RECONSTRUCTION (01:58 – 02:14 AM)</div>
+        <div class="sec-hint">Arrange the 5 intercepted events in true chronological order, then click VERIFY TIMELINE.</div>
+      </div>
+      <div class="tl-list" id="tl-list"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button class="btn" id="btn-verify-tl">VERIFY TIMELINE</button>
+        <button class="btn secondary" id="btn-reset-tl">SHUFFLE</button>
+      </div>
+      <div class="log-out" id="tl-log">Order all 5 events chronologically using the UP / DOWN buttons based on Evidence Vault logs.</div>
+    </section>
+
+    <!-- PANE 4: CIPHER BREAKER -->
+    <section class="pane" id="pane-cipher">
+      <div class="sec-head">
+        <div class="sec-title">TERMINAL 04 CRYPTOGRAPHIC DECRYPTION CONSOLE</div>
+        <div class="sec-hint">Solve both stages to decrypt MASTER LEDGER OMEGA-04 and unlock the True Ending proof.</div>
+      </div>
+      <div class="cipher-grid">
+        <div class="cipher-box">
+          <div class="viewer-tag">STAGE A // INTERCEPTED CAESAR SHIFT PACKET</div>
+          <div style="font-size:12.5px;color:var(--muted);">Raw intercept from Evidence EV-04: <strong style="color:var(--text);">JROGHQ JDWH IRXU</strong>. Rotate the shift wheel until clear English emerges, then lock it in.</div>
+          <div class="cipher-display" id="caesar-preview">JROGHQ JDWH IRXU</div>
+          <div class="range-row">
+            <span>SHIFT: -<strong id="shift-val">0</strong></span>
+            <input type="range" id="shift-slider" min="0" max="25" value="0">
+          </div>
+          <button class="btn" id="btn-lock-caesar">LOCK STAGE A PASSKEY</button>
+          <div class="log-out" id="caesar-log">Adjust shift offset (hint: look at EV-04's shift marker "ROT-3").</div>
+        </div>
+
+        <div class="cipher-box">
+          <div class="viewer-tag">STAGE B // SOUTH TOWER RELAY CHECKSUM</div>
+          <div style="font-size:12.5px;color:var(--muted);">Enter the 4-digit Vault Checksum formed by combining the last 2 digits of the South Tower Longitude (<strong>EV-01</strong>) and Terminal ID (<strong>EV-06</strong>).</div>
+          <div class="cipher-display" id="checksum-display">_ _ _ _</div>
+          <input type="text" class="cipher-input" id="checksum-input" maxlength="4" placeholder="Enter 4-digit checksum (e.g. 0000)">
+          <button class="btn" id="btn-unlock-omega">DECRYPT MASTER LEDGER OMEGA-04</button>
+          <div class="log-out" id="checksum-log">Hint: EV-01 lists South Tower Relay coord 122.478 (pin "47") + Terminal "04".</div>
+        </div>
+      </div>
+      <div class="viewer" id="omega-box" style="display:none;border-color:var(--green);">
+        <div class="viewer-tag" style="color:var(--green);">DECRYPTION COMPLETE // MASTER LEDGER OMEGA-04 UNLOCKED</div>
+        <h3>THE GOLDEN GATE SHADOW CLEARING LEDGER</h3>
+        <div class="viewer-body">SIGNATORY KEY  : ROOT-SHARD-A // DIRECTOR JULIAN VOSS (PACIFIC CLEARING AUTHORITY)
+SHADOW ROUTE   : $418,000,000 municipal transit bonds siphoned via South Tower dark-fiber micro-latency arbitrage.
+FRAME PROTOCOL : Voss cloned Elena Kurosawa's badge MAC at 01:58 AM to stage a false insider entry, then ordered Pendelton's 02:09 AM ledger purge.
+HALE'S NOTE    : "Clara — if you cracked Terminal 04, do NOT seal the protocol. Broadcast OMEGA-04 to SEC & Press before dawn."</div>
+      </div>
+    </section>
+
+    <!-- PANE 5: FINAL VERDICT -->
+    <section class="pane" id="pane-verdict">
+      <div class="sec-head">
+        <div class="sec-title">CLARA VANCE FINAL DETERMINATION & PROTOCOL DISPATCH</div>
+        <div class="sec-hint">Name the primary mastermind and select your transmission protocol. 3 endings possible.</div>
+      </div>
+
+      <div id="verdict-form" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <div class="viewer-tag" style="margin-bottom:8px;">STEP 1 // IDENTIFY THE PRIMARY MASTERMIND</div>
+          <div class="suspect-grid" id="suspect-grid"></div>
+        </div>
+
+        <div>
+          <div class="viewer-tag" style="margin-bottom:8px;">STEP 2 // SELECT TERMINAL 04 TRANSMISSION PROTOCOL</div>
+          <div class="suspect-grid" id="action-grid"></div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="btn" id="btn-submit-verdict">EXECUTE FINAL VERDICT</button>
+          <span class="sec-hint" id="verdict-readiness"></span>
+        </div>
+      </div>
+
+      <div id="ending-container" style="display:none;"></div>
+    </section>
+
+    <!-- PANE 6: ACHIEVEMENTS -->
+    <section class="pane" id="pane-achievements">
+      <div class="sec-head">
+        <div class="sec-title">FORENSIC ACHIEVEMENTS & CASE ARCHIVE</div>
+        <button class="btn danger sm" id="btn-reset-all">RESET CURRENT CASE</button>
+      </div>
+      <div class="ach-grid" id="ach-grid"></div>
+      <div class="note-box">Progress and unlocked endings persist locally in your browser via <code>localStorage</code>. Replay Module 05 with different suspects or protocols to collect all 3 endings.</div>
+    </section>
+  </main>
+
+  <footer class="footer-bar">
+    <span>LAABE STUDIO (QUANTONG MASTER INC) // 100% SILENT SINGLE-FILE HTML5 BUILD // ZERO EXTERNAL CDN</span>
+    <span><a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Gumroad</a> &middot; <a href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">Substack</a></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const EVIDENCE = [
+    {
+      id: "EV-01",
+      title: "South Tower Relay Log",
+      meta: "01:58 AM // Dark-Fiber Telemetry",
+      tag: "INTERCEPT PACKET // SOUTH TOWER RELAY",
+      body: `NODE       : GG-SOUTH-TOWER-RELAY (37.808 N, 122.478 W -> Relay Pin: 47)
+TIMESTAMP  : 01:58:12 AM PST
+EVENT      : Unauthorized Root Shard A handshake initiated from Pier 27 Vault.
+AUTH TOKEN : BADGE-MAC 9A:44:E1 (Assigned to Elena Kurosawa)
+ANOMALY    : RF proximity sensor reports Elena's physical keycard was 6.4 miles away at Marin Headlands cell tower at 01:58 AM!`,
+      note: "Key forensic clue: Someone spoofed Elena Kurosawa's badge MAC address five minutes BEFORE the official Pier 27 door log."
+    },
+    {
+      id: "EV-02",
+      title: "Pier 27 Door Badge Scan",
+      meta: "02:03 AM // Sub-Basement Access Control",
+      tag: "ACCESS LOG // PIER 27 VAULT",
+      body: `DOOR ID    : SUB-VAULT-04
+TIMESTAMP  : 02:03:40 AM PST
+CREDENTIAL : BADGE-MAC 9A:44:E1 (Elena Kurosawa — Telemetry Engineer)
+BIOMETRIC  : BYPASSED USING EXECUTIVE ROOT OVERRIDE (KEYHOLDER: DIRECTOR J. VOSS)
+DURATION   : Terminal 04 active for 4 minutes 18 seconds.`,
+      note: "Compare this with EV-01: Elena's badge was spoofed remotely AND the biometric check was bypassed with Julian Voss's Executive Root Override."
+    },
+    {
+      id: "EV-03",
+      title: "Thermal Corridor Frame #19",
+      meta: "02:07 AM // Pier 27 Infrared Cam",
+      tag: "OPTICAL FORENSICS // CORRIDOR CAM",
+      body: `CAMERA     : CAM-P27-SOUTH
+TIMESTAMP  : 02:07:55 AM PST
+SUBJECT    : Tall male silhouette (6'1"), bespoke overcoat, carrying leather cipher briefcase.
+EXIT PATH  : Departed via Executive Pier Ramp toward black sedan registered to Pacific Clearing Authority.
+NOTE       : Subject does NOT match Elena Kurosawa (5'5") or Dr. Hale (5'9").`,
+      note: "Thermal imaging confirms a 6'1\" executive exited Terminal 04 right as the spoofed session closed."
+    },
+    {
+      id: "EV-04",
+      title: "Intercepted Cipher Fragment #04",
+      meta: "02:08 AM // Encrypted Burst",
+      tag: "CRYPTOGRAPHY // CAESAR ROT-3 HEADER",
+      body: `CIPHER HEADER : ROT-3 // FORWARD SHIFT +3 APPLIED
+PAYLOAD       : JROGHQ JDWH IRXU
+ORIGIN        : Dead-man buffer queued by Dr. Marcus Hale
+REMARK        : "Clara, shift back 3 letters to unlock Terminal 04 Stage A. Watch the clearing bond memo."`,
+      note: "Use Module 04 (Cipher Breaker) and shift the payload back by 3 letters to reveal the Stage A passkey."
+    },
+    {
+      id: "EV-05",
+      title: "Redacted Municipal Bond Memo",
+      meta: "02:09 AM // Emergency Ledger Purge",
+      tag: "FINANCE AUDIT // ARTHUR PENDELTON",
+      body: `FILED BY   : Arthur Pendelton, Municipal Bond Auditor
+TIMESTAMP  : 02:09:11 AM PST
+ACTION     : Emergency Checksum Purge on Transit Bond Batch #418-M.
+AUTHORIZER : Countersigned by Director Julian Voss via Priority Directive 9.
+AUDIT GAP  : $418,000,000 settlement window vanished during the exact 01:58–02:09 AM dark-fiber diversion.`,
+      note: "Pendelton executed the purge, but ONLY under Julian Voss's Priority Directive 9 — immediately after Voss exited Pier 27!"
+    },
+    {
+      id: "EV-06",
+      title: "Hale's Dead-Man Packet",
+      meta: "02:14 AM // Fort Point Beacon",
+      tag: "EMERGENCY DISPATCH // DR. MARCUS HALE",
+      body: `SENDER     : Dr. Marcus Hale (Missing Cryptographer)
+TIMESTAMP  : 02:14:00 AM PST
+TERMINAL   : TERMINAL 04 (ID Suffix: 04)
+MESSAGE    : "Voss knows I found the $418M dark-fiber skim. He cloned Elena's card to frame engineering. Combine South Tower Relay Pin (EV-01) + Terminal ID (04) to unlock OMEGA-04!"`,
+      note: "This final packet links the 4-digit checksum (47 + 04 = 4704) directly to MASTER LEDGER OMEGA-04."
+    }
+  ];
+
+  const CONTRADICTIONS = [
+    {
+      id: "C1",
+      pair: ["EV-01", "EV-02"],
+      title: "CLONED BADGE + EXECUTIVE BYPASS",
+      detail: "EV-01 proves Elena was 6.4 miles away at 01:58 AM, while EV-02 shows Director Julian Voss's Root Override bypassed biometrics at 02:03 AM."
+    },
+    {
+      id: "C2",
+      pair: ["EV-02", "EV-03"],
+      title: "PHYSICAL SILHOUETTE MISMATCH",
+      detail: "EV-02 logs Elena Kurosawa's card, yet EV-03 thermal video captures a 6'1\" male executive leaving in a Pacific Clearing Authority sedan at 02:07 AM."
+    },
+    {
+      id: "C3",
+      pair: ["EV-05", "EV-06"],
+      title: "COORDINATED $418M COVER-UP",
+      detail: "EV-05 reveals Pendelton's 02:09 AM purge was ordered by Julian Voss's Directive 9, matching Hale's 02:14 AM dead-man warning in EV-06."
+    }
+  ];
+
+  const TIMELINE_EVENTS = [
+    { id: "T1", order: 1, text: "01:58 AM — Spoofed MAC 9A:44:E1 opens South Tower dark-fiber handshake while Elena is in Marin." },
+    { id: "T2", order: 2, text: "02:03 AM — Executive Root Override bypasses Pier 27 Vault biometrics to access Terminal 04." },
+    { id: "T3", order: 3, text: "02:07 AM — 6'1\" executive silhouette exits Pier 27 corridor with cipher briefcase toward PCA sedan." },
+    { id: "T4", order: 4, text: "02:09 AM — Auditor Arthur Pendelton executes Priority Directive 9 emergency purge on $418M bond batch." },
+    { id: "T5", order: 5, text: "02:14 AM — Dr. Marcus Hale triggers Fort Point dead-man beacon transmitting OMEGA-04 checksum clue." }
+  ];
+
+  const SUSPECTS = [
+    { id: "voss", name: "Director Julian Voss", role: "Chief Architect, Pacific Clearing Authority — Executive Root Keyholder" },
+    { id: "elena", name: "Elena Kurosawa", role: "Sub-Sea Telemetry Engineer — Owner of Badge MAC 9A:44:E1" },
+    { id: "pendelton", name: "Arthur Pendelton", role: "Municipal Bond Auditor — Executor of the 02:09 AM Purge" },
+    { id: "hale", name: "Dr. Marcus Hale", role: "Missing Cryptographer — Originator of the Fort Point Beacon" }
+  ];
+
+  const ACTIONS = [
+    { id: "broadcast", name: "BROADCAST OMEGA-04 TO SEC & PRESS", role: "Transmit decrypted ledger + full chain-of-custody globally before dawn." },
+    { id: "seal", name: "SEAL FILE UNDER AUTHORITY PROTOCOL", role: "Lock Terminal 04 internally and hand evidence to Clearing Authority counsel." },
+    { id: "purge", name: "PURGE TERMINAL 04 & ABORT TRACE", role: "Wipe local cache to protect yourself from incoming dark-fiber countermeasures." }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: "FIRST_INSPECT", name: "Forensic Eyes", desc: "Inspect all 6 intercepted evidence files in Terminal 04." },
+    { id: "CONTRADICTION_HUNTER", name: "Alibi Breaker", desc: "Uncover all 3 hidden contradictions in the Cross-Reference Engine." },
+    { id: "CHRONO_ARCHITECT", name: "19-Minute Window", desc: "Reconstruct the exact 5-step breach timeline." },
+    { id: "CIPHER_BREAKER", name: "OMEGA-04 Decrypted", desc: "Crack both the ROT-3 passkey and South Tower checksum (4704)." },
+    { id: "TRUTH_SEEKER", name: "The Architect Unmasked", desc: "Achieve the True Ending by exposing Director Julian Voss." },
+    { id: "ALL_ENDINGS", name: "Master Archivist", desc: "Unlock all 3 distinct endings in Terminal 04." }
+  ];
+
+  const STORAGE_KEY = "laabe_itch08_terminal04_v1";
+
+  function defaultState() {
+    return {
+      readEv: [],
+      foundContradictions: [],
+      timelineOrder: ["T4", "T1", "T5", "T2", "T3"],
+      timelineSolved: false,
+      caesarSolved: false,
+      omegaUnlocked: false,
+      endingsUnlocked: [],
+      achievements: []
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return Object.assign(defaultState(), JSON.parse(raw));
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+  let slotA = null;
+  let slotB = null;
+  let pickedSuspect = null;
+  let pickedAction = null;
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  function unlockAch(id) {
+    if (!state.achievements.includes(id)) {
+      state.achievements.push(id);
+      saveState();
+      const meta = ACHIEVEMENTS.find(a => a.id === id);
+      if (meta) showToast("ACHIEVEMENT UNLOCKED: " + meta.name);
+    }
+    renderHUD();
+    renderAchievements();
+  }
+
+  function renderHUD() {
+    document.getElementById("hud-ev").textContent = `${state.readEv.length} / 6`;
+    document.getElementById("hud-xref").textContent = `${state.foundContradictions.length} / 3`;
+    const sysEl = document.getElementById("hud-sys");
+    if (state.timelineSolved && state.omegaUnlocked) {
+      sysEl.textContent = "FULL ACCESS";
+      sysEl.className = "hud-val ok";
+    } else if (state.timelineSolved || state.omegaUnlocked) {
+      sysEl.textContent = "PARTIAL";
+      sysEl.className = "hud-val warn";
+    } else {
+      sysEl.textContent = "LOCKED";
+      sysEl.className = "hud-val warn";
+    }
+    document.getElementById("hud-ach").textContent = `${state.achievements.length} / 6`;
+    updateReadiness();
+  }
+
+  /* --- TAB SWITCHING --- */
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  /* --- MODULE 1: EVIDENCE --- */
+  function renderEvidence(activeId) {
+    const list = document.getElementById("ev-list");
+    list.innerHTML = "";
+    EVIDENCE.forEach(ev => {
+      const read = state.readEv.includes(ev.id);
+      const card = document.createElement("div");
+      card.className = "ev-card" + (activeId === ev.id ? " selected" : "");
+      card.innerHTML = `
+        <div class="ev-top">
+          <span class="ev-id">${ev.id}</span>
+          <span class="ev-status ${read ? "read" : ""}">${read ? "INSPECTED" : "UNREAD"}</span>
+        </div>
+        <div class="ev-title">${ev.title}</div>
+        <div class="ev-meta">${ev.meta}</div>
+      `;
+      card.addEventListener("click", () => inspectEvidence(ev.id));
+      list.appendChild(card);
+    });
+  }
+
+  function inspectEvidence(id) {
+    const ev = EVIDENCE.find(e => e.id === id);
+    if (!ev) return;
+    if (!state.readEv.includes(id)) {
+      state.readEv.push(id);
+      saveState();
+      if (state.readEv.length === EVIDENCE.length) unlockAch("FIRST_INSPECT");
+    }
+    const viewer = document.getElementById("ev-viewer");
+    viewer.innerHTML = `
+      <div class="viewer-tag">${ev.id} // ${ev.tag}</div>
+      <h3>${ev.title}</h3>
+      <div class="viewer-body">${ev.body}</div>
+      <div class="note-box"><strong>Clara's Field Note:</strong> ${ev.note}</div>
+    `;
+    renderEvidence(id);
+    renderHUD();
+  }
+
+  /* --- MODULE 2: CROSS-REFERENCE --- */
+  function renderCrossRef() {
+    const picker = document.getElementById("xref-picker");
+    picker.innerHTML = "";
+    EVIDENCE.forEach(ev => {
+      const b = document.createElement("div");
+      const sel = (slotA === ev.id || slotB === ev.id);
+      b.className = "ev-card" + (sel ? " selected" : "");
+      b.innerHTML = `<div class="ev-top"><span class="ev-id">${ev.id}</span></div><div class="ev-title" style="font-size:12.5px;">${ev.title}</div>`;
+      b.addEventListener("click", () => {
+        if (slotA === ev.id) { slotA = null; }
+        else if (slotB === ev.id) { slotB = null; }
+        else if (!slotA) { slotA = ev.id; }
+        else if (!slotB) { slotB = ev.id; }
+        else { slotA = slotB; slotB = ev.id; }
+        renderCrossRef();
+      });
+      picker.appendChild(b);
+    });
+    document.getElementById("xref-slot-a").textContent = slotA ? `SLOT A: ${slotA}` : "SLOT A: [ SELECT EVIDENCE ]";
+    document.getElementById("xref-slot-b").textContent = slotB ? `SLOT B: ${slotB}` : "SLOT B: [ SELECT EVIDENCE ]";
+
+    const cWrap = document.getElementById("contradiction-cards");
+    cWrap.innerHTML = "";
+    CONTRADICTIONS.forEach((c, idx) => {
+      const found = state.foundContradictions.includes(c.id);
+      const card = document.createElement("div");
+      card.className = "c-card" + (found ? " found" : "");
+      card.innerHTML = found
+        ? `<h4>CONTRADICTION #0${idx + 1}: ${c.title}</h4><p>${c.detail}</p>`
+        : `<h4>CONTRADICTION #0${idx + 1}: [ UNDISCOVERED ]</h4><p style="color:var(--muted);">Cross-reference matching evidence files to expose this discrepancy.</p>`;
+      cWrap.appendChild(card);
+    });
+  }
+
+  document.getElementById("btn-run-xref").addEventListener("click", () => {
+    const log = document.getElementById("xref-log");
+    if (!slotA || !slotB) {
+      log.className = "log-out error";
+      log.textContent = "ERROR: Select TWO distinct evidence files before running comparison.";
+      return;
+    }
+    const pair = [slotA, slotB].sort();
+    const match = CONTRADICTIONS.find(c => c.pair[0] === pair[0] && c.pair[1] === pair[1]);
+    if (match) {
+      if (!state.foundContradictions.includes(match.id)) {
+        state.foundContradictions.push(match.id);
+        saveState();
+      }
+      log.className = "log-out success";
+      log.textContent = `MATCH CONFIRMED [${match.title}]: ${match.detail}`;
+      if (state.foundContradictions.length === CONTRADICTIONS.length) {
+        unlockAch("CONTRADICTION_HUNTER");
+      }
+      renderCrossRef();
+      renderHUD();
+    } else {
+      log.className = "log-out error";
+      log.textContent = `NO DIRECT CONTRADICTION between ${slotA} and ${slotB}. Hint: Compare timestamps, badge MAC vs RF location, thermal height, or bond purge authorization.`;
+    }
+  });
+
+  /* --- MODULE 3: TIMELINE --- */
+  function renderTimeline() {
+    const list = document.getElementById("tl-list");
+    list.innerHTML = "";
+    state.timelineOrder.forEach((tid, idx) => {
+      const ev = TIMELINE_EVENTS.find(t => t.id === tid);
+      const row = document.createElement("div");
+      row.className = "tl-item" + (state.timelineSolved ? " locked" : "");
+      row.innerHTML = `
+        <span class="tl-idx">0${idx + 1}</span>
+        <span class="tl-text">${ev.text}</span>
+        <div class="tl-controls">
+          <button class="btn secondary sm" data-dir="-1" ${idx === 0 || state.timelineSolved ? "disabled" : ""}>UP</button>
+          <button class="btn secondary sm" data-dir="1" ${idx === state.timelineOrder.length - 1 || state.timelineSolved ? "disabled" : ""}>DOWN</button>
+        </div>
+      `;
+      row.querySelectorAll("button").forEach(b => {
+        b.addEventListener("click", () => {
+          const dir = parseInt(b.dataset.dir, 10);
+          const swap = idx + dir;
+          const arr = state.timelineOrder;
+          [arr[idx], arr[swap]] = [arr[swap], arr[idx]];
+          saveState();
+          renderTimeline();
+        });
+      });
+      list.appendChild(row);
+    });
+    if (state.timelineSolved) {
+      const log = document.getElementById("tl-log");
+      log.className = "log-out success";
+      log.textContent = "TIMELINE VERIFIED: 01:58 -> 02:03 -> 02:07 -> 02:09 -> 02:14 AM causality chain locked.";
+    }
+  }
+
+  document.getElementById("btn-verify-tl").addEventListener("click", () => {
+    const log = document.getElementById("tl-log");
+    const target = ["T1", "T2", "T3", "T4", "T5"];
+    const ok = state.timelineOrder.every((id, i) => id === target[i]);
+    if (ok) {
+      state.timelineSolved = true;
+      saveState();
+      renderTimeline();
+      unlockAch("CHRONO_ARCHITECT");
+    } else {
+      log.className = "log-out error";
+      log.textContent = "SEQUENCE MISMATCH: Check the chronological timestamps carefully from 01:58 AM to 02:14 AM.";
+    }
+  });
+
+  document.getElementById("btn-reset-tl").addEventListener("click", () => {
+    if (state.timelineSolved) return;
+    state.timelineOrder = ["T3", "T5", "T1", "T4", "T2"];
+    saveState();
+    renderTimeline();
+  });
+
+  /* --- MODULE 4: CIPHER BREAKER --- */
+  const RAW_CIPHER = "JROGHQ JDWH IRXU";
+  function shiftString(str, back) {
+    return str.replace(/[A-Z]/g, ch => {
+      const code = ch.charCodeAt(0) - 65;
+      return String.fromCharCode(((code - back + 26) % 26) + 65);
+    });
+  }
+
+  const slider = document.getElementById("shift-slider");
+  const shiftVal = document.getElementById("shift-val");
+  const preview = document.getElementById("caesar-preview");
+  const cInput = document.getElementById("checksum-input");
+  const cDisp = document.getElementById("checksum-display");
+
+  function syncCipherUI() {
+    if (state.caesarSolved) {
+      slider.value = 3;
+      slider.disabled = true;
+      shiftVal.textContent = "3";
+      preview.textContent = "GOLDEN GATE FOUR";
+      const cl = document.getElementById("caesar-log");
+      cl.className = "log-out success";
+      cl.textContent = "STAGE A ACCEPTED: Passkey 'GOLDEN GATE FOUR' verified.";
+    }
+    if (state.omegaUnlocked) {
+      cInput.value = "4704";
+      cInput.disabled = true;
+      cDisp.textContent = "4 7 0 4";
+      const xl = document.getElementById("checksum-log");
+      xl.className = "log-out success";
+      xl.textContent = "STAGE B ACCEPTED: MASTER LEDGER OMEGA-04 decrypted below.";
+      document.getElementById("omega-box").style.display = "flex";
+    }
+  }
+
+  slider.addEventListener("input", () => {
+    const v = parseInt(slider.value, 10);
+    shiftVal.textContent = String(v);
+    preview.textContent = shiftString(RAW_CIPHER, v);
+  });
+
+  document.getElementById("btn-lock-caesar").addEventListener("click", () => {
+    const v = parseInt(slider.value, 10);
+    const decoded = shiftString(RAW_CIPHER, v);
+    const cl = document.getElementById("caesar-log");
+    if (decoded === "GOLDEN GATE FOUR") {
+      state.caesarSolved = true;
+      saveState();
+      syncCipherUI();
+      showToast("STAGE A PASSKEY VERIFIED");
+      if (state.caesarSolved && state.omegaUnlocked) unlockAch("CIPHER_BREAKER");
+    } else {
+      cl.className = "log-out error";
+      cl.textContent = `INVALID PASSKEY ("${decoded}"). Keep rotating the shift dial until clear English words appear.`;
+    }
+  });
+
+  cInput.addEventListener("input", () => {
+    const clean = cInput.value.replace(/[^0-9]/g, "").slice(0, 4);
+    cInput.value = clean;
+    const padded = clean.padEnd(4, "_").split("").join(" ");
+    cDisp.textContent = padded;
+  });
+
+  document.getElementById("btn-unlock-omega").addEventListener("click", () => {
+    const xl = document.getElementById("checksum-log");
+    if (!state.caesarSolved) {
+      xl.className = "log-out error";
+      xl.textContent = "LOCKED: Complete Stage A (Caesar Shift Passkey) before submitting Stage B checksum.";
+      return;
+    }
+    if (cInput.value.trim() === "4704") {
+      state.omegaUnlocked = true;
+      saveState();
+      syncCipherUI();
+      unlockAch("CIPHER_BREAKER");
+    } else {
+      xl.className = "log-out error";
+      xl.textContent = "CHECKSUM REJECTED: Combine South Tower Relay Pin from EV-01 (47) + Terminal ID from EV-06 (04).";
+    }
+  });
+
+  /* --- MODULE 5: FINAL VERDICT & 3 ENDINGS --- */
+  function renderVerdictOptions() {
+    const sGrid = document.getElementById("suspect-grid");
+    sGrid.innerHTML = "";
+    SUSPECTS.forEach(s => {
+      const c = document.createElement("div");
+      c.className = "radio-card" + (pickedSuspect === s.id ? " picked" : "");
+      c.innerHTML = `<h4>${s.name}</h4><p>${s.role}</p>`;
+      c.addEventListener("click", () => { pickedSuspect = s.id; renderVerdictOptions(); });
+      sGrid.appendChild(c);
+    });
+
+    const aGrid = document.getElementById("action-grid");
+    aGrid.innerHTML = "";
+    ACTIONS.forEach(a => {
+      const c = document.createElement("div");
+      c.className = "radio-card" + (pickedAction === a.id ? " picked" : "");
+      c.innerHTML = `<h4>${a.name}</h4><p>${a.role}</p>`;
+      c.addEventListener("click", () => { pickedAction = a.id; renderVerdictOptions(); });
+      aGrid.appendChild(c);
+    });
+    updateReadiness();
+  }
+
+  function updateReadiness() {
+    const el = document.getElementById("verdict-readiness");
+    if (!el) return;
+    const readyTrue = state.omegaUnlocked && state.foundContradictions.length >= 2;
+    el.textContent = readyTrue
+      ? "FORENSIC STATUS: MASTER LEDGER OMEGA-04 READY — TRUE ENDING ACHIEVABLE."
+      : "FORENSIC STATUS: Decrypt OMEGA-04 & uncover contradictions first to guarantee the True Ending.";
+  }
+
+  document.getElementById("btn-submit-verdict").addEventListener("click", () => {
+    if (!pickedSuspect || !pickedAction) {
+      showToast("SELECT BOTH A SUSPECT AND A TRANSMISSION PROTOCOL");
+      return;
+    }
+
+    let endType = "bad";
+    let badge = "ENDING 03 // TERMINAL LOCKOUT (TRAP ENDING)";
+    let badgeClass = "bad-end";
+    let title = "TERMINAL LOCKOUT — THE BAY SWALLOWS THE TRUTH";
+    let copy = "";
+
+    if (pickedSuspect === "voss" && pickedAction === "broadcast" && state.omegaUnlocked && state.foundContradictions.length >= 2) {
+      endType = "true";
+      badge = "ENDING 01 // TRUE ENDING — THE ARCHITECT UNMASKED";
+      badgeClass = "true-end";
+      title = "THE ARCHITECT UNMASKED — DAWN OVER FORT POINT";
+      copy = "At 04:12 AM, Clara Vance blasts MASTER LEDGER OMEGA-04, the cloned MAC telemetry, and the 19-minute breach timeline across SEC Emergency Channels and three investigative newsrooms simultaneously. Before the fog lifts over the Golden Gate South Tower, federal marshals freeze the $418M dark-fiber clearing account and detain Director Julian Voss at SFO. Elena Kurosawa is cleared — and a burner message arrives from Dr. Marcus Hale with coordinates for Book III: THE GOLDEN GATE CIPHER.";
+    } else if (pickedAction === "seal" || (pickedSuspect === "voss" && (!state.omegaUnlocked || state.foundContradictions.length < 2)) || (pickedSuspect === "pendelton" && pickedAction !== "purge")) {
+      endType = "neutral";
+      badge = "ENDING 02 // NEUTRAL ENDING — THE REDACTED PROTOCOL";
+      badgeClass = "";
+      title = "THE REDACTED PROTOCOL — SHADOWS IN THE CLEARINGHOUSE";
+      copy = "Your filing triggers an internal Clearing Authority audit. Arthur Pendelton takes the fall as a rogue municipal auditor, while Director Julian Voss quietly invokes Priority Directive 9 to seal Pier 27 under executive privilege. The $418M trail cools overnight, Clara Vance is reassigned off the Pacific desk, and Terminal 04 goes dark — leaving the real mastermind untouched. (Tip: Decrypt OMEGA-04, expose contradictions, name Julian Voss, and BROADCAST for the True Ending!)";
+    } else {
+      copy = "Within seconds of executing your verdict, Terminal 04 triggers a Level-5 dark-fiber countermeasure. Targeting the wrong suspect or aborting the trace hands Director Julian Voss the exact cover story he engineered with Elena's spoofed keycard. Pier 27's relays wipe cleanly to zero, and the morning ferry crosses beneath an unanswered Fort Point beacon. (Replay to uncover the real mastermind!)";
+    }
+
+    if (!state.endingsUnlocked.includes(endType)) {
+      state.endingsUnlocked.push(endType);
+      saveState();
+    }
+    if (endType === "true") unlockAch("TRUTH_SEEKER");
+    if (state.endingsUnlocked.length === 3) unlockAch("ALL_ENDINGS");
+
+    const box = document.getElementById("ending-container");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="ending-panel">
+        <div class="ending-badge ${badgeClass}">${badge}</div>
+        <div class="ending-title">${title}</div>
+        <div class="ending-copy">${copy}</div>
+        <div class="note-box"><strong>Case Stats:</strong> Evidence ${state.readEv.length}/6 &middot; Contradictions ${state.foundContradictions.length}/3 &middot; Timeline ${state.timelineSolved ? "VERIFIED" : "INCOMPLETE"} &middot; OMEGA-04 ${state.omegaUnlocked ? "DECRYPTED" : "LOCKED"} &middot; Endings Collected ${state.endingsUnlocked.length}/3</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn" id="btn-try-another">RE-OPEN VERDICT CONSOLE</button>
+        </div>
+        <div class="viewer-tag" style="margin-top:6px;">CONTINUE THE CLARA VANCE UNIVERSE — LAABE STUDIO OFFICIAL CHANNELS</div>
+        <div class="funnel-cta-grid">
+          <a class="cta-card" href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">
+            <span class="cta-kicker">01 // OFFICIAL UNIVERSE HUB</span>
+            <span class="cta-name">Laabe Studio Portal</span>
+            <span class="cta-desc">Explore all Clara Vance interactive mysteries, parametric hardware, and Lo-Fi coding albums.</span>
+          </a>
+          <a class="cta-card" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">
+            <span class="cta-kicker">02 // COMPLETE CASE VAULT</span>
+            <span class="cta-name">Gumroad Digital Editions</span>
+            <span class="cta-desc">Download full Clara Vance thrillers, bonus dossier PDFs, and creator toolkits directly.</span>
+          </a>
+          <a class="cta-card" href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">
+            <span class="cta-kicker">03 // CLASSIFIED DISPATCH</span>
+            <span class="cta-name">Laabe Studio Substack</span>
+            <span class="cta-desc">Receive weekly noir case drops, behind-the-scenes cipher puzzles, and Book III early access.</span>
+          </a>
+        </div>
+      </div>
+    `;
+    document.getElementById("verdict-form").style.display = "none";
+    document.getElementById("btn-try-another").addEventListener("click", () => {
+      box.style.display = "none";
+      document.getElementById("verdict-form").style.display = "flex";
+    });
+    renderHUD();
+  });
+
+  /* --- MODULE 6: ACHIEVEMENTS --- */
+  function renderAchievements() {
+    const grid = document.getElementById("ach-grid");
+    grid.innerHTML = "";
+    ACHIEVEMENTS.forEach((a, i) => {
+      const ok = state.achievements.includes(a.id);
+      const card = document.createElement("div");
+      card.className = "ach-card" + (ok ? " unlocked" : "");
+      card.innerHTML = `
+        <div class="ach-code">ACH-0${i + 1} // ${ok ? "UNLOCKED" : "LOCKED"}</div>
+        <div class="ach-name">${a.name}</div>
+        <div class="ach-desc">${a.desc}</div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  document.getElementById("btn-reset-all").addEventListener("click", () => {
+    state = defaultState();
+    saveState();
+    slotA = null; slotB = null; pickedSuspect = null; pickedAction = null;
+    slider.disabled = false; slider.value = 0; shiftVal.textContent = "0"; preview.textContent = RAW_CIPHER;
+    cInput.disabled = false; cInput.value = ""; cDisp.textContent = "_ _ _ _";
+    document.getElementById("omega-box").style.display = "none";
+    document.getElementById("ending-container").style.display = "none";
+    document.getElementById("verdict-form").style.display = "flex";
+    renderEvidence(null);
+    renderCrossRef();
+    renderTimeline();
+    renderVerdictOptions();
+    renderAchievements();
+    renderHUD();
+    showToast("TERMINAL 04 CACHE RESET");
+  });
+
+  /* --- INIT --- */
+  renderEvidence(null);
+  renderCrossRef();
+  renderTimeline();
+  syncCipherUI();
+  renderVerdictOptions();
+  renderAchievements();
+  renderHUD();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CASE ZERO: The San Francisco Ledger — Clara Vance Interactive Noir</title>
+<style>
+:root{
+  --bg:#0a0d14;
+  --panel:#121722;
+  --panel-alt:#181f2e;
+  --border:#2a3449;
+  --border-gold:rgba(214,174,104,0.45);
+  --gold:#d8b06c;
+  --gold-soft:#f0d6a4;
+  --crimson:#dc3c46;
+  --crimson-bg:rgba(220,60,70,0.14);
+  --emerald:#34c48b;
+  --emerald-bg:rgba(52,196,139,0.13);
+  --cyan:#5eb1f5;
+  --text:#e8edf5;
+  --muted:#95a3b8;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5;overflow-x:hidden;}
+
+/* Subtle animated bay rain glass backdrop (pure CSS, zero external assets) */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse at 75% 15%,rgba(216,176,108,0.08),transparent 52%),
+    radial-gradient(ellipse at 18% 82%,rgba(220,60,70,0.07),transparent 48%),
+    repeating-linear-gradient(104deg,rgba(180,205,235,0.025) 0 1px,transparent 1px 44px);
+}
+
+.app{position:relative;z-index:1;max-width:1280px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:12px 14px 86px;}
+
+/* Header Bar */
+.topbar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;background:rgba(18,23,34,0.92);border:1px solid var(--border);
+  border-radius:10px;margin-bottom:12px;backdrop-filter:blur(6px);
+}
+.brand-block{display:flex;flex-direction:column;gap:2px;}
+.brand-kicker{font-family:var(--mono);font-size:11px;letter-spacing:1.4px;color:var(--gold);text-transform:uppercase;}
+.brand-title{font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:0.4px;color:#fff;}
+.topbar-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.pill{
+  font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:999px;
+  background:var(--panel-alt);border:1px solid var(--border);color:var(--muted);
+}
+.pill.live{border-color:rgba(52,196,139,0.45);color:var(--emerald);}
+.btn-sm{
+  min-height:44px;padding:8px 13px;border-radius:8px;border:1px solid var(--border);
+  background:var(--panel-alt);color:var(--text);font-family:var(--mono);font-size:12px;
+  cursor:pointer;transition:all .16s ease;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-sm:hover,.btn-sm:focus-visible{border-color:var(--gold);color:var(--gold-soft);outline:none;}
+.btn-primary{
+  min-height:46px;padding:10px 18px;border-radius:8px;border:1px solid rgba(220,60,70,0.7);
+  background:linear-gradient(135deg,#c9313d,#991f2a);color:#fff;font-family:var(--mono);
+  font-size:13px;font-weight:700;letter-spacing:0.6px;cursor:pointer;transition:transform .12s,box-shadow .16s;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(220,60,70,0.32);}
+.btn-gold{
+  min-height:46px;padding:10px 18px;border-radius:8px;border:1px solid var(--gold);
+  background:linear-gradient(135deg,rgba(216,176,108,0.22),rgba(216,176,108,0.08));
+  color:var(--gold-soft);font-family:var(--mono);font-size:13px;font-weight:700;cursor:pointer;
+}
+.btn-gold:hover{background:rgba(216,176,108,0.3);color:#fff;}
+
+/* Progress Strip */
+.progress-strip{
+  display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;
+  padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-bottom:12px;
+}
+.prog-bar-wrap{display:flex;flex-direction:column;gap:5px;}
+.prog-meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--muted);}
+.prog-track{height:7px;background:#0c1018;border-radius:99px;overflow:hidden;border:1px solid #1f283a;}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--crimson));transition:width .35s ease;}
+.objective-tag{font-family:var(--mono);font-size:12px;color:var(--gold-soft);}
+
+/* Main Workspace Grid */
+.workspace{display:grid;grid-template-columns:1fr 330px;gap:14px;flex:1;align-items:start;}
+.main-pane{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+
+/* Navigation Tabs */
+.nav-tabs{
+  display:grid;grid-template-columns:repeat(3,1fr);background:#0d111a;border-bottom:1px solid var(--border);
+}
+.nav-tab{
+  min-height:48px;border:none;background:transparent;color:var(--muted);
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:0.5px;
+  cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;padding:10px 8px;
+}
+.nav-tab.active{color:var(--gold-soft);background:rgba(216,176,108,0.08);border-bottom-color:var(--gold);}
+.nav-tab .badge{
+  display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;
+  font-size:10px;background:var(--panel-alt);border:1px solid var(--border);
+}
+.nav-tab.ready-accuse{color:#ff949c;animation:pulseText 2s infinite;}
+@keyframes pulseText{0%,100%{opacity:1}50%{opacity:.65}}
+
+.pane-body{padding:16px;}
+
+/* Document Selector Chips */
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin-bottom:14px;}
+.doc-chip{
+  min-height:54px;text-align:left;padding:9px 11px;border-radius:8px;border:1px solid var(--border);
+  background:var(--panel-alt);color:var(--text);cursor:pointer;transition:all .15s;position:relative;
+}
+.doc-chip:hover{border-color:var(--gold);}
+.doc-chip.active{border-color:var(--gold);background:rgba(216,176,108,0.12);box-shadow:inset 0 0 0 1px rgba(216,176,108,0.28);}
+.doc-chip.locked{opacity:0.46;cursor:not-allowed;}
+.doc-chip .cid{font-family:var(--mono);font-size:10px;color:var(--gold);display:flex;justify-content:space-between;}
+.doc-chip .cname{font-size:12px;font-weight:600;margin-top:2px;color:#fff;}
+.doc-chip .check-dot{color:var(--emerald);font-weight:700;}
+
+/* Forensic Document Viewer */
+.dossier-card{
+  background:#0d1119;border:1px solid var(--border-gold);border-radius:10px;padding:16px;position:relative;overflow:hidden;
+}
+.dossier-head{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;
+  border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;
+}
+.dossier-code{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:1px;}
+.dossier-title{font-family:var(--serif);font-size:19px;color:#fff;margin-top:2px;}
+.svg-wrap{
+  width:100%;background:#090c12;border:1px solid #222b3d;border-radius:8px;padding:8px;margin-bottom:12px;
+}
+.svg-wrap svg{width:100%;height:auto;display:block;}
+.dossier-notes{font-size:14px;color:#d6deea;margin-bottom:14px;line-height:1.65;}
+.hotspots-label{font-family:var(--mono);font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.hotspot-list{display:flex;flex-direction:column;gap:8px;}
+.hotspot-btn{
+  min-height:48px;width:100%;text-align:left;padding:11px 14px;border-radius:8px;
+  border:1px dashed rgba(216,176,108,0.55);background:rgba(216,176,108,0.06);
+  color:#fff;font-family:var(--mono);font-size:12.5px;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;transition:all .15s;
+}
+.hotspot-btn:hover{border-style:solid;background:rgba(220,60,70,0.14);border-color:var(--crimson);}
+.hotspot-btn.flagged{
+  border-style:solid;border-color:var(--emerald);background:var(--emerald-bg);color:#d9fff0;
+}
+.hotspot-tag{
+  font-size:10px;padding:3px 7px;border-radius:4px;font-weight:700;white-space:nowrap;
+  background:rgba(220,60,70,0.22);color:#ff9ba2;border:1px solid rgba(220,60,70,0.5);
+}
+.hotspot-btn.flagged .hotspot-tag{
+  background:rgba(52,196,139,0.22);color:#7ef2c2;border-color:var(--emerald);
+}
+
+/* Stamp Overlay Animation */
+.stamp-toast{
+  position:fixed;top:22px;left:50%;transform:translateX(-50%) scale(0.92);z-index:80;
+  padding:12px 22px;border-radius:8px;border:2px solid var(--crimson);background:rgba(16,10,14,0.96);
+  color:#fff;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:0.6px;
+  box-shadow:0 12px 32px rgba(0,0,0,0.6);opacity:0;pointer-events:none;transition:all .24s ease;
+  max-width:92vw;text-align:center;
+}
+.stamp-toast.show{opacity:1;transform:translateX(-50%) scale(1);}
+.stamp-toast.ok{border-color:var(--emerald);color:#bdfbe1;}
+
+/* Suspect Cross-Examination */
+.suspect-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.suspect-card{
+  min-height:68px;padding:10px 12px;border-radius:8px;border:1px solid var(--border);
+  background:var(--panel-alt);color:var(--text);text-align:left;cursor:pointer;transition:all .15s;
+}
+.suspect-card.active{border-color:var(--gold);background:rgba(216,176,108,0.12);}
+.suspect-name{font-weight:700;font-size:13.5px;color:#fff;}
+.suspect-role{font-size:11px;color:var(--muted);margin-top:2px;}
+.suspect-status{font-family:var(--mono);font-size:10px;margin-top:5px;color:var(--gold);}
+.suspect-status.broken{color:var(--emerald);}
+
+.testimony-box{display:flex;flex-direction:column;gap:10px;}
+.stmt-card{
+  padding:13px 14px;border-radius:9px;border:1px solid var(--border);background:#0d121b;
+  transition:border-color .15s;
+}
+.stmt-card.selected{border-color:var(--crimson);background:rgba(220,60,70,0.08);}
+.stmt-card.cracked{border-color:var(--emerald);background:rgba(52,196,139,0.07);}
+.stmt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+.stmt-id{font-family:var(--mono);font-size:11px;color:var(--gold);}
+.stmt-quote{font-family:var(--serif);font-size:15px;color:#f3f6fb;font-style:italic;margin-bottom:9px;}
+.stmt-reveal{
+  margin-top:8px;padding:10px 12px;border-radius:7px;background:rgba(52,196,139,0.11);
+  border-left:3px solid var(--emerald);font-size:13px;color:#d6fced;
+}
+.confront-bar{
+  margin-top:14px;padding:14px;border-radius:10px;border:1px solid var(--border-gold);
+  background:rgba(216,176,108,0.07);display:flex;flex-direction:column;gap:10px;
+}
+.confront-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.confront-select{
+  flex:1;min-width:210px;min-height:44px;padding:9px 12px;border-radius:8px;
+  border:1px solid var(--border);background:#0c1018;color:#fff;font-family:var(--mono);font-size:12.5px;
+}
+
+/* Final Accusation Form */
+.accuse-grid{display:flex;flex-direction:column;gap:12px;}
+.accuse-group{padding:14px;border-radius:10px;background:#0d121b;border:1px solid var(--border);}
+.accuse-label{font-family:var(--mono);font-size:12px;color:var(--gold);margin-bottom:8px;display:block;}
+.radio-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;}
+.radio-opt{
+  min-height:48px;padding:10px 12px;border-radius:8px;border:1px solid var(--border);
+  background:var(--panel-alt);cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;
+}
+.radio-opt input{accent-color:var(--crimson);width:17px;height:17px;}
+.radio-opt.picked{border-color:var(--crimson);background:var(--crimson-bg);}
+
+/* Persistent Evidence Board Sidebar */
+.sidebar{
+  background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;
+  position:sticky;top:12px;
+}
+.side-head{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;
+  padding-bottom:8px;border-bottom:1px solid var(--border);
+}
+.side-title{font-family:var(--mono);font-size:12px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;}
+.clue-list{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;padding-right:2px;}
+.clue-item{
+  padding:9px 10px;border-radius:8px;background:#0d121b;border:1px solid var(--border);
+  border-left:3px solid var(--gold);font-size:12px;
+}
+.clue-item.contradiction{border-left-color:var(--crimson);}
+.clue-item.confession{border-left-color:var(--emerald);}
+.clue-tag{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:2px;}
+.clue-text{color:#e6ecf5;line-height:1.45;}
+
+.hint-box{
+  margin-top:12px;padding:11px 12px;border-radius:8px;background:#0e1522;border:1px solid rgba(94,177,245,0.35);
+}
+.hint-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.hint-title{font-family:var(--mono);font-size:11px;color:var(--cyan);}
+.hint-text{font-size:12.5px;color:#d0e2f7;margin-top:6px;line-height:1.5;}
+
+/* Modals (Opening Hook, Save Code, Ending Dossier) */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:60;background:rgba(5,7,11,0.88);backdrop-filter:blur(5px);
+  display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;
+}
+.modal-backdrop.hidden{display:none;}
+.modal-card{
+  width:100%;max-width:740px;background:#101520;border:1px solid var(--border-gold);
+  border-radius:14px;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,0.75);max-height:92vh;overflow-y:auto;
+}
+.modal-kicker{font-family:var(--mono);font-size:11px;color:var(--crimson);letter-spacing:1.4px;text-transform:uppercase;margin-bottom:6px;}
+.modal-h1{font-family:var(--serif);font-size:28px;color:#fff;margin-bottom:10px;line-height:1.22;}
+.dispatch-box{
+  padding:14px 16px;border-radius:10px;background:#090c13;border:1px solid #2b354a;
+  border-left:4px solid var(--crimson);font-family:var(--mono);font-size:13px;color:#e6edf7;
+  margin:14px 0;line-height:1.65;
+}
+.dispatch-box strong{color:#ff8f97;}
+
+/* Ending 3-Way Cross-Store Funnel Cards */
+.ending-rank{
+  display:inline-block;padding:5px 12px;border-radius:6px;font-family:var(--mono);font-size:12px;
+  font-weight:700;letter-spacing:1px;margin-bottom:10px;
+}
+.rank-S{background:var(--emerald-bg);border:1px solid var(--emerald);color:#8df7cb;}
+.rank-A{background:rgba(216,176,108,0.16);border:1px solid var(--gold);color:var(--gold-soft);}
+.rank-B{background:var(--crimson-bg);border:1px solid var(--crimson);color:#ff9ba2;}
+
+.funnel-section{
+  margin-top:20px;padding-top:16px;border-top:1px solid var(--border);
+}
+.funnel-heading{font-family:var(--mono);font-size:11.5px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.funnel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;}
+.funnel-card{
+  display:flex;flex-direction:column;justify-content:space-between;gap:8px;
+  padding:13px;border-radius:10px;background:#0b1019;border:1px solid var(--border);
+  text-decoration:none;color:var(--text);transition:all .16s ease;
+}
+.funnel-card:hover{border-color:var(--gold);transform:translateY(-2px);background:#121927;}
+.funnel-tag{font-family:var(--mono);font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:0.8px;}
+.funnel-title{font-family:var(--serif);font-size:15px;font-weight:700;color:#fff;}
+.funnel-desc{font-size:12px;color:var(--muted);line-height:1.45;}
+.funnel-cta{font-family:var(--mono);font-size:11px;color:var(--emerald);margin-top:4px;}
+
+.soundtrack-note{
+  margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(216,176,108,0.08);
+  border:1px solid rgba(216,176,108,0.28);font-size:12px;color:var(--gold-soft);
+}
+
+/* Mobile Bottom Evidence Toggle */
+.mobile-drawer-btn{
+  display:none;position:fixed;bottom:14px;right:14px;z-index:45;min-height:48px;padding:10px 16px;
+  border-radius:999px;border:1px solid var(--gold);background:#121826;color:var(--gold-soft);
+  font-family:var(--mono);font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.6);cursor:pointer;
+}
+
+@media (max-width:900px){
+  .workspace{grid-template-columns:1fr;}
+  .sidebar{display:none;position:fixed;inset:auto 10px 72px 10px;z-index:50;max-height:72vh;overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,0.8);}
+  .sidebar.mobile-open{display:block;}
+  .mobile-drawer-btn{display:inline-flex;align-items:center;gap:6px;}
+  .suspect-bar{grid-template-columns:1fr;}
+  .brand-title{font-size:17px;}
+  .modal-h1{font-size:23px;}
+}
+</style>
+</head>
+<body>
+<div class="stamp-toast" id="stampToast" role="status" aria-live="polite"></div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand-kicker">CLARA VANCE PREQUEL • CASE FILE #00-PIER19</div>
+      <div class="brand-title">CASE ZERO: The San Francisco Ledger</div>
+    </div>
+    <div class="topbar-controls">
+      <span class="pill live">100% SILENT • OFFLINE HTML5</span>
+      <button class="btn-sm" id="btnSaveModal" type="button">Save Code</button>
+      <button class="btn-sm" id="btnReset" type="button">Restart</button>
+    </div>
+  </header>
+
+  <section class="progress-strip">
+    <div class="prog-bar-wrap">
+      <div class="prog-meta">
+        <span id="progLabel">INVESTIGATION PROGRESS: 0 / 11 VERIFIED FINDINGS</span>
+        <span id="progPct">0%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    </div>
+    <div class="objective-tag" id="objectiveTag">NEXT: Flag the post-mortem wire contradiction in DOC-01 / DOC-02</div>
+  </section>
+
+  <main class="workspace">
+    <section class="main-pane">
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="docs" type="button">1. EXHIBITS <span class="badge" id="badgeDocs">0/6</span></button>
+        <button class="nav-tab" data-tab="suspects" type="button">2. INTERROGATE <span class="badge" id="badgeSuspects">0/5</span></button>
+        <button class="nav-tab" data-tab="accuse" id="tabAccuse" type="button">3. INDICTMENT <span class="badge" id="badgeAccuse">LOCKED</span></button>
+      </nav>
+
+      <!-- TAB 1: FORENSIC EXHIBITS -->
+      <div class="pane-body" id="pane-docs">
+        <div class="doc-grid" id="docGrid"></div>
+        <div class="dossier-card" id="docViewer"></div>
+      </div>
+
+      <!-- TAB 2: CROSS-EXAMINATION -->
+      <div class="pane-body" id="pane-suspects" style="display:none;">
+        <div class="suspect-bar" id="suspectBar"></div>
+        <div class="testimony-box" id="testimonyBox"></div>
+        <div class="confront-bar">
+          <div class="hotspots-label" style="margin:0;">CROSS-EXAMINATION CONFRONTATION</div>
+          <div style="font-size:12.5px;color:var(--muted);" id="selectedStmtSummary">Select a testimony statement above, choose a verified exhibit below, and press the contradiction.</div>
+          <div class="confront-row">
+            <select class="confront-select" id="evidenceSelect" aria-label="Select verified exhibit"></select>
+            <button class="btn-primary" id="btnPress" type="button">PRESS CONTRADICTION</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: FINAL INDICTMENT -->
+      <div class="pane-body" id="pane-accuse" style="display:none;">
+        <div style="margin-bottom:14px;">
+          <div class="dossier-code">SFPD FINANCIAL CRIMES — FINAL PROSECUTION BRIEF</div>
+          <h2 style="font-family:var(--serif);font-size:21px;margin:4px 0 6px;">File Your Formal Indictment</h2>
+          <p style="font-size:13.5px;color:var(--muted);">Commit your findings to the District Attorney's midnight warrant desk. Every detail determines whether the Pier 19 mastermind falls or walks free into the Silicon Fog.</p>
+        </div>
+        <div class="accuse-grid" id="accuseForm">
+          <div class="accuse-group">
+            <span class="accuse-label">1. PRIMARY MASTERMIND (WHO AUTHORIZED WIRE #SF-4200?)</span>
+            <div class="radio-opts" data-field="mastermind">
+              <label class="radio-opt"><input type="radio" name="mastermind" value="reed"> Julian Reed (Managing Partner)</label>
+              <label class="radio-opt"><input type="radio" name="mastermind" value="morales"> Victor Morales (Security Chief)</label>
+              <label class="radio-opt"><input type="radio" name="mastermind" value="chen"> Nadia Chen (Harbor Logistics)</label>
+            </div>
+          </div>
+          <div class="accuse-group">
+            <span class="accuse-label">2. INSIDE ACCOMPLICE (WHO LOOPED CAMERA 04 &amp; KEYED THE SIDE DOOR?)</span>
+            <div class="radio-opts" data-field="accomplice">
+              <label class="radio-opt"><input type="radio" name="accomplice" value="morales"> Victor Morales (Console #2 / KEY-VM-07)</label>
+              <label class="radio-opt"><input type="radio" name="accomplice" value="chen"> Nadia Chen (Oakland Port Manifest)</label>
+              <label class="radio-opt"><input type="radio" name="accomplice" value="none"> No Accomplice (Mastermind Acted Alone)</label>
+            </div>
+          </div>
+          <div class="accuse-group">
+            <span class="accuse-label">3. CORE MOTIVE (WHY WAS AUDITOR ARTHUR HALE SILENCED?)</span>
+            <div class="radio-opts" data-field="motive">
+              <label class="radio-opt"><input type="radio" name="motive" value="ledger"> Concealing the $4.2M Marin Crest Shadow Ledger fraud</label>
+              <label class="radio-opt"><input type="radio" name="motive" value="bribe"> Covering up a $150k port customs delay fee</label>
+              <label class="radio-opt"><input type="radio" name="motive" value="accident"> Accidental fall followed by opportunistic theft</label>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px;">
+            <button class="btn-primary" id="btnSubmitIndictment" type="button">SUBMIT WARRANT &amp; CLOSE CASE ZERO</button>
+            <span style="font-family:var(--mono);font-size:11.5px;color:var(--muted);" id="indictTip">Tip: Uncover all 6 exhibits and crack all 5 testimony points for Rank S.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSISTENT EVIDENCE BOARD -->
+    <aside class="sidebar" id="sidebarBoard">
+      <div class="side-head">
+        <span class="side-title">PERSISTENT EVIDENCE BOARD</span>
+        <span class="pill" id="clueCount">0 logged</span>
+      </div>
+      <div class="clue-list" id="clueList"></div>
+
+      <div class="hint-box">
+        <div class="hint-head">
+          <span class="hint-title">PROGRESSIVE HINT SYSTEM (TIER <span id="hintTierLbl">0/3</span>)</span>
+          <button class="btn-sm" id="btnHint" type="button" style="min-height:34px;padding:4px 10px;font-size:11px;">Need Hint</button>
+        </div>
+        <div class="hint-text" id="hintText">Stuck on a contradiction? Tap "Need Hint" for Tier 1 (Nudge), Tier 2 (Document Pointer), or Tier 3 (Exact Match).</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<button class="mobile-drawer-btn" id="mobileBoardBtn" type="button">Evidence Board (<span id="mobClueNum">0</span>)</button>
+
+<!-- OPENING 30-SECOND HOOK MODAL -->
+<div class="modal-backdrop" id="introModal">
+  <div class="modal-card">
+    <div class="modal-kicker">00:08 PST • EMBARCADERO FORENSIC DESK • SAN FRANCISCO</div>
+    <h1 class="modal-h1">A Dead Auditor Just Wired $4,200,000.</h1>
+    <div class="dispatch-box">
+      <strong>FLASH DISPATCH // PIER 19</strong><br>
+      Senior Forensic Auditor <strong>Arthur Hale</strong> was pulled from San Francisco Bay forty minutes ago. His wristwatch froze on impact at <strong>23:14:08 PST</strong>.<br><br>
+      Twelve minutes later—at <strong>23:26:41 PST</strong>—his hardware token authorized a <strong>$4,200,000.00</strong> wire from Warehouse Four's escrow account to an offshore trust.<br><br>
+      You are forensic investigator <strong>Clara Vance</strong>. Inspect the 6 exhibits, shatter the suspects' lies, and name the mastermind before dawn erases the ledger.
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Playtime: ~15 minutes • 100% silent HTML5 • Auto-saves every step + 8-character Save Code • Official playable prequel to the <em>Clara Vance</em> San Francisco Noir Trilogy.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <button class="btn-primary" id="btnStartCase" type="button">START INVESTIGATION — INSPECT WIRE #SF-4200</button>
+      <button class="btn-sm" id="btnOpenLoadIntro" type="button">Resume With Save Code</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE / RESUME CODE MODAL -->
+<div class="modal-backdrop hidden" id="saveModal">
+  <div class="modal-card" style="max-width:520px;">
+    <div class="modal-kicker">ANTI-LOSS PROGRESS BACKUP</div>
+    <h2 style="font-family:var(--serif);font-size:22px;margin-bottom:8px;">8-Character Case Save Code</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Your progress auto-saves locally on every click. Copy this compact code to resume on another browser or phone without losing a single clue.</p>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input id="saveCodeOut" readonly style="flex:1;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--gold);background:#090c13;color:var(--gold-soft);font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:2px;text-align:center;">
+      <button class="btn-gold" id="btnCopyCode" type="button">Copy</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:12px;">
+      <label for="saveCodeIn" style="display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:6px;">LOAD AN EXISTING SAVE CODE:</label>
+      <div style="display:flex;gap:8px;">
+        <input id="saveCodeIn" placeholder="e.g. CZ0A-9F3K" style="flex:1;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:#090c13;color:#fff;font-family:var(--mono);font-size:14px;text-transform:uppercase;">
+        <button class="btn-primary" id="btnLoadCode" type="button">Load</button>
+      </div>
+      <div id="loadMsg" style="font-family:var(--mono);font-size:11.5px;margin-top:6px;color:var(--muted);"></div>
+    </div>
+    <div style="margin-top:16px;text-align:right;">
+      <button class="btn-sm" id="btnCloseSave" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ENDING DOSSIER + PEAK-EMOTION 3-WAY CROSS-STORE FUNNEL -->
+<div class="modal-backdrop hidden" id="endingModal">
+  <div class="modal-card">
+    <div class="modal-kicker" id="endKicker">CASE CLOSED // SAN FRANCISCO ESCROW BUREAU</div>
+    <span class="ending-rank" id="endRank">RANK S — TRUE ENDING</span>
+    <h1 class="modal-h1" id="endTitle">The Pier 19 Conspiracy</h1>
+    <div class="dispatch-box" id="endBody"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <span class="pill live" id="endStats"></span>
+      <button class="btn-sm" id="btnRewind" type="button">Rewind to Indictment</button>
+      <button class="btn-sm" id="btnPlayAgain" type="button">Play Fresh Run</button>
+    </div>
+
+    <div class="soundtrack-note">
+      <strong>Atmospheric Companion:</strong> Pair your reading with Laabe Studio's official neoclassical bay-rain album, <em>Nocturne in Silicon Fog</em> (streaming on Spotify &amp; Apple Music).
+    </div>
+
+    <!-- Non-Intrusive 3-Way Cross-Store Funnel Cards -->
+    <div class="funnel-section">
+      <div class="funnel-heading">CONTINUE THE CLARA VANCE UNIVERSE &amp; STUDIO ARCHIVES</div>
+      <div class="funnel-grid">
+        <a class="funnel-card" href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">
+          <div>
+            <div class="funnel-tag">OFFICIAL STUDIO HUB</div>
+            <div class="funnel-title">Laabe Studio Headquarters</div>
+            <div class="funnel-desc">Explore the complete Clara Vance dossier, local AI creator toolkits, and upcoming interactive mysteries.</div>
+          </div>
+          <div class="funnel-cta">Visit laabe-studio.pages.dev &rarr;</div>
+        </a>
+        <a class="funnel-card" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">
+          <div>
+            <div class="funnel-tag">NOVEL TRILOGY &amp; DIGITAL VAULT</div>
+            <div class="funnel-title">The Midnight Ledger Trilogy</div>
+            <div class="funnel-desc">Follow Clara Vance's next 48 hours in Books 1–3 plus Supporter Forensic Dossiers &amp; creator kits on Gumroad.</div>
+          </div>
+          <div class="funnel-cta">Open quantong4.gumroad.com &rarr;</div>
+        </a>
+        <a class="funnel-card" href="https://laabestudio.substack.com" target="_blank" rel="noopener noreferrer">
+          <div>
+            <div class="funnel-tag">DEVLOGS &amp; NEXT CASE ALERT</div>
+            <div class="funnel-title">Laabe Studio Dispatch</div>
+            <div class="funnel-desc">Read behind-the-scenes production teardowns, local AI engineering notes, and get Case 01 on launch day.</div>
+          </div>
+          <div class="funnel-cta">Read laabestudio.substack.com &rarr;</div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* === DATA MODEL: 6 EXHIBITS, 3 SUSPECTS, 5 BREAKABLE STATEMENTS === */
+const EXHIBITS = [
+  {
+    id:"DOC-01", short:"Pier 19 Coroner Log", title:"SF Medical Examiner — Pier 19 Recovery Log",
+    code:"EXHIBIT A // CORONER CASE #114-AH", unlockedByDefault:true,
+    svg:`<svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg">
+      <rect width="640" height="165" rx="6" fill="#0c1018"/>
+      <rect x="14" y="14" width="612" height="137" rx="4" fill="#111723" stroke="#2c384f"/>
+      <text x="30" y="40" fill="#d8b06c" font-family="monospace" font-size="12">SF BAY RECOVERY — SUBJECT: ARTHUR HALE (SENIOR AUDITOR)</text>
+      <line x1="30" y1="50" x2="610" y2="50" stroke="#253044"/>
+      <circle cx="96" cy="100" r="34" fill="#090d14" stroke="#d8b06c" stroke-width="2"/>
+      <line x1="96" y1="100" x2="96" y2="75" stroke="#e8edf5" stroke-width="2.5"/>
+      <line x1="96" y1="100" x2="117" y2="95" stroke="#dc3c46" stroke-width="2"/>
+      <text x="64" y="144" fill="#95a3b8" font-family="monospace" font-size="10">WATCH LOCKED</text>
+      <text x="158" y="80" fill="#e8edf5" font-family="monospace" font-size="13">MECHANICAL WATCH WATER-SEAL FAILURE: <tspan fill="#ff8f97" font-weight="bold">23:14:08 PST</tspan></text>
+      <text x="158" y="104" fill="#95a3b8" font-family="monospace" font-size="12">ESTIMATED TIME OF DEATH: 23:12 – 23:16 PST (PIER 19 PILINGS)</text>
+      <text x="158" y="128" fill="#95a3b8" font-family="monospace" font-size="12">MISSING ITEM: ESCROW HARDWARE TOKEN #09-AH (LANYARD SNAPPED)</text>
+    </svg>`,
+    notes:"Arthur Hale's water-damaged mechanical watch stopped at 23:14:08 PST when he hit the bay below Pier 19. His lanyard was snapped clean—his hardware escrow token (#09-AH) was stripped from his coat before impact.",
+    hotspots:[
+      {id:"h_doc1", label:"23:14:08 PST — Confirmed water immersion; Token #09-AH stripped from coat", clue:"[DOC-01] Arthur Hale died by 23:16 PST at Pier 19 with Token #09-AH stolen off his lanyard."}
+    ]
+  },
+  {
+    id:"DOC-02", short:"Wire #SF-4200 Receipt", title:"Escrow Wire Transfer #SF-4200 ($4,200,000)",
+    code:"EXHIBIT B // ESCROW CLEARING LOG", unlockedByDefault:true,
+    svg:`<svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg">
+      <rect width="640" height="170" rx="6" fill="#0c1018"/>
+      <rect x="14" y="14" width="612" height="142" rx="4" fill="#121824" stroke="#5c2b33"/>
+      <text x="30" y="38" fill="#ff8f97" font-family="monospace" font-size="12">URGENT ESCROW DISBURSEMENT — TX #SF-4200</text>
+      <line x1="30" y1="48" x2="610" y2="48" stroke="#3b2229"/>
+      <text x="30" y="74" fill="#95a3b8" font-family="monospace" font-size="12">AMOUNT:      <tspan fill="#f0d6a4" font-weight="bold">$4,200,000.00 USD</tspan></text>
+      <text x="30" y="96" fill="#95a3b8" font-family="monospace" font-size="12">BENEFICIARY: <tspan fill="#e8edf5">MARIN CREST HOLDINGS LTD (CAYMAN)</tspan></text>
+      <text x="30" y="118" fill="#95a3b8" font-family="monospace" font-size="12">TIMESTAMP:   <tspan fill="#ff8f97" font-weight="bold">23:26:41 PST  (+12m 33s AFTER HALE'S WATCH STOPPED)</tspan></text>
+      <text x="30" y="140" fill="#95a3b8" font-family="monospace" font-size="12">SIGNATURES:  <tspan fill="#e8edf5">TOKEN #09-AH (HALE)</tspan>  +  <tspan fill="#34c48b" font-weight="bold">DUAL-KEY CO-SIGN: AUTH-JR-04</tspan></text>
+    </svg>`,
+    notes:"Every wire above $1,000,000 out of Warehouse Four's escrow terminal requires TWO cryptographic approvals: the Lead Auditor's physical token (#09-AH) AND an Executive Partner override key. Look closely at both the timestamp and the co-sign key.",
+    hotspots:[
+      {id:"h_doc2a", label:"23:26:41 PST — Executed 12 minutes AFTER Arthur Hale died at Pier 19", clue:"[DOC-02] Wire #SF-4200 ($4.2M) fired 12 minutes post-mortem using Hale's stolen token."},
+      {id:"h_doc2b", label:"DUAL-KEY CO-SIGN: AUTH-JR-04 — Executive override issued to Julian Reed", clue:"[DOC-02] Wire #SF-4200 carries Managing Partner Julian Reed's personal co-sign key (AUTH-JR-04)."}
+    ]
+  },
+  {
+    id:"DOC-03", short:"Warehouse 4 Gate Log", title:"Warehouse Four Biometric & Manual Override Log",
+    code:"EXHIBIT C // ACCESS CONTROL TERMINAL", unlockedByDefault:true,
+    svg:`<svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg">
+      <rect width="640" height="170" rx="6" fill="#0c1018"/>
+      <rect x="14" y="14" width="612" height="142" rx="4" fill="#111723" stroke="#2c384f"/>
+      <text x="30" y="38" fill="#5eb1f5" font-family="monospace" font-size="12">WAREHOUSE FOUR — DOOR TELEMETRY (NOV 14)</text>
+      <line x1="30" y1="48" x2="610" y2="48" stroke="#253044"/>
+      <text x="30" y="72" fill="#95a3b8" font-family="monospace" font-size="12">23:05:12  MAIN GATE      BADGE #09-AH (A. HALE)         EXIT TOWARD PIER 19</text>
+      <text x="30" y="94" fill="#95a3b8" font-family="monospace" font-size="12">23:09:44  FRONT BOOTH    BADGE #02-VM (V. MORALES)      SHIFT CHECK-IN</text>
+      <text x="30" y="116" fill="#ff8f97" font-family="monospace" font-size="12" font-weight="bold">23:24:19  SIDE DOOR B    MANUAL OVERRIDE: KEY-VM-07     DEADBOLT RELEASED</text>
+      <text x="30" y="138" fill="#f0d6a4" font-family="monospace" font-size="12">23:26:30  SERVER CAGE    BADGE #09-AH (STOLEN)          TERMINAL B LOGIN</text>
+    </svg>`,
+    notes:"Front gate sensors recorded zero entries after 23:09—because the intruder entered through Maintenance Side Door B at 23:24:19, released via physical brass master key KEY-VM-07 assigned solely to Night Security Chief Victor Morales.",
+    hotspots:[
+      {id:"h_doc3", label:"23:24:19 — Side Door B deadbolt released with Victor Morales's KEY-VM-07", clue:"[DOC-03] Maintenance Side Door B was unlocked at 23:24:19 with KEY-VM-07 (Victor Morales), 11 seconds before Terminal B login."}
+    ]
+  },
+  {
+    id:"DOC-04", short:"Cell Tower Logs", title:"Intercepted Midnight Cell-Tower Triangulation",
+    code:"EXHIBIT D // CARRIER SUBPOENA #SF-882", unlockedByDefault:true,
+    svg:`<svg viewBox="0 0 640 175" xmlns="http://www.w3.org/2000/svg">
+      <rect width="640" height="175" rx="6" fill="#0c1018"/>
+      <rect x="14" y="14" width="612" height="147" rx="4" fill="#111723" stroke="#2c384f"/>
+      <text x="30" y="38" fill="#d8b06c" font-family="monospace" font-size="12">CARRIER TOWER HANDSHAKE LOG (ACCURACY ±120 METERS)</text>
+      <line x1="30" y1="48" x2="610" y2="48" stroke="#253044"/>
+      <text x="30" y="74" fill="#ff8f97" font-family="monospace" font-size="12" font-weight="bold">22:58 PST  JULIAN REED     TOWER-SF-EMB04   200m FROM PIER 19 (NOT MARINA)</text>
+      <text x="30" y="100" fill="#f0d6a4" font-family="monospace" font-size="12">23:18 PST  BURNER -> VM    TOWER-SF-PIER19  42-SEC CALL TO VICTOR MORALES</text>
+      <text x="30" y="126" fill="#34c48b" font-family="monospace" font-size="12">23:31 PST  NADIA CHEN      TOWER-OAK-PORT02 OAKLAND CONTAINER YARD (ALIBI OK)</text>
+      <text x="30" y="148" fill="#95a3b8" font-family="monospace" font-size="11">NOTE: Marina District towers lie 4.8 km northwest of TOWER-SF-EMB04.</text>
+    </svg>`,
+    notes:"Emergency carrier triangulation maps three key handsets across the bay. Notice whose tower ping destroys a dinner alibi—and whose ping actually clears them as a potential insider witness.",
+    hotspots:[
+      {id:"h_doc4", label:"22:58 PST — Julian Reed pinged TOWER-SF-EMB04 (200m from Pier 19); Nadia was in Oakland", clue:"[DOC-04] Julian Reed was 200m from Pier 19 at 22:58 PST (breaking his Marina alibi); Nadia Chen was verified across the bay in Oakland."}
+    ]
+  },
+  {
+    id:"DOC-05", short:"CCTV Camera 04", title:"Warehouse Four CCTV Camera 04 Frame Telemetry",
+    code:"EXHIBIT E // DIGITAL VIDEO FORENSICS", unlockedByDefault:true,
+    svg:`<svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg">
+      <rect width="640" height="170" rx="6" fill="#0c1018"/>
+      <rect x="14" y="14" width="612" height="142" rx="4" fill="#111723" stroke="#2c384f"/>
+      <text x="30" y="38" fill="#5eb1f5" font-family="monospace" font-size="12">CAMERA 04 (HALLWAY TO SERVER CAGE) — FRAME HASH AUDIT</text>
+      <line x1="30" y1="48" x2="610" y2="48" stroke="#253044"/>
+      <rect x="30" y="64" width="160" height="32" rx="3" fill="#172436" stroke="#34c48b"/>
+      <text x="42" y="84" fill="#34c48b" font-family="monospace" font-size="11">23:10-23:17 LIVE</text>
+      <rect x="198" y="64" width="244" height="32" rx="3" fill="#38161d" stroke="#dc3c46" stroke-width="2"/>
+      <text x="210" y="84" fill="#ff8f97" font-family="monospace" font-size="11" font-weight="bold">23:17-23:26 LOOPED HASH 8F2A</text>
+      <rect x="450" y="64" width="160" height="32" rx="3" fill="#172436" stroke="#34c48b"/>
+      <text x="462" y="84" fill="#34c48b" font-family="monospace" font-size="11">23:26-23:40 LIVE</text>
+      <text x="30" y="122" fill="#e8edf5" font-family="monospace" font-size="12">INJECTION SOURCE: <tspan fill="#ff8f97" font-weight="bold">SECURITY CONSOLE #2 (LOCAL LOGIN: V.MORALES)</tspan></text>
+      <text x="30" y="142" fill="#95a3b8" font-family="monospace" font-size="11">IDENTICAL 60-SECOND EMPTY HALLWAY CLIP REPEATED 9 TIMES.</text>
+    </svg>`,
+    notes:"At first glance Camera 04 shows an empty corridor during the heist. Frame-hash analysis exposes a surgical 9-minute freeze-loop injected directly from Security Console #2 under Victor Morales's active session.",
+    hotspots:[
+      {id:"h_doc5", label:"23:17–23:26 — 9-minute CCTV loop injected from Console #2 (V. Morales)", clue:"[DOC-05] Camera 04 was manually looped for 9 minutes from Console #2 by Victor Morales."}
+    ]
+  },
+  {
+    id:"DOC-06", short:"The Shadow Ledger", title:"Arthur Hale's Hidden Shadow Ledger (Unlocked)",
+    code:"EXHIBIT F // ENCRYPTED DESK COMPARTMENT", unlockedByDefault:false,
+    svg:`<svg viewBox="0 0 640 175" xmlns="http://www.w3.org/2000/svg">
+      <rect width="640" height="175" rx="6" fill="#0c1018"/>
+      <rect x="14" y="14" width="612" height="147" rx="4" fill="#141118" stroke="#d8b06c" stroke-width="1.5"/>
+      <text x="30" y="38" fill="#f0d6a4" font-family="monospace" font-size="12">CONFIDENTIAL AUDIT RECONCILIATION — A. HALE (DO NOT TRANSMIT)</text>
+      <line x1="30" y1="48" x2="610" y2="48" stroke="#3d3224"/>
+      <text x="30" y="74" fill="#e8edf5" font-family="monospace" font-size="12">PHANTOM MARITIME INSURANCE CLAIMS (Q1–Q3):  <tspan fill="#f0d6a4">$4,200,000.00 DEFICIT</tspan></text>
+      <text x="30" y="98" fill="#e8edf5" font-family="monospace" font-size="12">OFFSHORE SHELL VEHICLE:                     <tspan fill="#e8edf5">MARIN CREST HOLDINGS LTD</tspan></text>
+      <text x="30" y="122" fill="#ff8f97" font-family="monospace" font-size="12" font-weight="bold">BENEFICIAL OWNER SIGNATURE:                 J.R. // JULIAN REED TRUST</text>
+      <text x="30" y="146" fill="#95a3b8" font-family="monospace" font-size="11">HALE MARGIN NOTE: "Confronting Julian at Pier 19 tonight at 23:05. Backup copy sealed."</text>
+    </svg>`,
+    notes:"Recovered from Arthur Hale's false-bottom desk drawer after Nadia Chen confirmed her Oakland alibi and told you where Hale hid his audit backup. It ties Julian Reed directly to Marin Crest Holdings—and proves Hale met Reed at Pier 19 at 23:05.",
+    hotspots:[
+      {id:"h_doc6", label:"BENEFICIAL OWNER: J.R. // JULIAN REED TRUST + 23:05 Pier 19 meeting note", clue:"[DOC-06] Shadow Ledger proves Julian Reed owns Marin Crest Holdings ($4.2M fraud) and met Hale at Pier 19 at 23:05."}
+    ]
+  }
+];
+
+const SUSPECTS = [
+  {
+    id:"morales", name:"Victor Morales", role:"Night Security Chief • Warehouse Four",
+    statements:[
+      {
+        id:"V1",
+        quote:"I never left the front booth all night. Camera 04 ran clean from 23:00 to midnight—nobody stepped foot near the server cage after Arthur left.",
+        expectedDoc:"DOC-05",
+        requiresFlag:"h_doc5",
+        breakTitle:"CCTV LOOP EXPOSED!",
+        reveal:"Morales swallows hard. \"Alright! Someone paid $150,000 cash to freeze Camera 04 from 23:17 to 23:26. I never saw their face on the monitor—just got the green light by phone at 23:18!\""
+      },
+      {
+        id:"V2",
+        quote:"Fine, I looped the feed—but I didn't let anyone inside! Maintenance Side Door B stayed deadbolted from inside all night.",
+        expectedDoc:"DOC-03",
+        requiresFlag:"h_doc3",
+        breakTitle:"MANUAL KEY OVERRIDE PROVEN!",
+        reveal:"Morales slumps into his chair. \"Okay—I popped Side Door B with KEY-VM-07 at 23:24 after the Pier 19 call! The caller wore a wet wool trench coat and smelled like bay fog and cedar cologne. He walked straight to Terminal B with Arthur's token.\""
+      }
+    ]
+  },
+  {
+    id:"chen", name:"Nadia Chen", role:"Harbor Logistics Director • Witness / Suspect",
+    statements:[
+      {
+        id:"N1",
+        quote:"I knew Arthur was auditing phantom cargo claims, so everyone is pointing fingers at me. Check the carrier records—I was across the bay in Oakland by 22:30, nowhere near Pier 19!",
+        expectedDoc:"DOC-04",
+        requiresFlag:"h_doc4",
+        unlocksDoc:"DOC-06",
+        breakTitle:"ALIBI VERIFIED — HIDDEN LEDGER UNLOCKED!",
+        reveal:"You confirm Nadia's Oakland ping on TOWER-OAK-PORT02. Relieved, she slides a brass key across the table: \"Arthur trusted me before he left for Pier 19. Open the false drawer in his desk—he locked the real Shadow Ledger inside (DOC-06 UNLOCKED!).\""
+      }
+    ]
+  },
+  {
+    id:"reed", name:"Julian Reed", role:"Managing Partner • SF Escrow Bureau",
+    statements:[
+      {
+        id:"J1",
+        quote:"Arthur's death is a tragedy, Clara, not a conspiracy. I was dining with institutional investors in the Marina District from 22:00 until well after midnight—miles from the Embarcadero.",
+        expectedDoc:"DOC-04",
+        requiresFlag:"h_doc4",
+        breakTitle:"MARINA ALIBI SHATTERED!",
+        reveal:"Reed's composure cracks for half a second. \"Fine—I stepped out early and drove along Embarcadero to clear my head! Being near Pier 19 at 22:58 doesn't mean I touched Wire #SF-4200. Only Arthur's hardware token could move $4.2 million.\""
+      },
+      {
+        id:"J2",
+        quote:"Check banking protocol, Investigator. Arthur's token authorized Wire #SF-4200—my name isn't anywhere near that midnight transfer.",
+        expectedDoc:"DOC-02",
+        requiresFlag:"h_doc2b",
+        breakTitle:"DUAL-KEY CO-SIGN EXPOSED!",
+        reveal:"Reed's jaw tightens as you slide Exhibit B across the desk. \"AUTH-JR-04 could have been spoofed or pre-cached! Without proof I benefit from Marin Crest Holdings, you have zero motive and no warrant.\""
+      },
+      {
+        id:"J3",
+        quote:"Marin Crest Holdings is a third-party maritime underwriter. I have zero ownership stake, zero motive, and Arthur never scheduled a meeting with me tonight.",
+        expectedDoc:"DOC-06",
+        requiresFlag:"h_doc6",
+        breakTitle:"CHECKMATE — SHADOW LEDGER MOTIVE PROVEN!",
+        reveal:"Silence falls over the interrogation room. Reed stares at his own trust cipher—J.R. // MARIN CREST TRUST—and Arthur's 23:05 Pier 19 margin note. \"...Call my counsel. We're done talking.\" (FINAL INDICTMENT READY!)"
+      }
+    ]
+  }
+];
+
+const ALL_HOTSPOT_IDS = ["h_doc1","h_doc2a","h_doc2b","h_doc3","h_doc4","h_doc5","h_doc6"];
+const ALL_STMT_IDS = ["V1","V2","N1","J1","J2","J3"];
+const SAVE_KEY = "laabe_case_zero_v2";
+
+let state = {
+  introDone:false,
+  tab:"docs",
+  activeDoc:"DOC-01",
+  activeSuspect:"morales",
+  selectedStmt:null,
+  flags:{},      // hotspotId -> true
+  cracked:{},    // stmtId -> true
+  doc6Unlocked:false,
+  hintTier:0,
+  wrongPresses:0
+};
+
+/* === COMPACT 8-CHAR SAVE CODE ENCODER / DECODER === */
+function encodeSaveCode(){
+  let bits = 0;
+  ALL_HOTSPOT_IDS.forEach((id,i)=>{ if(state.flags[id]) bits |= (1<<i); });
+  ALL_STMT_IDS.forEach((id,i)=>{ if(state.cracked[id]) bits |= (1<<(7+i)); });
+  if(state.doc6Unlocked) bits |= (1<<13);
+  if(state.introDone) bits |= (1<<14);
+  const chk = ((bits * 131 + 47) & 0xFF);
+  const payload = (bits << 8) | chk;
+  const hex = payload.toString(36).toUpperCase().padStart(6,"0").slice(-6);
+  return "CZ" + hex.slice(0,2) + "-" + hex.slice(2,6);
+}
+
+function decodeSaveCode(raw){
+  const clean = (raw||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(!clean.startsWith("CZ") || clean.length !== 8) return null;
+  const hex = clean.slice(2);
+  const payload = parseInt(hex, 36);
+  if(Number.isNaN(payload)) return null;
+  const chk = payload & 0xFF;
+  const bits = payload >> 8;
+  const expected = ((bits * 131 + 47) & 0xFF);
+  if(chk !== expected) return null;
+  const newFlags = {};
+  const newCracked = {};
+  ALL_HOTSPOT_IDS.forEach((id,i)=>{ if(bits & (1<<i)) newFlags[id] = true; });
+  ALL_STMT_IDS.forEach((id,i)=>{ if(bits & (1<<(7+i))) newCracked[id] = true; });
+  return {
+    flags:newFlags,
+    cracked:newCracked,
+    doc6Unlocked:Boolean(bits & (1<<13)),
+    introDone:Boolean(bits & (1<<14))
+  };
+}
+
+function saveLocal(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    if(parsed && typeof parsed === "object"){
+      state = Object.assign(state, parsed);
+    }
+  }catch(e){}
+}
+
+let toastTimer = null;
+function showToast(msg, isOk=false){
+  const el = document.getElementById("stampToast");
+  el.textContent = msg;
+  el.className = "stamp-toast show" + (isOk ? " ok" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.classList.remove("show"); }, 2800);
+}
+
+/* === PROGRESS & NEXT OBJECTIVE LOGIC === */
+function countStats(){
+  const docsFlagged = Object.keys(state.flags).length; // max 7 hotspots across 6 docs
+  const stmtsCracked = Object.keys(state.cracked).length; // max 6 (5 contradictions + 1 alibi verify)
+  // Normalize 11 core milestones (7 hotspots + 4 major breaks or 6 stmts = 13 total)
+  const total = ALL_HOTSPOT_IDS.length + ALL_STMT_IDS.length;
+  const done = docsFlagged + stmtsCracked;
+  return {docsFlagged, stmtsCracked, done, total};
+}
+
+function getNextStepGuidance(){
+  if(!state.flags.h_doc2a) return {
+    t1:"Start with the midnight escrow transfer—something is impossible about its timestamp.",
+    t2:"Open DOC-02 (Wire #SF-4200 Receipt) and inspect the execution time compared to DOC-01.",
+    t3:"In DOC-02, click the hotspot '23:26:41 PST — Executed 12 minutes AFTER Arthur Hale died'."
+  };
+  if(!state.flags.h_doc1) return {
+    t1:"Verify the exact coroner timestamp on Pier 19 before confronting anyone.",
+    t2:"Open DOC-01 (Pier 19 Coroner Log) and log the water-locked watch time.",
+    t3:"Click the hotspot in DOC-01 to log Arthur Hale's 23:14:08 PST immersion time."
+  };
+  if(!state.flags.h_doc5 || !state.flags.h_doc3) return {
+    t1:"Check how an intruder reached Warehouse Four's server cage unseen.",
+    t2:"Inspect DOC-03 (Gate Log) and DOC-05 (CCTV Camera 04) and flag their anomalies.",
+    t3:"Flag the KEY-VM-07 manual override in DOC-03 and the 9-minute CCTV loop in DOC-05."
+  };
+  if(!state.cracked.V1) return {
+    t1:"Night Security Chief Victor Morales is lying about the hallway cameras.",
+    t2:"Switch to Tab 2 (INTERROGATE), pick Victor Morales -> Statement V1, and present DOC-05.",
+    t3:"Select Morales's V1, choose 'DOC-05: CCTV Camera 04' in the dropdown, and tap PRESS CONTRADICTION."
+  };
+  if(!state.cracked.V2) return {
+    t1:"Morales still claims Side Door B stayed locked all night.",
+    t2:"Stay on Victor Morales -> Statement V2 and confront him with the door log.",
+    t3:"Select V2, present 'DOC-03: Warehouse 4 Gate Log', and tap PRESS CONTRADICTION."
+  };
+  if(!state.flags.h_doc4) return {
+    t1:"Cell tower pings reveal where every executive really stood at 23:00.",
+    t2:"Open DOC-04 (Cell Tower Logs) and flag the triangulation anomaly.",
+    t3:"Click the hotspot in DOC-04 to log Julian Reed's Embarcadero ping and Nadia's Oakland alibi."
+  };
+  if(!state.cracked.N1) return {
+    t1:"Not every suspect is guilty—clearing an innocent witness can unlock hidden files.",
+    t2:"Interrogate Nadia Chen -> Statement N1 and verify her location with DOC-04.",
+    t3:"Select Nadia Chen's N1, present 'DOC-04: Cell Tower Logs', and press to unlock DOC-06!"
+  };
+  if(!state.flags.h_doc6) return {
+    t1:"Nadia gave you the key to Arthur Hale's secret desk compartment!",
+    t2:"Return to Tab 1 (EXHIBITS), open the newly unlocked DOC-06 (Shadow Ledger), and flag the beneficiary.",
+    t3:"Click DOC-06 and log 'BENEFICIAL OWNER: J.R. // JULIAN REED TRUST'."
+  };
+  if(!state.cracked.J1) return {
+    t1:"Now confront Managing Partner Julian Reed about his Marina District dinner alibi.",
+    t2:"Go to Julian Reed -> Statement J1 and shatter his location claim with DOC-04.",
+    t3:"Select Reed's J1, choose 'DOC-04: Cell Tower Logs', and tap PRESS CONTRADICTION."
+  };
+  if(!state.flags.h_doc2b) return {
+    t1:"Look back at the second signature line on Wire #SF-4200.",
+    t2:"Open DOC-02 and flag the executive dual-key co-sign (AUTH-JR-04).",
+    t3:"Click the second hotspot in DOC-02 ('DUAL-KEY CO-SIGN: AUTH-JR-04')."
+  };
+  if(!state.cracked.J2) return {
+    t1:"Reed claims his credentials never touched Wire #SF-4200.",
+    t2:"Confront Julian Reed -> Statement J2 using Exhibit DOC-02.",
+    t3:"Select Reed's J2, choose 'DOC-02: Wire #SF-4200 Receipt', and tap PRESS CONTRADICTION."
+  };
+  if(!state.cracked.J3) return {
+    t1:"Deliver the final motive blow proving Reed owns Marin Crest Holdings.",
+    t2:"Confront Julian Reed -> Statement J3 using the Shadow Ledger (DOC-06).",
+    t3:"Select Reed's J3, choose 'DOC-06: The Shadow Ledger', and tap PRESS CONTRADICTION."
+  };
+  return {
+    t1:"You have broken every alibi! Head to Tab 3 (INDICTMENT) to close Case Zero.",
+    t2:"Name Julian Reed as Mastermind, Victor Morales as Accomplice, and the Shadow Ledger as Motive.",
+    t3:"Submit Indictment: Reed + Morales + Marin Crest Shadow Ledger fraud for the Rank S True Ending!"
+  };
+}
+
+/* === RENDERERS === */
+function renderAll(){
+  const {docsFlagged, stmtsCracked, done, total} = countStats();
+  const pct = Math.round((done / total) * 100);
+  document.getElementById("progLabel").textContent = `INVESTIGATION PROGRESS: ${done} / ${total} VERIFIED FINDINGS`;
+  document.getElementById("progPct").textContent = `${pct}%`;
+  document.getElementById("progFill").style.width = `${pct}%`;
+
+  const uniqueDocsFlagged = EXHIBITS.filter(d => d.hotspots.every(h => state.flags[h.id])).length;
+  document.getElementById("badgeDocs").textContent = `${uniqueDocsFlagged}/6`;
+  document.getElementById("badgeSuspects").textContent = `${stmtsCracked}/6`;
+
+  const canIndict = done >= 5;
+  const tabAcc = document.getElementById("tabAccuse");
+  document.getElementById("badgeAccuse").textContent = stmtsCracked === 6 ? "READY" : (canIndict ? "OPEN" : "LOCKED");
+  tabAcc.classList.toggle("ready-accuse", stmtsCracked === 6);
+
+  const guide = getNextStepGuidance();
+  document.getElementById("objectiveTag").textContent = "NEXT: " + guide.t1;
+
+  renderTabs();
+  renderDocs();
+  renderSuspects();
+  renderSidebar();
+  renderHintBox();
+  saveLocal();
+}
+
+function renderTabs(){
+  document.querySelectorAll(".nav-tab").forEach(btn=>{
+    btn.classList.toggle("active", btn.dataset.tab === state.tab);
+  });
+  ["docs","suspects","accuse"].forEach(t=>{
+    document.getElementById("pane-"+t).style.display = (state.tab === t) ? "block" : "none";
+  });
+}
+
+function renderDocs(){
+  const grid = document.getElementById("docGrid");
+  grid.innerHTML = "";
+  EXHIBITS.forEach(doc=>{
+    const unlocked = doc.unlockedByDefault || state.doc6Unlocked;
+    const allFlagged = doc.hotspots.every(h => state.flags[h.id]);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "doc-chip" + (state.activeDoc === doc.id ? " active" : "") + (!unlocked ? " locked" : "");
+    btn.innerHTML = `
+      <div class="cid"><span>${doc.id}</span>${allFlagged ? '<span class="check-dot">VERIFIED</span>' : (!unlocked ? '<span>LOCKED</span>' : '<span>INSPECT</span>')}</div>
+      <div class="cname">${unlocked ? doc.short : 'Encrypted Drawer File'}</div>
+    `;
+    btn.addEventListener("click", ()=>{
+      if(!unlocked){
+        showToast("LOCKED: Verify Nadia Chen's alibi in Tab 2 to unlock Hale's hidden drawer.");
+        return;
+      }
+      state.activeDoc = doc.id;
+      state.hintTier = 0;
+      renderAll();
+    });
+    grid.appendChild(btn);
+  });
+
+  const cur = EXHIBITS.find(d => d.id === state.activeDoc) || EXHIBITS[0];
+  const viewer = document.getElementById("docViewer");
+  viewer.innerHTML = `
+    <div class="dossier-head">
+      <div>
+        <div class="dossier-code">${cur.code}</div>
+        <div class="dossier-title">${cur.title}</div>
+      </div>
+      <span class="pill">${cur.id}</span>
+    </div>
+    <div class="svg-wrap">${cur.svg}</div>
+    <p class="dossier-notes">${cur.notes}</p>
+    <div class="hotspots-label">CLICKABLE FORENSIC ANOMALIES (TAP TO LOG ON EVIDENCE BOARD)</div>
+    <div class="hotspot-list" id="hotspotList"></div>
+  `;
+  const hList = document.getElementById("hotspotList");
+  cur.hotspots.forEach(h=>{
+    const flagged = Boolean(state.flags[h.id]);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "hotspot-btn" + (flagged ? " flagged" : "");
+    b.innerHTML = `<span>${h.label}</span><span class="hotspot-tag">${flagged ? "LOGGED ✓" : "FLAG ANOMALY"}</span>`;
+    b.addEventListener("click", ()=>{
+      if(!state.flags[h.id]){
+        state.flags[h.id] = true;
+        state.hintTier = 0;
+        showToast("CONTRADICTION LOGGED — ADDED TO EVIDENCE BOARD", true);
+        renderAll();
+      }
+    });
+    hList.appendChild(b);
+  });
+}
+
+function renderSuspects(){
+  const bar = document.getElementById("suspectBar");
+  bar.innerHTML = "";
+  SUSPECTS.forEach(s=>{
+    const brokenCnt = s.statements.filter(st => state.cracked[st.id]).length;
+    const allBroken = brokenCnt === s.statements.length;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "suspect-card" + (state.activeSuspect === s.id ? " active" : "");
+    btn.innerHTML = `
+      <div class="suspect-name">${s.name}</div>
+      <div class="suspect-role">${s.role}</div>
+      <div class="suspect-status ${allBroken ? 'broken' : ''}">${allBroken ? 'TESTIMONY RESOLVED ✓' : `${brokenCnt}/${s.statements.length} STATEMENTS BROKEN`}</div>
+    `;
+    btn.addEventListener("click", ()=>{
+      state.activeSuspect = s.id;
+      state.selectedStmt = null;
+      renderAll();
+    });
+    bar.appendChild(btn);
+  });
+
+  const curS = SUSPECTS.find(s => s.id === state.activeSuspect) || SUSPECTS[0];
+  const box = document.getElementById("testimonyBox");
+  box.innerHTML = "";
+  curS.statements.forEach(st=>{
+    const isCracked = Boolean(state.cracked[st.id]);
+    const isSel = state.selectedStmt === st.id;
+    const card = document.createElement("div");
+    card.className = "stmt-card" + (isCracked ? " cracked" : (isSel ? " selected" : ""));
+    card.innerHTML = `
+      <div class="stmt-top">
+        <span class="stmt-id">STATEMENT ${st.id} — ${curS.name.toUpperCase()}</span>
+        ${isCracked ? '<span class="pill live">BROKEN ✓</span>' : `<button class="btn-sm" type="button" style="min-height:36px;padding:4px 10px;">${isSel ? 'Selected ●' : 'Select to Confront'}</button>`}
+      </div>
+      <div class="stmt-quote">"${st.quote}"</div>
+      ${isCracked ? `<div class="stmt-reveal"><strong>${st.breakTitle}</strong> ${st.reveal}</div>` : ''}
+    `;
+    if(!isCracked){
+      card.addEventListener("click", ()=>{
+        state.selectedStmt = st.id;
+        renderSuspects();
+      });
+    }
+    box.appendChild(card);
+  });
+
+  // Populate verified exhibits select
+  const sel = document.getElementById("evidenceSelect");
+  const prevVal = sel.value;
+  sel.innerHTML = '<option value="">-- Choose a Verified Exhibit --</option>';
+  EXHIBITS.forEach(doc=>{
+    const hasAnyFlag = doc.hotspots.some(h => state.flags[h.id]);
+    if(hasAnyFlag){
+      const opt = document.createElement("option");
+      opt.value = doc.id;
+      opt.textContent = `${doc.id}: ${doc.short}`;
+      sel.appendChild(opt);
+    }
+  });
+  if(prevVal) sel.value = prevVal;
+
+  const sum = document.getElementById("selectedStmtSummary");
+  if(state.selectedStmt){
+    sum.innerHTML = `Targeting <strong style="color:#ff9ba2;">Statement ${state.selectedStmt}</strong> — pick the exhibit that directly contradicts or verifies it, then click <strong>PRESS CONTRADICTION</strong>.`;
+  } else {
+    sum.textContent = "Tap any unbroken testimony statement above, choose a verified exhibit below, and press the contradiction.";
+  }
+}
+
+function renderSidebar(){
+  const list = document.getElementById("clueList");
+  list.innerHTML = "";
+  const items = [];
+  EXHIBITS.forEach(doc=>{
+    doc.hotspots.forEach(h=>{
+      if(state.flags[h.id]) items.push({type:"contradiction", tag:`EXHIBIT ${doc.id}`, text:h.clue});
+    });
+  });
+  SUSPECTS.forEach(s=>{
+    s.statements.forEach(st=>{
+      if(state.cracked[st.id]) items.push({type:"confession", tag:`${s.name.toUpperCase()} (${st.id})`, text:st.breakTitle});
+    });
+  });
+
+  document.getElementById("clueCount").textContent = `${items.length} logged`;
+  document.getElementById("mobClueNum").textContent = items.length;
+
+  if(items.length === 0){
+    list.innerHTML = '<div class="clue-item"><div class="clue-tag">DESK EMPTY</div><div class="clue-text">Inspect DOC-01 &amp; DOC-02 and tap a highlighted forensic anomaly to begin building your case.</div></div>';
+    return;
+  }
+  items.reverse().forEach(it=>{
+    const div = document.createElement("div");
+    div.className = "clue-item " + it.type;
+    div.innerHTML = `<div class="clue-tag">${it.tag}</div><div class="clue-text">${it.text}</div>`;
+    list.appendChild(div);
+  });
+}
+
+function renderHintBox(){
+  const guide = getNextStepGuidance();
+  document.getElementById("hintTierLbl").textContent = `${state.hintTier}/3`;
+  const ht = document.getElementById("hintText");
+  if(state.hintTier === 0){
+    ht.textContent = "Stuck on a contradiction? Tap 'Need Hint' for Tier 1 (Nudge), Tier 2 (Document Pointer), or Tier 3 (Direct Match).";
+  } else if(state.hintTier === 1){
+    ht.innerHTML = `<strong style="color:var(--cyan);">Tier 1 Nudge:</strong> ${guide.t1}`;
+  } else if(state.hintTier === 2){
+    ht.innerHTML = `<strong style="color:var(--gold-soft);">Tier 2 Pointer:</strong> ${guide.t2}`;
+  } else {
+    ht.innerHTML = `<strong style="color:var(--emerald);">Tier 3 Direct Reveal:</strong> ${guide.t3}`;
+  }
+}
+
+/* === EVENT HANDLERS === */
+document.querySelectorAll(".nav-tab").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const t = btn.dataset.tab;
+    if(t === "accuse" && countStats().done < 5){
+      showToast("GATHER MORE EVIDENCE: Log at least 5 findings before filing a midnight warrant.");
+      return;
+    }
+    state.tab = t;
+    renderAll();
+  });
+});
+
+document.getElementById("btnStartCase").addEventListener("click", ()=>{
+  state.introDone = true;
+  state.tab = "docs";
+  state.activeDoc = "DOC-02";
+  document.getElementById("introModal").classList.add("hidden");
+  showToast("TIP: Click the 23:26:41 PST anomaly inside DOC-02 to log your first contradiction!", true);
+  renderAll();
+});
+
+document.getElementById("btnPress").addEventListener("click", ()=>{
+  if(!state.selectedStmt){
+    showToast("Select a testimony statement above first.");
+    return;
+  }
+  const chosenDoc = document.getElementById("evidenceSelect").value;
+  if(!chosenDoc){
+    showToast("Pick a verified exhibit from the dropdown (flag exhibits in Tab 1 first).");
+    return;
+  }
+  const curS = SUSPECTS.find(s => s.id === state.activeSuspect);
+  const st = curS.statements.find(x => x.id === state.selectedStmt);
+  if(!st) return;
+
+  if(chosenDoc === st.expectedDoc && state.flags[st.requiresFlag]){
+    state.cracked[st.id] = true;
+    state.selectedStmt = null;
+    state.hintTier = 0;
+    if(st.unlocksDoc === "DOC-06"){
+      state.doc6Unlocked = true;
+    }
+    showToast(st.breakTitle, true);
+    renderAll();
+  } else if(chosenDoc === st.expectedDoc && !state.flags[st.requiresFlag]){
+    showToast(`Right exhibit (${chosenDoc}), but flag the specific anomaly inside ${chosenDoc} first!`);
+  } else {
+    state.wrongPresses += 1;
+    showToast("NO CONTRADICTION — That exhibit doesn't break this specific claim. Check your Evidence Board or Hint.");
+    saveLocal();
+  }
+});
+
+document.getElementById("btnHint").addEventListener("click", ()=>{
+  state.hintTier = state.hintTier >= 3 ? 1 : state.hintTier + 1;
+  renderHintBox();
+});
+
+document.getElementById("mobileBoardBtn").addEventListener("click", ()=>{
+  document.getElementById("sidebarBoard").classList.toggle("mobile-open");
+});
+
+/* Radio styling */
+document.querySelectorAll(".radio-opt input").forEach(inp=>{
+  inp.addEventListener("change", ()=>{
+    document.querySelectorAll(`input[name="${inp.name}"]`).forEach(other=>{
+      other.closest(".radio-opt").classList.toggle("picked", other.checked);
+    });
+  });
+});
+
+/* Submit Final Indictment -> 3 Distinct Endings */
+document.getElementById("btnSubmitIndictment").addEventListener("click", ()=>{
+  const mm = (document.querySelector('input[name="mastermind"]:checked')||{}).value;
+  const ac = (document.querySelector('input[name="accomplice"]:checked')||{}).value;
+  const mv = (document.querySelector('input[name="motive"]:checked')||{}).value;
+  if(!mm || !ac || !mv){
+    showToast("Select all 3 prosecution fields before submitting the warrant.");
+    return;
+  }
+  const stats = countStats();
+  const modal = document.getElementById("endingModal");
+  const rankEl = document.getElementById("endRank");
+  const titleEl = document.getElementById("endTitle");
+  const bodyEl = document.getElementById("endBody");
+  const statsEl = document.getElementById("endStats");
+
+  statsEl.textContent = `FINDINGS: ${stats.done}/${stats.total} • WRONG PRESSES: ${state.wrongPresses}`;
+
+  if(mm === "reed" && ac === "morales" && mv === "ledger"){
+    rankEl.className = "ending-rank rank-S";
+    rankEl.textContent = "RANK S — TRUE ENDING (1/3)";
+    titleEl.textContent = "The Pier 19 Conspiracy";
+    bodyEl.innerHTML = `
+      <strong>04:12 PST — WARRANT EXECUTED AT SFO PRIVATE TERMINAL</strong><br><br>
+      Federal marshals intercept <strong>Julian Reed</strong> ten minutes before wheels-up. Faced with his Embarcadero tower ping, dual-key co-sign <strong>AUTH-JR-04</strong>, Victor Morales's confession on Console #2, and Arthur Hale's hidden <strong>Shadow Ledger</strong>, Reed's offshore shield collapses.<br><br>
+      Yet as dawn breaks across Marin, Clara Vance notices a second encrypted column inside Hale's ledger: <em>Marin Crest Holdings was only Sub-Account 01</em>. Seven more escrow nodes remain active across San Francisco—leading straight into <strong>The Midnight Ledger (Book 1)</strong>.
+    `;
+  } else if(mm === "morales" || (mm === "reed" && (ac !== "morales" || mv !== "ledger"))){
+    rankEl.className = "ending-rank rank-A";
+    rankEl.textContent = "RANK A — PARTIAL JUSTICE (2/3)";
+    titleEl.textContent = "The Fall Guy";
+    bodyEl.innerHTML = `
+      <strong>05:30 PST — PARTIAL INDICTMENT FILED</strong><br><br>
+      Your warrant locks down Warehouse Four and puts <strong>Victor Morales</strong> in custody for the CCTV loop and Side Door B breach. The $4.2M wire is temporarily frozen—but without airtight linkage between <strong>Julian Reed</strong>, <strong>Morales</strong>, and the <strong>Marin Crest Shadow Ledger</strong>, Reed's defense team gets his charges dismissed before noon.<br><br>
+      By sundown, Reed boards a charter flight over the Pacific. Rewind to the Indictment Desk to lock in all three prosecution elements for the <strong>Rank S True Ending</strong>.
+    `;
+  } else {
+    rankEl.className = "ending-rank rank-B";
+    rankEl.textContent = "RANK B — COLD CASE (3/3)";
+    titleEl.textContent = "Sealed by Embarcadero";
+    bodyEl.innerHTML = `
+      <strong>06:05 PST — WARRANT REJECTED BY DISTRICT ATTORNEY</strong><br><br>
+      The indictment collapses under scrutiny: carrier logs already placed <strong>Nadia Chen</strong> across the bay in Oakland during the Pier 19 incident, and the real conspirators vanish behind shell charters while Internal Affairs seals Case Zero.<br><br>
+      Use the Evidence Board and Progressive Hint System, then rewind to the Indictment Desk to expose the true Pier 19 mastermind.
+    `;
+  }
+  modal.classList.remove("hidden");
+});
+
+document.getElementById("btnRewind").addEventListener("click", ()=>{
+  document.getElementById("endingModal").classList.add("hidden");
+  state.tab = "accuse";
+  renderAll();
+});
+
+function fullReset(){
+  state = {introDone:false,tab:"docs",activeDoc:"DOC-01",activeSuspect:"morales",selectedStmt:null,flags:{},cracked:{},doc6Unlocked:false,hintTier:0,wrongPresses:0};
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  document.getElementById("endingModal").classList.add("hidden");
+  document.getElementById("introModal").classList.remove("hidden");
+  renderAll();
+}
+document.getElementById("btnPlayAgain").addEventListener("click", fullReset);
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  if(confirm("Restart Case Zero from the beginning?")) fullReset();
+});
+
+/* Save / Load Code Modal */
+function openSaveModal(){
+  document.getElementById("saveCodeOut").value = encodeSaveCode();
+  document.getElementById("saveCodeIn").value = "";
+  document.getElementById("loadMsg").textContent = "";
+  document.getElementById("saveModal").classList.remove("hidden");
+}
+document.getElementById("btnSaveModal").addEventListener("click", openSaveModal);
+document.getElementById("btnOpenLoadIntro").addEventListener("click", openSaveModal);
+document.getElementById("btnCloseSave").addEventListener("click", ()=>{
+  document.getElementById("saveModal").classList.add("hidden");
+});
+document.getElementById("btnCopyCode").addEventListener("click", ()=>{
+  const inp = document.getElementById("saveCodeOut");
+  inp.select();
+  try{ navigator.clipboard.writeText(inp.value); }catch(e){}
+  showToast("SAVE CODE COPIED: " + inp.value, true);
+});
+document.getElementById("btnLoadCode").addEventListener("click", ()=>{
+  const code = document.getElementById("saveCodeIn").value.trim();
+  const decoded = decodeSaveCode(code);
+  const msg = document.getElementById("loadMsg");
+  if(!decoded){
+    msg.style.color = "#ff8f97";
+    msg.textContent = "Invalid Save Code checksum. Check all 8 characters (format CZxx-xxxx).";
+    return;
+  }
+  state.flags = decoded.flags;
+  state.cracked = decoded.cracked;
+  state.doc6Unlocked = decoded.doc6Unlocked;
+  state.introDone = true;
+  document.getElementById("saveModal").classList.add("hidden");
+  document.getElementById("introModal").classList.add("hidden");
+  showToast("PROGRESS RESTORED FROM SAVE CODE!", true);
+  renderAll();
+});
+
+/* Boot */
+loadLocal();
+if(state.introDone){
+  document.getElementById("introModal").classList.add("hidden");
+}
+renderAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sunset Relay: Log Anomaly Noir | Laabe Studio</title>
+<style>
+:root {
+  --bg: #080d18;
+  --panel: #0f172a;
+  --panel2: #16213a;
+  --border: #263759;
+  --cyan: #38bdf8;
+  --amber: #f59e0b;
+  --rose: #fb7185;
+  --emerald: #34d399;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 20% 0%, #142240 0%, var(--bg) 62%);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  background: rgba(8, 13, 24, 0.92);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  color: var(--amber);
+  font-family: var(--mono);
+}
+.brand span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.pill {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.pill strong { color: var(--cyan); }
+button {
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--cyan);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 6px;
+  transition: background 0.15s, transform 0.1s;
+}
+button:hover { background: rgba(56, 189, 248, 0.25); }
+button:active { transform: translateY(1px); }
+button.amber { border-color: var(--amber); background: rgba(245, 158, 11, 0.16); color: #fde68a; }
+button.amber:hover { background: rgba(245, 158, 11, 0.30); }
+button.rose { border-color: var(--rose); background: rgba(251, 113, 133, 0.14); color: #fecdd3; }
+button.emerald { border-color: var(--emerald); background: rgba(52, 211, 153, 0.15); color: #a7f3d0; }
+
+main {
+  max-width: 1240px;
+  margin: 18px auto 40px;
+  padding: 0 18px;
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 18px;
+}
+@media (max-width: 960px) {
+  main { grid-template-columns: 1fr; }
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tab-btn {
+  padding: 10px 8px;
+  text-align: left;
+  border-color: var(--border);
+  background: var(--panel);
+  color: var(--muted);
+}
+.tab-btn.active {
+  border-color: var(--amber);
+  background: var(--panel2);
+  color: var(--text);
+}
+.tab-btn.done {
+  border-color: var(--emerald);
+}
+.tab-btn small { display: block; font-size: 10px; color: var(--cyan); margin-bottom: 3px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--cyan);
+  font-family: var(--mono);
+}
+.card p.brief {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+canvas#scope {
+  width: 100%;
+  height: 250px;
+  background: #040812;
+  border: 1px solid #1e3a5f;
+  border-radius: 8px;
+  display: block;
+}
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+.telemetry-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.metric {
+  background: #0a1222;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+}
+.metric span { display: block; font-size: 10px; color: var(--muted); }
+.metric strong { font-size: 15px; color: var(--text); }
+.metric strong.alert { color: var(--rose); }
+.diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.diff-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #0a1222;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.diff-row:hover { border-color: var(--cyan); }
+.diff-row.flagged { border-color: var(--amber); background: rgba(245, 158, 11, 0.12); }
+.diff-row.verified { border-color: var(--emerald); background: rgba(52, 211, 153, 0.12); }
+.badge {
+  font-size: 10px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #1e293b;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.trace-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 11px;
+  margin-top: 10px;
+}
+.trace-table th, .trace-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid #1e2d4a;
+}
+.trace-table th { color: var(--cyan); background: #0a1222; }
+.trace-table tr.hot td { color: var(--rose); background: rgba(251, 113, 133, 0.08); }
+.query-input {
+  width: 100%;
+  background: #060b14;
+  border: 1px solid var(--border);
+  color: var(--emerald);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 9px 10px;
+  border-radius: 6px;
+}
+.verdict-grid {
+  display: grid;
+  gap: 12px;
+}
+.verdict-group label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+select {
+  width: 100%;
+  background: #08101f;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.ending-box {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 8px;
+  border: 2px solid var(--emerald);
+  background: rgba(16, 40, 38, 0.55);
+}
+.ending-box.rank-b { border-color: var(--amber); background: rgba(48, 35, 14, 0.55); }
+.ending-box.rank-c { border-color: var(--rose); background: rgba(54, 16, 28, 0.55); }
+.sidebar h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-family: var(--mono);
+  color: var(--amber);
+}
+.clue-node {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #0a1222;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.clue-node.unlocked {
+  border-color: var(--emerald);
+  background: rgba(52, 211, 153, 0.09);
+}
+.clue-node small { display: block; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.clue-node.unlocked small { color: var(--emerald); }
+.log-feed {
+  max-height: 220px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: #050a14;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  line-height: 1.45;
+}
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>SUNSET RELAY // LOG ANOMALY NOIR</h1>
+    <span>San Francisco 46th Ave &amp; Taraval Fog Station &mdash; 23:14 UTC Forensic Terminal (ITCH17)</span>
+  </div>
+  <div class="hud">
+    <div class="pill">CLUES: <strong id="hud-clues">0/6</strong></div>
+    <div class="pill">ACT: <strong id="hud-act">I / IV</strong></div>
+    <button id="btn-audio" class="amber">SFX: ON</button>
+    <button id="btn-reset" class="rose">RESET CASE</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="tabs">
+      <button class="tab-btn active" data-act="1" id="tab-1"><small>ACT I</small>JSONL Scope</button>
+      <button class="tab-btn" data-act="2" id="tab-2"><small>ACT II</small>Dotenv Drift</button>
+      <button class="tab-btn" data-act="3" id="tab-3"><small>ACT III</small>Trace Slicer</button>
+      <button class="tab-btn" data-act="4" id="tab-4"><small>ACT IV</small>Final Verdict</button>
+    </div>
+
+    <!-- ACT I -->
+    <div class="card act-panel" id="act-1">
+      <h2>ACT I // PACIFIC FOG RELAY &mdash; LIVE JSONL LATENCY &amp; MAD Z-SCORE SCOPE</h2>
+      <p class="brief">
+        At 23:14 UTC, Pacific fog rolled across San Francisco's Outer Sunset District and checkout confirmations stalled at <strong>Relay-07</strong>.
+        Switch across the three live JSONL ingress streams below, locate the channel exhibiting a <strong>MAD Z-Score &gt;= 3.5</strong> P99 tail spike, and lock the telemetry frame into evidence.
+      </p>
+      <canvas id="scope" width="840" height="250"></canvas>
+      <div class="telemetry-bar">
+        <div class="metric"><span>ACTIVE CHANNEL</span><strong id="m-chan">RELAY-04 (NORCAL)</strong></div>
+        <div class="metric"><span>P99 LATENCY</span><strong id="m-p99">34.2 ms</strong></div>
+        <div class="metric"><span>MAD Z-SCORE</span><strong id="m-z">0.42</strong></div>
+        <div class="metric"><span>5XX RATE</span><strong id="m-err">0.00%</strong></div>
+      </div>
+      <div class="controls-row">
+        <button data-chan="0">CH-1: RELAY-04 (MARIN)</button>
+        <button data-chan="1">CH-2: RELAY-07 (SUNSET)</button>
+        <button data-chan="2">CH-3: RELAY-11 (BAYVIEW)</button>
+        <button id="btn-lock-scope" class="amber">FREEZE &amp; LOCK ANOMALY</button>
+      </div>
+      <p id="act1-msg" class="brief" style="margin-top:10px;color:#38bdf8;"></p>
+    </div>
+
+    <!-- ACT II -->
+    <div class="card act-panel hidden" id="act-2">
+      <h2>ACT II // ENVGUARD DOTENV DRIFT WORKBENCH</h2>
+      <p class="brief">
+        Relay-07 started emitting spikes three minutes after an undocumented config hot-reload. Inspect the 7 keys extracted from <code>.env.production</code> against <code>env.schema.json</code>.
+        Click to flag the exact <strong>4 config drift violations</strong> (truthy boolean trap, retry storm value, unknown shadow key, and sandbox key bleed), then run the verification gate.
+      </p>
+      <div class="diff-list" id="diff-list"></div>
+      <div class="controls-row">
+        <button id="btn-verify-diff" class="emerald">RUN ENVGUARD SCHEMA GATE</button>
+        <button id="btn-clear-diff">CLEAR FLAGS</button>
+      </div>
+      <p id="act2-msg" class="brief" style="margin-top:10px;color:#38bdf8;"></p>
+    </div>
+
+    <!-- ACT III -->
+    <div class="card act-panel hidden" id="act-3">
+      <h2>ACT III // LOCAL JSONL TRACE SLICER &amp; AUDIT CONSOLE</h2>
+      <p class="brief">
+        No cloud observability SaaS is reachable through the fog outage. Slice the local Relay-07 JSONL archive and audit tables directly in memory.
+        Run queries to isolate the runaway <code>trace_id</code>, identify the actor behind the <code>23:11 UTC</code> deploy marker, and verify the diverted payout destination.
+      </p>
+      <div class="controls-row" style="margin-bottom:10px;">
+        <button class="q-preset" data-q="SELECT * FROM relay_traces WHERE latency_ms > 1000">1. Spike Spans (&gt;1000ms)</button>
+        <button class="q-preset" data-q="SELECT * FROM deploy_markers ORDER BY ts">2. Deploy Markers</button>
+        <button class="q-preset" data-q="SELECT * FROM config_commits WHERE env = 'production'">3. Config Commits</button>
+        <button class="q-preset" data-q="SELECT * FROM payout_ledgers WHERE status = 'DIVERTED'">4. Diverted Payouts</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input id="sql-input" class="query-input" value="SELECT * FROM relay_traces WHERE latency_ms > 1000" aria-label="Forensic query input">
+        <button id="btn-run-sql" class="amber">EXECUTE</button>
+      </div>
+      <div id="sql-result" style="overflow-x:auto;"></div>
+      <p id="act3-msg" class="brief" style="margin-top:10px;color:#38bdf8;"></p>
+    </div>
+
+    <!-- ACT IV -->
+    <div class="card act-panel hidden" id="act-4">
+      <h2>ACT IV // FINAL FORENSIC VERDICT DESK</h2>
+      <p class="brief">
+        Midnight cutoff approaches. File your cryptographically signed forensic report to seal Sunset Relay-07 before the automated settlement window closes.
+        Your accuracy across culprit, root mechanism, and remediation determines one of <strong>3 distinct endings</strong> (S-Rank, B-Rank, or C-Rank).
+      </p>
+      <div class="verdict-grid">
+        <div class="verdict-group">
+          <label for="v-culprit">1. PRIMARY CULPRIT (WHO DEPLOYED THE TAMPERED CONFIG?)</label>
+          <select id="v-culprit">
+            <option value="">-- Select Suspect --</option>
+            <option value="mira">Mira Vance (On-Call SRE, signed golden release v10.3)</option>
+            <option value="devon">Devon Kestrel (Night-Shift Contractor, SSH token svc-ops-09)</option>
+            <option value="cron">Automated CertBot Renewal Daemon (00:00 UTC Cron)</option>
+          </select>
+        </div>
+        <div class="verdict-group">
+          <label for="v-vector">2. EXACT TECHNICAL MECHANISM OF THE +2,410ms P99 SPIKE</label>
+          <select id="v-vector">
+            <option value="">-- Select Mechanism --</option>
+            <option value="ddos">External volumetric DDoS flood from Marin ingress</option>
+            <option value="drift_loop">Dotenv drift (RELAY_RETRY_MS=15 + SHADOW_MIRROR_TARGET) causing trace tr_sunset_9941 retry storm &amp; skim</option>
+            <option value="disk">Corrupted SSD sector on Bayview Relay-11 archive</option>
+          </select>
+        </div>
+        <div class="verdict-group">
+          <label for="v-fix">3. REMEDIATION PROTOCOL TO SEAL RELAY-07</label>
+          <select id="v-fix">
+            <option value="">-- Select Protocol --</option>
+            <option value="reboot">Blindly reboot Relay-07 and ignore .env drift</option>
+            <option value="envguard_rollback">Revoke svc-ops-09, enforce strict env.schema.json boot gate, roll back to v10.3, and replay tr_sunset_9941 cleanly</option>
+            <option value="cloud_bill">Upgrade cloud logging retention tier to $1,200/mo without changing config</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls-row" style="margin-top:14px;">
+        <button id="btn-submit-verdict" class="emerald">SEAL FINAL VERDICT</button>
+      </div>
+      <div id="ending-container"></div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="card">
+      <h3>CAUSAL EVIDENCE GRAPH (6 NODES)</h3>
+      <div class="clue-node" id="clue-c1"><small>[NODE 01 // LOCKED]</small>Relay-07 MAD Z-Score 6.84 Spike</div>
+      <div class="clue-node" id="clue-c2"><small>[NODE 02 // LOCKED]</small>4 Dotenv Drift Violations Confirmed</div>
+      <div class="clue-node" id="clue-c3"><small>[NODE 03 // LOCKED]</small>Runaway Trace tr_sunset_9941 Sliced</div>
+      <div class="clue-node" id="clue-c4"><small>[NODE 04 // LOCKED]</small>23:11 UTC Unapproved Deploy Marker</div>
+      <div class="clue-node" id="clue-c5"><small>[NODE 05 // LOCKED]</small>SSH Actor svc-ops-09 (Devon Kestrel)</div>
+      <div class="clue-node" id="clue-c6"><small>[NODE 06 // LOCKED]</small>Diverted Vault Settlement #LS28-4409</div>
+    </div>
+    <div class="card">
+      <h3>TERMINAL AUDIT LOG</h3>
+      <div class="log-feed" id="log-feed"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "laabe_itch17_sunset_relay_v1";
+
+  const CHANNELS = [
+    { name: "RELAY-04 (MARIN)", base: 28, p99: 34.2, z: 0.42, err: "0.00%", anomaly: false },
+    { name: "RELAY-07 (SUNSET)", base: 44, p99: 2410.8, z: 6.84, err: "14.20%", anomaly: true },
+    { name: "RELAY-11 (BAYVIEW)", base: 31, p99: 41.5, z: 0.71, err: "0.04%", anomaly: false }
+  ];
+
+  const ENV_ITEMS = [
+    { id: "e1", key: "APP_ENV=production", schema: "enum[dev,staging,production]", bad: false, note: "Matches production enum" },
+    { id: "e2", key: "STRICT_WEBHOOK_VERIFY=false", schema: "required bool=true in prod", bad: true, note: "Disabled verification + truthy trap risk" },
+    { id: "e3", key: "PORT=8080", schema: "int[1024..65535]", bad: false, note: "Valid port range" },
+    { id: "e4", key: "RELAY_RETRY_MS=15", schema: "int[250..5000]", bad: true, note: "Below minimum floor; triggers 15ms retry storm" },
+    { id: "e5", key: "SHADOW_MIRROR_TARGET=10.99.4.88:9443", schema: "strict_unknown_keys=true", bad: true, note: "Undeclared key siphoning checkout payloads" },
+    { id: "e6", key: "LOG_FORMAT=jsonl", schema: "enum[jsonl]", bad: false, note: "Valid structured JSONL format" },
+    { id: "e7", key: "PAYMENT_API_KEY=pk_test_sunset_09", schema: "prod prefix pk_live_", bad: true, note: "Sandbox key cross-bleed in production" }
+  ];
+
+  const TABLES = {
+    relay_traces: [
+      { ts: "23:14:02Z", trace_id: "tr_normal_1102", route: "/api/v1/tools", status: 200, latency_ms: 24.1, hot: false },
+      { ts: "23:14:08Z", trace_id: "tr_sunset_9941", route: "/api/v1/license", status: 504, latency_ms: 2410.8, hot: true },
+      { ts: "23:14:09Z", trace_id: "tr_sunset_9941", route: "/api/v1/license", status: 502, latency_ms: 2185.4, hot: true },
+      { ts: "23:14:11Z", trace_id: "tr_sunset_9941", route: "/shadow/mirror", status: 200, latency_ms: 1490.2, hot: true }
+    ],
+    deploy_markers: [
+      { ts: "18:00:00Z", version: "v10.3-golden", author: "mira.vance", signed: "YES", hot: false },
+      { ts: "23:11:04Z", version: "v10.3-hotpatch", author: "svc-ops-09", signed: "NO (BYPASS)", hot: true }
+    ],
+    config_commits: [
+      { ts: "17:58:10Z", env: "production", actor: "mira.vance", keys_changed: "0 (schema verified)", hot: false },
+      { ts: "23:11:02Z", env: "production", actor: "svc-ops-09 (Devon Kestrel)", keys_changed: "4 DRIFT KEYS INJECTED", hot: true }
+    ],
+    payout_ledgers: [
+      { invoice: "#LS28-4407", sku: "LS-29 EnvGuard Pro", amount: "$49", status: "SETTLED", hot: false },
+      { invoice: "#LS28-4409", sku: "LS-28 Agency Vault", amount: "$249", status: "DIVERTED -> 10.99.4.88", hot: true }
+    ]
+  };
+
+  let state = {
+    act: 1,
+    chan: 0,
+    sound: true,
+    flagged: [],
+    clues: { c1: false, c2: false, c3: false, c4: false, c5: false, c6: false },
+    ending: null,
+    logs: ["[23:14:00Z] Forensic terminal initialized offline. Zero external beacons."]
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.clues) {
+          state = Object.assign(state, parsed);
+        }
+      }
+    } catch (e) {
+      /* ignore storage errors in restricted iframes */
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.sound) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {
+      /* ignore audio block */
+    }
+  }
+
+  function addLog(msg) {
+    state.logs.unshift(msg);
+    if (state.logs.length > 24) state.logs.pop();
+    renderSidebar();
+    saveState();
+  }
+
+  function unlockClue(id, desc) {
+    if (!state.clues[id]) {
+      state.clues[id] = true;
+      beep(660, 0.14, "triangle");
+      addLog("[CLUE UNLOCKED] " + desc);
+      renderSidebar();
+      saveState();
+    }
+  }
+
+  function renderSidebar() {
+    const ids = ["c1", "c2", "c3", "c4", "c5", "c6"];
+    let count = 0;
+    ids.forEach(function (id, idx) {
+      const el = document.getElementById("clue-" + id);
+      const ok = !!state.clues[id];
+      if (ok) count++;
+      el.className = "clue-node" + (ok ? " unlocked" : "");
+      const sm = el.querySelector("small");
+      if (sm) sm.textContent = "[NODE 0" + (idx + 1) + " // " + (ok ? "VERIFIED" : "LOCKED") + "]";
+    });
+    document.getElementById("hud-clues").textContent = count + "/6";
+    const roman = ["I", "II", "III", "IV"][state.act - 1] || "I";
+    document.getElementById("hud-act").textContent = roman + " / IV";
+    document.getElementById("tab-1").classList.toggle("done", state.clues.c1);
+    document.getElementById("tab-2").classList.toggle("done", state.clues.c2);
+    document.getElementById("tab-3").classList.toggle("done", state.clues.c3 && state.clues.c4 && state.clues.c5 && state.clues.c6);
+    document.getElementById("btn-audio").textContent = state.sound ? "SFX: ON" : "SFX: OFF";
+    const feed = document.getElementById("log-feed");
+    feed.innerHTML = state.logs.map(function (l) {
+      return "<div>" + escapeHtml(l) + "</div>";
+    }).join("");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function switchAct(n) {
+    state.act = n;
+    document.querySelectorAll(".act-panel").forEach(function (p) { p.classList.add("hidden"); });
+    document.getElementById("act-" + n).classList.remove("hidden");
+    document.querySelectorAll(".tab-btn").forEach(function (b) {
+      b.classList.toggle("active", Number(b.getAttribute("data-act")) === n);
+    });
+    beep(420 + n * 40, 0.06, "sine");
+    renderSidebar();
+    saveState();
+  }
+
+  function renderDiffList() {
+    const box = document.getElementById("diff-list");
+    box.innerHTML = ENV_ITEMS.map(function (item) {
+      const isFlagged = state.flagged.indexOf(item.id) !== -1;
+      const cls = "diff-row" + (state.clues.c2 && item.bad ? " verified" : (isFlagged ? " flagged" : ""));
+      const tag = state.clues.c2 && item.bad ? "DRIFT CONFIRMED" : (isFlagged ? "FLAGGED" : "CLICK TO FLAG");
+      return '<div class="' + cls + '" data-eid="' + item.id + '">' +
+        '<div><strong>' + escapeHtml(item.key) + '</strong><br><span style="color:#94a3b8;font-size:11px;">Schema: ' + escapeHtml(item.schema) + '</span></div>' +
+        '<span class="badge">' + tag + '</span></div>';
+    }).join("");
+
+    box.querySelectorAll(".diff-row").forEach(function (row) {
+      row.addEventListener("click", function () {
+        const eid = row.getAttribute("data-eid");
+        const idx = state.flagged.indexOf(eid);
+        if (idx === -1) state.flagged.push(eid);
+        else state.flagged.splice(idx, 1);
+        beep(360, 0.05, "square");
+        renderDiffList();
+        saveState();
+      });
+    });
+  }
+
+  function verifyDiff() {
+    const expected = ENV_ITEMS.filter(function (x) { return x.bad; }).map(function (x) { return x.id; }).sort().join(",");
+    const picked = state.flagged.slice().sort().join(",");
+    const msg = document.getElementById("act2-msg");
+    if (picked === expected) {
+      msg.style.color = "#34d399";
+      msg.textContent = "ENVGUARD PASS: All 4 config drift violations locked (STRICT_WEBHOOK_VERIFY, RELAY_RETRY_MS, SHADOW_MIRROR_TARGET, PAYMENT_API_KEY). Proceed to Act III.";
+      unlockClue("c2", "4 Dotenv Drift Violations Confirmed on Relay-07");
+      renderDiffList();
+    } else {
+      msg.style.color = "#fb7185";
+      msg.textContent = "ENVGUARD MISMATCH: You flagged " + state.flagged.length + " key(s). Inspect all 7 lines against the schema rules and select the exact 4 drifting variables.";
+      beep(190, 0.16, "sawtooth");
+    }
+  }
+
+  function runSql(rawQuery) {
+    const q = (rawQuery || "").trim().toLowerCase();
+    let tableKey = "relay_traces";
+    if (q.indexOf("deploy_markers") !== -1) tableKey = "deploy_markers";
+    else if (q.indexOf("config_commits") !== -1) tableKey = "config_commits";
+    else if (q.indexOf("payout_ledgers") !== -1) tableKey = "payout_ledgers";
+
+    const rows = TABLES[tableKey];
+    const cols = Object.keys(rows[0]).filter(function (k) { return k !== "hot"; });
+    let html = '<table class="trace-table"><thead><tr>' +
+      cols.map(function (c) { return "<th>" + escapeHtml(c.toUpperCase()) + "</th>"; }).join("") +
+      "</tr></thead><tbody>";
+    rows.forEach(function (r) {
+      html += '<tr class="' + (r.hot ? "hot" : "") + '">' +
+        cols.map(function (c) { return "<td>" + escapeHtml(r[c]) + "</td>"; }).join("") +
+        "</tr>";
+    });
+    html += "</tbody></table>";
+    document.getElementById("sql-result").innerHTML = html;
+
+    const msg = document.getElementById("act3-msg");
+    if (tableKey === "relay_traces") {
+      unlockClue("c3", "Runaway Trace tr_sunset_9941 (+2,410.8ms) Sliced");
+      msg.textContent = "TRACE HIT: tr_sunset_9941 triggered cascading 504/502 retries and mirrored payloads to /shadow/mirror.";
+    } else if (tableKey === "deploy_markers") {
+      unlockClue("c4", "23:11:04Z Unapproved Hotpatch by svc-ops-09");
+      msg.textContent = "MARKER HIT: Unsigned v10.3-hotpatch deployed at 23:11:04Z -- three minutes before the Z-score spike.";
+    } else if (tableKey === "config_commits") {
+      unlockClue("c5", "SSH Actor svc-ops-09 traced to Devon Kestrel");
+      msg.textContent = "COMMIT HIT: Night-shift contractor Devon Kestrel (svc-ops-09) injected all 4 drifting dotenv keys.";
+    } else if (tableKey === "payout_ledgers") {
+      unlockClue("c6", "Diverted $249 Agency Vault settlement #LS28-4409");
+      msg.textContent = "LEDGER HIT: Settlement #LS28-4409 ($249 Agency Vault) diverted to 10.99.4.88:9443.";
+    }
+    beep(520, 0.08, "sine");
+  }
+
+  function submitVerdict() {
+    const culprit = document.getElementById("v-culprit").value;
+    const vector = document.getElementById("v-vector").value;
+    const fix = document.getElementById("v-fix").value;
+    if (!culprit || !vector || !fix) {
+      beep(180, 0.15, "sawtooth");
+      document.getElementById("ending-container").innerHTML =
+        '<div class="ending-box rank-c"><strong>INCOMPLETE REPORT:</strong> Select a suspect, root mechanism, and remediation protocol before sealing.</div>';
+      return;
+    }
+
+    let score = 0;
+    if (culprit === "devon") score++;
+    if (vector === "drift_loop") score++;
+    if (fix === "envguard_rollback") score++;
+    const clueCount = Object.keys(state.clues).filter(function (k) { return state.clues[k]; }).length;
+
+    let rank = "C";
+    let cls = "rank-c";
+    let title = "ENDING C // SHADOW DRIFT UNCONTAINED";
+    let body = "Your report missed the core dotenv drift chain. At 00:00 UTC, Relay-07 rolled into the next settlement cycle with SHADOW_MIRROR_TARGET still active, leaking Agency Vault webhooks into the Sunset fog.";
+
+    if (score === 3 && clueCount >= 5) {
+      rank = "S";
+      cls = "";
+      title = "ENDING S // SUNSET RELAY SEALED CLEAN (100% FORENSIC CLEARANCE)";
+      body = "Direct hit! SSH token svc-ops-09 is revoked within 400ms, strict env.schema.json validation blocks unsigned hotpatches at boot, Relay-07 rolls cleanly to v10.3-golden, and #LS28-4409 settles intact. Sunset fog lifts over 46th Ave.";
+      beep(880, 0.25, "triangle");
+    } else if (score >= 2) {
+      rank = "B";
+      cls = "rank-b";
+      title = "ENDING B // PARTIAL CONTAINMENT";
+      body = "You halted the immediate latency storm on Relay-07, but incomplete forensic attribution left one config drift vector unresolved. Manual postmortem review required at sunrise.";
+      beep(520, 0.2, "sine");
+    } else {
+      beep(160, 0.3, "sawtooth");
+    }
+
+    state.ending = rank;
+    addLog("[VERDICT SEALED] Rank " + rank + " (" + score + "/3 verdict match, " + clueCount + "/6 clues)");
+    document.getElementById("ending-container").innerHTML =
+      '<div class="ending-box ' + cls + '">' +
+      '<h3 style="margin:0 0 8px;font-family:var(--mono);">' + escapeHtml(title) + '</h3>' +
+      '<p style="margin:0 0 10px;font-size:13px;line-height:1.55;">' + escapeHtml(body) + '</p>' +
+      '<div style="font-family:var(--mono);font-size:11px;color:#94a3b8;">VERDICT SCORE: ' + score + '/3 | EVIDENCE LOCKED: ' + clueCount + '/6 | LAABE STUDIO ITCH17</div>' +
+      '</div>';
+    saveState();
+  }
+
+  // 60fps Live JSONL Latency Oscilloscope
+  const canvas = document.getElementById("scope");
+  const ctx = canvas.getContext("2d");
+  let phase = 0;
+
+  function updateChannelMetrics() {
+    const ch = CHANNELS[state.chan];
+    document.getElementById("m-chan").textContent = ch.name;
+    const pEl = document.getElementById("m-p99");
+    const zEl = document.getElementById("m-z");
+    pEl.textContent = ch.p99.toFixed(1) + " ms";
+    zEl.textContent = ch.z.toFixed(2);
+    document.getElementById("m-err").textContent = ch.err;
+    pEl.className = ch.anomaly ? "alert" : "";
+    zEl.className = ch.anomaly ? "alert" : "";
+  }
+
+  function drawScope() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = "#040812";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#12223d";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 60) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 50) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Threshold line (MAD Z = 3.5)
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(0, 78); ctx.lineTo(w, 78); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = "11px monospace";
+    ctx.fillText("MAD Z-SCORE ALERT THRESHOLD (3.50)", 12, 70);
+
+    const ch = CHANNELS[state.chan];
+    ctx.strokeStyle = ch.anomaly ? "#fb7185" : "#38bdf8";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 4) {
+      const t = (x * 0.032) + phase;
+      let y = h - 52 - Math.sin(t) * 14 - Math.cos(t * 2.3) * 8;
+      if (ch.anomaly) {
+        const burst = Math.sin((x + phase * 35) * 0.025);
+        if (burst > 0.72) {
+          y -= (burst - 0.72) * 520;
+        }
+      }
+      y = Math.max(18, Math.min(h - 14, y));
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    phase += 0.055;
+    requestAnimationFrame(drawScope);
+  }
+
+  // Bind UI events
+  loadState();
+
+  document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      switchAct(Number(btn.getAttribute("data-act")));
+    });
+  });
+
+  document.querySelectorAll("[data-chan]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.chan = Number(btn.getAttribute("data-chan"));
+      updateChannelMetrics();
+      beep(320 + state.chan * 90, 0.06, "sine");
+      saveState();
+    });
+  });
+
+  document.getElementById("btn-lock-scope").addEventListener("click", function () {
+    const ch = CHANNELS[state.chan];
+    const msg = document.getElementById("act1-msg");
+    if (ch.anomaly) {
+      msg.style.color = "#34d399";
+      msg.textContent = "ANOMALY LOCKED: RELAY-07 (SUNSET) confirmed at P99=2410.8ms (MAD Z=6.84). Proceed to Act II Dotenv Drift Workbench.";
+      unlockClue("c1", "Relay-07 Sunset P99=2410.8ms / MAD Z=6.84 Locked");
+    } else {
+      msg.style.color = "#fb7185";
+      msg.textContent = "FALSE POSITIVE: " + ch.name + " is within normal latency bounds (Z=" + ch.z + "). Inspect the other Sunset District ingress channels.";
+      beep(180, 0.16, "sawtooth");
+    }
+  });
+
+  document.getElementById("btn-verify-diff").addEventListener("click", verifyDiff);
+  document.getElementById("btn-clear-diff").addEventListener("click", function () {
+    state.flagged = [];
+    renderDiffList();
+    saveState();
+  });
+
+  document.querySelectorAll(".q-preset").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const q = btn.getAttribute("data-q");
+      document.getElementById("sql-input").value = q;
+      runSql(q);
+    });
+  });
+
+  document.getElementById("btn-run-sql").addEventListener("click", function () {
+    runSql(document.getElementById("sql-input").value);
+  });
+
+  document.getElementById("btn-submit-verdict").addEventListener("click", submitVerdict);
+
+  document.getElementById("btn-audio").addEventListener("click", function () {
+    state.sound = !state.sound;
+    renderSidebar();
+    saveState();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    localStorage.removeItem(STORAGE_KEY);
+    state = {
+      act: 1,
+      chan: 0,
+      sound: state.sound,
+      flagged: [],
+      clues: { c1: false, c2: false, c3: false, c4: false, c5: false, c6: false },
+      ending: null,
+      logs: ["[23:14:00Z] Case file reset. Ready for fresh forensic audit."]
+    };
+    document.getElementById("ending-container").innerHTML = "";
+    document.getElementById("act1-msg").textContent = "";
+    document.getElementById("act2-msg").textContent = "";
+    document.getElementById("act3-msg").textContent = "";
+    switchAct(1);
+    updateChannelMetrics();
+    renderDiffList();
+    runSql("SELECT * FROM relay_traces WHERE latency_ms > 1000");
+  });
+
+  switchAct(state.act);
+  updateChannelMetrics();
+  renderDiffList();
+  renderSidebar();
+  drawScope();
+})();
+</script>
+</body>
+</html>

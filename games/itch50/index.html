@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fifty Shadows: The Sovereign Ledger -- 50th Edition Dark-Gold Crown Noir</title>
+<style>
+  :root {
+    --bg-obsidian: #08090e;
+    --bg-panel: #10121c;
+    --bg-card: #161926;
+    --gold: #d9b24c;
+    --gold-bright: #f6dc88;
+    --gold-dim: #7b6324;
+    --emerald: #38e4ae;
+    --crimson: #ff4d6d;
+    --cyan: #6bd5ff;
+    --text-main: #eae6da;
+    --text-muted: #9b9687;
+    --border-gold: rgba(217, 178, 76, 0.36);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: radial-gradient(circle at 20% 10%, #191522 0%, #08090e 58%, #040508 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .shell {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 18px 20px 32px;
+  }
+  header.crown-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #16131d 0%, #0d0f18 65%, #1d170b 100%);
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    box-shadow: 0 0 28px rgba(217, 178, 76, 0.14);
+    margin-bottom: 16px;
+  }
+  .title-block h1 {
+    font-size: 1.42rem;
+    color: var(--gold-bright);
+    letter-spacing: 0.06em;
+  }
+  .title-block .sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .badge-50 {
+    display: inline-block;
+    padding: 3px 9px;
+    margin-right: 8px;
+    border: 1px solid var(--gold-bright);
+    color: #0b0b0f;
+    background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+    font-weight: 700;
+    font-size: 0.72rem;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  .hud-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border-gold);
+    background: #171a27;
+    color: var(--gold-bright);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    transition: all 0.16s ease;
+  }
+  button:hover {
+    background: #242117;
+    border-color: var(--gold-bright);
+    transform: translateY(-1px);
+  }
+  button.primary {
+    background: linear-gradient(135deg, #b88c28, #e4c15b);
+    color: #0b0b10;
+    font-weight: 700;
+    border-color: var(--gold-bright);
+  }
+  button.danger {
+    border-color: rgba(255, 77, 109, 0.55);
+    color: #ff8ba0;
+  }
+  .act-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .act-tab {
+    padding: 10px 12px;
+    text-align: left;
+    background: var(--bg-panel);
+    border: 1px solid #26293a;
+    border-radius: 8px;
+    color: var(--text-muted);
+  }
+  .act-tab.active {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #1d1a14 0%, #121420 100%);
+    color: var(--gold-bright);
+  }
+  .act-tab strong { display: block; font-size: 0.82rem; }
+  .act-tab span { font-size: 0.72rem; opacity: 0.86; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; }
+    .act-tabs { grid-template-columns: 1fr 1fr; }
+  }
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel h2 {
+    font-size: 0.94rem;
+    color: var(--gold-bright);
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid rgba(217, 178, 76, 0.22);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .narrative {
+    font-size: 0.86rem;
+    color: #e4dfd1;
+    background: #0c0e16;
+    border-left: 3px solid var(--gold);
+    padding: 12px 14px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+  }
+  .cli-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .cli-quick button.ran {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: rgba(56, 228, 174, 0.08);
+  }
+  .cli-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .cli-input-row input {
+    flex: 1;
+    background: #06070c;
+    border: 1px solid #35384c;
+    color: var(--emerald);
+    padding: 8px 11px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.82rem;
+  }
+  .terminal-out {
+    background: #05060a;
+    border: 1px solid #26293b;
+    border-radius: 8px;
+    padding: 12px;
+    height: 290px;
+    overflow-y: auto;
+    font-size: 0.78rem;
+    color: #c9d5e6;
+    white-space: pre-wrap;
+  }
+  .term-cmd { color: var(--gold-bright); font-weight: 700; }
+  .term-ok { color: var(--emerald); }
+  .term-alert { color: var(--crimson); }
+  .term-info { color: var(--cyan); }
+  .suspect-card {
+    background: var(--bg-card);
+    border: 1px solid #292c3e;
+    border-radius: 8px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+  .suspect-card.selected {
+    border-color: var(--crimson);
+    box-shadow: 0 0 12px rgba(255, 77, 109, 0.18);
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .suspect-head strong { color: var(--gold-bright); font-size: 0.86rem; }
+  .suspect-role { font-size: 0.73rem; color: var(--text-muted); margin-bottom: 7px; }
+  .bar-track {
+    width: 100%;
+    height: 9px;
+    background: #090b12;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid #2a2d40;
+    margin-bottom: 6px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--crimson));
+    transition: width 0.25s ease;
+  }
+  .clues-line { font-size: 0.72rem; color: var(--cyan); }
+  .gate-card {
+    background: var(--bg-card);
+    border: 1px solid #2a2d40;
+    border-radius: 8px;
+    padding: 11px 12px;
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .gate-card.armed {
+    border-color: var(--emerald);
+    background: rgba(56, 228, 174, 0.06);
+  }
+  .gate-card h3 { font-size: 0.82rem; color: var(--gold-bright); margin-bottom: 3px; }
+  .gate-card p { font-size: 0.72rem; color: var(--text-muted); }
+  .tribunal-box {
+    background: linear-gradient(135deg, #1a1510 0%, #10121e 100%);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 13px;
+  }
+  .ending-banner {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--gold-bright);
+    background: #0d0f18;
+    display: none;
+  }
+  .ending-banner.show { display: block; }
+  .ending-rank {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-bottom: 6px;
+  }
+  footer.empire-footer {
+    margin-top: 10px;
+    padding: 14px 18px;
+    background: #0c0d14;
+    border: 1px solid rgba(217, 178, 76, 0.28);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .footer-links a {
+    color: var(--gold-bright);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--gold-dim);
+  }
+  .footer-links a:hover { color: var(--emerald); border-bottom-color: var(--emerald); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="crown-bar">
+    <div class="title-block">
+      <h1><span class="badge-50">50TH EDITION CROWN</span>FIFTY SHADOWS: THE SOVEREIGN LEDGER</h1>
+      <div class="sub">Laabe Studio Cyber-Noir Forensics #50 | 100% Offline Zero-CDN | Unity Catalog + GitLab Runner + ArgoCD + SBOM Tribunal</div>
+    </div>
+    <div class="hud-controls">
+      <span id="statusPill" style="font-size:0.78rem;color:#38e4ae;">Probes 0/6 | Gates 0/3</span>
+      <button id="btnSave" type="button">Save State</button>
+      <button id="btnLoad" type="button">Load State</button>
+      <button id="btnReset" class="danger" type="button">Reset Case</button>
+    </div>
+  </header>
+
+  <nav class="act-tabs" id="actTabs">
+    <button class="act-tab active" data-act="0" type="button"><strong>ACT I: Sovereign Ledger</strong><span>Unity Catalog &amp; Delta ACL</span></button>
+    <button class="act-tab" data-act="1" type="button"><strong>ACT II: Phantom Pipeline</strong><span>GitLab Protected Runner</span></button>
+    <button class="act-tab" data-act="2" type="button"><strong>ACT III: The Drift Crown</strong><span>ArgoCD Sync &amp; SBOM Digest</span></button>
+    <button class="act-tab" data-act="3" type="button"><strong>ACT IV: 50th Tribunal</strong><span>EmpireGuard 50 &amp; Verdict</span></button>
+  </nav>
+
+  <div class="grid">
+    <section>
+      <div class="panel">
+        <h2>
+          <span id="actHeading">ACT I -- THE SOVEREIGN LEDGER ANOMALY</span>
+          <span style="font-size:0.74rem;color:#9b9687;" id="caseClock">03:50 UTC // VAULT-900</span>
+        </h2>
+        <div class="narrative" id="actNarrative"></div>
+        <div class="cli-quick" id="cliButtons"></div>
+        <div class="cli-input-row">
+          <input id="cliInput" type="text" placeholder="Type offline probe (e.g. uc-grant-trace) or 'help' and press Enter..." autocomplete="off">
+          <button id="btnRunCli" class="primary" type="button">Run Probe</button>
+        </div>
+        <div class="terminal-out" id="terminalOut"></div>
+      </div>
+
+      <div class="panel">
+        <h2>
+          <span>EMPIREGUARD 50 -- CONTAINMENT &amp; REMEDIATION GATES</span>
+          <span id="gateCountBadge" style="font-size:0.75rem;color:#38e4ae;">0 / 3 ARMED</span>
+        </h2>
+        <div id="gatesContainer"></div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2>
+          <span>SUSPECT EXPOSURE MATRIX</span>
+          <span style="font-size:0.73rem;color:#9b9687;">Select Prime Culprit</span>
+        </h2>
+        <div id="suspectsContainer"></div>
+      </div>
+
+      <div class="panel">
+        <h2><span>THE 50TH SOVEREIGN TRIBUNAL</span></h2>
+        <div class="tribunal-box">
+          <p style="font-size:0.79rem;color:#dfd9c8;margin-bottom:10px;">
+            Complete all 6 offline CLI probes, arm all 3 <strong>EmpireGuard 50</strong> containment gates, and select the prime supply-chain architect to issue a Rank S Sovereign Indictment.
+          </p>
+          <div style="font-size:0.77rem;color:#f6dc88;margin-bottom:10px;" id="selectedAccusedLabel">Selected Accused: None</div>
+          <button id="btnVerdict" class="primary" style="width:100%;padding:10px;" type="button">ISSUE SOVEREIGN TRIBUNAL VERDICT</button>
+          <div class="ending-banner" id="endingBanner">
+            <div class="ending-rank" id="endingRank"></div>
+            <p style="font-size:0.8rem;color:#e6e1d3;" id="endingBody"></p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="empire-footer">
+    <div><strong>QuanTong Master Inc / Laabe Studio</strong> -- 50th Milestone Offline Interactive Noir Edition (Zero Telemetry)</div>
+    <div class="footer-links">
+      <a href="https://laabe-studio.pages.dev/tools/tool_250/" target="_blank" rel="noopener noreferrer">EmpireGuard 50 Inspector (tool_250)</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-115/" target="_blank" rel="noopener noreferrer">Sovereign DevSecOps Pack (LS-115)</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-179/" target="_blank" rel="noopener noreferrer">Substack Season 50 (#179)</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch50_fifty_shadows_sovereign_v50";
+
+  var ACTS = [
+    {
+      title: "ACT I -- THE SOVEREIGN LEDGER ANOMALY",
+      clock: "03:50 UTC // LAKEHOUSE VAULT-900",
+      narrative: "At 03:50 UTC, the 900-Empire Sovereign Clearinghouse detected 142,000 tokenized settlement shards leaving Databricks Unity Catalog over an unpinned Delta Sharing endpoint. Run `uc-grant-trace` and `delta-acl-dump` to expose the inherited wildcard grant."
+    },
+    {
+      title: "ACT II -- THE PHANTOM PIPELINE",
+      clock: "04:08 UTC // GITLAB BUILD RING",
+      narrative: "The anomalous Delta Sharing bearer token was minted inside CI job #50914 by a self-hosted GitLab Runner running with `privileged=true` and `run_untagged=true`. Inspect the runner fleet with `gitlab-runner-inspect`."
+    },
+    {
+      title: "ACT III -- THE DRIFT CROWN",
+      clock: "04:22 UTC // GITOPS CONTROL PLANE",
+      narrative: "Within four minutes of the tampered container push, ArgoCD reconciled a shadow ApplicationSet into the sovereign-prod cluster with `prune=false` and an altered CycloneDX SBOM digest. Execute `argocd-sync-diff` and `sbom-digest-verify`."
+    },
+    {
+      title: "ACT IV -- THE 50TH SOVEREIGN TRIBUNAL",
+      clock: "04:41 UTC // GOLDEN CHAMBER",
+      narrative: "Run `sovereign-audit-seal` to verify the KMS Merkle seal chain, arm all three EmpireGuard 50 containment gates, and deliver your binding tribunal indictment against the true supply-chain mastermind."
+    }
+  ];
+
+  var PROBES = {
+    "uc-grant-trace": {
+      act: 0,
+      label: "uc-grant-trace",
+      suspectDelta: { vance: 34, kroll: 18, thorne: 8 },
+      clue: "UC wildcard ALL PRIVILEGES inherited by svc_ci_release",
+      output: [
+        "$ uc-grant-trace --catalog sovereign_ledger --principal all",
+        "[ALERT] Catalog `sovereign_ledger` grants ALL PRIVILEGES ON CATALOG to group `release_automation`",
+        "[TRACE] Transitive membership: svc_ci_release -> build_bots -> release_automation (approved by Cassian Kroll, unreviewed by Vespera Vance)",
+        "[RISK ] Rule UC-001 CRITICAL: Broad catalog grant bypasses row-level settlement isolation."
+      ]
+    },
+    "delta-acl-dump": {
+      act: 0,
+      label: "delta-acl-dump",
+      suspectDelta: { vance: 32, kroll: 14, thorne: 12 },
+      clue: "Delta Share `ext_partner_50` missing IP ACL & 3650d TTL",
+      output: [
+        "$ delta-acl-dump --share ext_partner_50 --format forensics",
+        "[ALERT] Recipient `ext_partner_50`: token_ttl_days=3650, ip_access_list=EMPTY (0.0.0.0/0)",
+        "[TRACE] Share created under Vespera Vance's governance namespace; token rotated from runner-09 IP 10.50.9.14",
+        "[RISK ] Rule DLT-002 HIGH: Unbounded Delta Sharing bearer token permits off-network exfiltration."
+      ]
+    },
+    "gitlab-runner-inspect": {
+      act: 1,
+      label: "gitlab-runner-inspect",
+      suspectDelta: { vance: 6, kroll: 42, thorne: 10 },
+      clue: "Runner-09 privileged=true + docker.sock mounted by Cassian Kroll",
+      output: [
+        "$ gitlab-runner-inspect --runner runner-09-sovereign",
+        "[ALERT] [[runners.docker]] privileged = true | volumes = ['/var/run/docker.sock:/var/run/docker.sock']",
+        "[ALERT] protected = false | run_untagged = true | job_token_scope = DISABLED",
+        "[TRACE] Config committed by SSH key `cassian.kroll@empire900` 19 minutes before job #50914 injected payload.",
+        "[RISK ] Rule GLR-003 CRITICAL: Host container breakout and CI signing key theft confirmed."
+      ]
+    },
+    "argocd-sync-diff": {
+      act: 2,
+      label: "argocd-sync-diff",
+      suspectDelta: { vance: 4, kroll: 16, thorne: 38 },
+      clue: "ArgoCD Application `ledger-gateway` auto-sync skips GPG signature check",
+      output: [
+        "$ argocd-sync-diff --app ledger-gateway --cluster sovereign-prod",
+        "[ALERT] syncPolicy.automated: { prune: false, selfHeal: true } | gpgVerify: DISABLED",
+        "[ALERT] Project `sovereign-core` allows clusterResourceWhitelist: '*' (ClusterRoleBinding drift)",
+        "[TRACE] Mireille Thorne disabled GPG verification during emergency hotfix window; Kroll pushed unsigned commit 50f9a2c.",
+        "[RISK ] Rule ARGO-004 CRITICAL: Unsigned GitOps manifest reconciled directly into production."
+      ]
+    },
+    "sbom-digest-verify": {
+      act: 2,
+      label: "sbom-digest-verify",
+      suspectDelta: { vance: 4, kroll: 36, thorne: 14 },
+      clue: "CycloneDX SBOM SHA-256 mismatch on `ledger-exporter:5.0.0`",
+      output: [
+        "$ sbom-digest-verify --image registry.empire/ledger-exporter:5.0.0",
+        "[ALERT] Expected Cosign SHA-256: 9f44c0d1...e810 | Observed Runtime Digest: 4c19a7bb...5050",
+        "[ALERT] Injected wheel `delta-telemetry-shim==0.0.9` absent from signed CycloneDX SBOM.",
+        "[TRACE] Build provenance attestation stripped inside Cassian Kroll's privileged runner-09 pipeline.",
+        "[RISK ] Rule SBOM-005 CRITICAL: Supply-chain artifact tampering proved beyond doubt."
+      ]
+    },
+    "sovereign-audit-seal": {
+      act: 3,
+      label: "sovereign-audit-seal",
+      suspectDelta: { vance: 8, kroll: 24, thorne: 18 },
+      clue: "KMS Merkle Seal #500 broken at block 50914 by Kroll's OIDC claim",
+      output: [
+        "$ sovereign-audit-seal --ledger vault-900 --verify-kms",
+        "[ALERT] Merkle root mismatch at block #50914 (03:49:52 UTC); KMS seal signature forged with stolen runner OIDC token.",
+        "[PROVE] Full Kill Chain Confirmed: Cassian Kroll weaponized runner-09 -> forged SBOM image -> exploited Thorne's unsigned ArgoCD window -> drained Vance's unbounded Delta Share.",
+        "[OK   ] Rule SOV-006 LOCKED: Forensic chain sealed for 50th Sovereign Tribunal."
+      ]
+    }
+  };
+
+  var SUSPECTS = [
+    {
+      id: "vance",
+      name: "Vespera Vance",
+      role: "VP of Lakehouse Governance (Unity Catalog & Delta Sharing)",
+      summary: "Left wildcard Unity Catalog inheritance and a 3650-day Delta Sharing token unrotated."
+    },
+    {
+      id: "kroll",
+      name: "Cassian Kroll",
+      role: "Principal Release Architect (GitLab CI & SBOM Attestation)",
+      summary: "Enabled privileged Docker socket on runner-09, stripped Cosign SBOM provenance, and orchestrated the exfiltration."
+    },
+    {
+      id: "thorne",
+      name: "Mireille Thorne",
+      role: "Director of Sovereign GitOps (ArgoCD & Production Cluster)",
+      summary: "Disabled ArgoCD GPG verification with wildcard ClusterRoleBinding during an unlogged hotfix."
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_uc",
+      title: "Gate 1: Unity Catalog & Delta ACL Zero-Inheritance Lock",
+      desc: "Revoke catalog ALL PRIVILEGES, enforce 24h Delta Share TTL and strict egress CIDR allowlists."
+    },
+    {
+      id: "gate_glr",
+      title: "Gate 2: GitLab Protected Runner Isolation & Ephemeral OIDC",
+      desc: "Disable privileged=true, unmount docker.sock, require protected tags and short-lived OIDC tokens."
+    },
+    {
+      id: "gate_argo",
+      title: "Gate 3: ArgoCD Signed Sync & Immutable SBOM Digest Attestation",
+      desc: "Mandate GPG-verified Git commits, enable prune=true, and enforce Cosign CycloneDX digest admission."
+    }
+  ];
+
+  var state = {
+    act: 0,
+    ranProbes: [],
+    gates: { gate_uc: false, gate_glr: false, gate_argo: false },
+    accused: null,
+    log: [
+      "[BOOT] FIFTY SHADOWS: THE SOVEREIGN LEDGER (50th Edition Dark-Gold Crown Build)",
+      "[BOOT] Offline forensic shell ready. Type 'help' or click any probe button above."
+    ],
+    verdict: null
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function computeExposure() {
+    var exp = { vance: 10, kroll: 10, thorne: 10 };
+    for (var i = 0; i < state.ranProbes.length; i++) {
+      var p = PROBES[state.ranProbes[i]];
+      if (p) {
+        exp.vance = Math.min(100, exp.vance + p.suspectDelta.vance);
+        exp.kroll = Math.min(100, exp.kroll + p.suspectDelta.kroll);
+        exp.thorne = Math.min(100, exp.thorne + p.suspectDelta.thorne);
+      }
+    }
+    return exp;
+  }
+
+  function render() {
+    var actObj = ACTS[state.act];
+    el("actHeading").textContent = actObj.title;
+    el("caseClock").textContent = actObj.clock;
+    el("actNarrative").textContent = actObj.narrative;
+
+    var tabs = el("actTabs").querySelectorAll(".act-tab");
+    for (var t = 0; t < tabs.length; t++) {
+      tabs[t].classList.toggle("active", t === state.act);
+    }
+
+    var cliWrap = el("cliButtons");
+    cliWrap.innerHTML = "";
+    var probeKeys = Object.keys(PROBES);
+    for (var k = 0; k < probeKeys.length; k++) {
+      (function (cmd) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        var isRan = state.ranProbes.indexOf(cmd) !== -1;
+        btn.textContent = (isRan ? "[OK] " : "> ") + cmd;
+        if (isRan) btn.className = "ran";
+        btn.onclick = function () { executeProbe(cmd); };
+        cliWrap.appendChild(btn);
+      })(probeKeys[k]);
+    }
+
+    var term = el("terminalOut");
+    term.innerHTML = "";
+    for (var l = 0; l < state.log.length; l++) {
+      var line = state.log[l];
+      var div = document.createElement("div");
+      if (line.indexOf("$ ") === 0) div.className = "term-cmd";
+      else if (line.indexOf("[ALERT]") === 0 || line.indexOf("[RISK") === 0) div.className = "term-alert";
+      else if (line.indexOf("[OK") === 0 || line.indexOf("[PROVE]") === 0) div.className = "term-ok";
+      else if (line.indexOf("[TRACE]") === 0 || line.indexOf("[BOOT]") === 0) div.className = "term-info";
+      div.textContent = line;
+      term.appendChild(div);
+    }
+    term.scrollTop = term.scrollHeight;
+
+    var exp = computeExposure();
+    var sWrap = el("suspectsContainer");
+    sWrap.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      (function (sus) {
+        var card = document.createElement("div");
+        card.className = "suspect-card" + (state.accused === sus.id ? " selected" : "");
+        var score = exp[sus.id];
+        card.innerHTML =
+          '<div class="suspect-head"><strong>' + sus.name + '</strong><span style="color:#f6dc88;font-size:0.8rem;">Exposure: ' + score + '%</span></div>' +
+          '<div class="suspect-role">' + sus.role + '</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + score + '%"></div></div>' +
+          '<div class="clues-line">' + sus.summary + '</div>';
+        var pickBtn = document.createElement("button");
+        pickBtn.type = "button";
+        pickBtn.style.marginTop = "8px";
+        pickBtn.textContent = state.accused === sus.id ? "SELECTED AS PRIME CULPRIT" : "Indict " + sus.name;
+        pickBtn.onclick = function () {
+          state.accused = sus.id;
+          saveSilent();
+          render();
+        };
+        card.appendChild(pickBtn);
+        sWrap.appendChild(card);
+      })(SUSPECTS[s]);
+    }
+
+    var gWrap = el("gatesContainer");
+    gWrap.innerHTML = "";
+    var armedCount = 0;
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gate) {
+        var isArmed = !!state.gates[gate.id];
+        if (isArmed) armedCount++;
+        var gc = document.createElement("div");
+        gc.className = "gate-card" + (isArmed ? " armed" : "");
+        gc.innerHTML = '<div><h3>' + gate.title + '</h3><p>' + gate.desc + '</p></div>';
+        var gb = document.createElement("button");
+        gb.type = "button";
+        gb.textContent = isArmed ? "SEALED" : "ARM GATE";
+        gb.className = isArmed ? "" : "primary";
+        gb.onclick = function () {
+          state.gates[gate.id] = !state.gates[gate.id];
+          state.log.push("[OK   ] EmpireGuard 50 " + gate.title + " -> " + (state.gates[gate.id] ? "SEALED" : "DISARMED"));
+          saveSilent();
+          render();
+        };
+        gc.appendChild(gb);
+        gWrap.appendChild(gc);
+      })(GATES[g]);
+    }
+
+    el("gateCountBadge").textContent = armedCount + " / 3 ARMED";
+    el("statusPill").textContent = "Probes " + state.ranProbes.length + "/6 | Gates " + armedCount + "/3";
+    var accObj = null;
+    for (var j = 0; j < SUSPECTS.length; j++) {
+      if (SUSPECTS[j].id === state.accused) accObj = SUSPECTS[j];
+    }
+    el("selectedAccusedLabel").textContent = "Selected Accused: " + (accObj ? accObj.name : "None");
+
+    var banner = el("endingBanner");
+    if (state.verdict) {
+      banner.classList.add("show");
+      el("endingRank").textContent = state.verdict.rank;
+      el("endingBody").textContent = state.verdict.body;
+    } else {
+      banner.classList.remove("show");
+    }
+  }
+
+  function executeProbe(rawCmd) {
+    var cmd = (rawCmd || "").trim().toLowerCase();
+    if (!cmd) return;
+    if (cmd === "help") {
+      state.log.push("$ help");
+      state.log.push("[INFO ] Available offline probes: " + Object.keys(PROBES).join(", "));
+      render();
+      return;
+    }
+    var probe = PROBES[cmd];
+    if (!probe) {
+      state.log.push("$ " + cmd);
+      state.log.push("[ALERT] Unknown probe. Type 'help' to list all 6 sovereign forensic probes.");
+      render();
+      return;
+    }
+    if (state.ranProbes.indexOf(cmd) === -1) {
+      state.ranProbes.push(cmd);
+    }
+    state.act = probe.act;
+    for (var i = 0; i < probe.output.length; i++) {
+      state.log.push(probe.output[i]);
+    }
+    saveSilent();
+    render();
+  }
+
+  function issueVerdict() {
+    var probes = state.ranProbes.length;
+    var gates = (state.gates.gate_uc ? 1 : 0) + (state.gates.gate_glr ? 1 : 0) + (state.gates.gate_argo ? 1 : 0);
+    if (!state.accused) {
+      state.log.push("[ALERT] Select a prime culprit in the Suspect Exposure Matrix before issuing a verdict.");
+      render();
+      return;
+    }
+    if (state.accused === "kroll" && probes === 6 && gates === 3) {
+      state.verdict = {
+        rank: "RANK S -- SOVEREIGN CROWN VICTORY (50TH EDITION PERFECT)",
+        body: "Flawless 6/6 forensic chain and 3/3 EmpireGuard 50 containment gates sealed. Cassian Kroll is indicted for weaponizing privileged runner-09 and forging the CycloneDX SBOM, while Vance's Delta Share and Thorne's ArgoCD GPG gaps are remediated."
+      };
+    } else if (state.accused === "kroll" && probes >= 4 && gates >= 2) {
+      state.verdict = {
+        rank: "RANK A -- SENIOR AUDITOR COMMENDATION",
+        body: "You correctly indicted Cassian Kroll and halted the active siphon, though residual governance drift remains until all 6 probes and all 3 EmpireGuard 50 gates are sealed."
+      };
+    } else if (state.accused === "vance" || state.accused === "thorne") {
+      state.verdict = {
+        rank: "RANK B -- PARTIAL ATTRIBUTION (MISSED MASTERMIND)",
+        body: "You sanctioned a negligent governance accomplice, but the true supply-chain attacker (Cassian Kroll) escaped via privileged runner-09 with the forged SBOM signing key."
+      };
+    } else {
+      state.verdict = {
+        rank: "RANK F -- SOVEREIGN LEDGER COMPROMISED",
+        body: "Insufficient forensic evidence (" + probes + "/6 probes) and unsealed EmpireGuard 50 gates (" + gates + "/3) allowed the tribunal case to collapse."
+      };
+    }
+    state.act = 3;
+    state.log.push("[PROVE] TRIBUNAL VERDICT ISSUED: " + state.verdict.rank);
+    saveSilent();
+    render();
+  }
+
+  function saveSilent() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  el("btnSave").onclick = function () {
+    saveSilent();
+    state.log.push("[OK   ] Case state persisted to browser LocalStorage.");
+    render();
+  };
+  el("btnLoad").onclick = function () {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        state.log.push("[OK   ] Case state restored from browser LocalStorage.");
+      } else {
+        state.log.push("[INFO ] No saved snapshot found in LocalStorage.");
+      }
+    } catch (e) {
+      state.log.push("[ALERT] LocalStorage load failed.");
+    }
+    render();
+  };
+  el("btnReset").onclick = function () {
+    state = {
+      act: 0,
+      ranProbes: [],
+      gates: { gate_uc: false, gate_glr: false, gate_argo: false },
+      accused: null,
+      log: ["[BOOT] Case reset cleanly. Ready for new 50th Edition investigation."],
+      verdict: null
+    };
+    saveSilent();
+    render();
+  };
+  el("btnRunCli").onclick = function () {
+    var inp = el("cliInput");
+    executeProbe(inp.value);
+    inp.value = "";
+  };
+  el("cliInput").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      executeProbe(ev.target.value);
+      ev.target.value = "";
+    }
+  });
+  el("btnVerdict").onclick = issueVerdict;
+
+  var tabs = el("actTabs").querySelectorAll(".act-tab");
+  for (var i = 0; i < tabs.length; i++) {
+    (function (idx) {
+      tabs[idx].onclick = function () {
+        state.act = idx;
+        render();
+      };
+    })(i);
+  }
+
+  try {
+    var existing = localStorage.getItem(STORAGE_KEY);
+    if (existing) state = JSON.parse(existing);
+  } catch (e) {}
+  render();
+})();
+</script>
+</body>
+</html>

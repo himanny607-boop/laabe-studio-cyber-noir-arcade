@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SBOM Phantom: The Dependency Drift | Laabe Studio Noir #30</title>
+<style>
+  :root {
+    --bg: #060a13;
+    --panel: #0d1525;
+    --panel2: #121d32;
+    --border: #233658;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #22d3ee;
+    --gold: #f5c451;
+    --mint: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 16% 10%, #142442 0%, var(--bg) 64%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    min-height: 100vh;
+    line-height: 1.48;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 18px;
+    background: rgba(9, 15, 28, 0.96);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    background: var(--gold);
+    color: #060a13;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+  }
+  h1 { font-size: 16px; letter-spacing: 0.04em; color: #f8fafc; }
+  .subtitle { font-size: 11px; color: var(--muted); }
+  .hud { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .pill strong { color: var(--cyan); }
+  .pill.gold strong { color: var(--gold); }
+  .pill.danger strong { color: var(--red); }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--cyan); color: #fff; background: #192a46; }
+  button.primary { background: #0e7490; border-color: var(--cyan); color: #fff; font-weight: 700; }
+  button.primary:hover { background: #0891b2; }
+  button.gold { background: #854d0e; border-color: var(--gold); color: #fef9c3; font-weight: 700; }
+  button.mint { background: #065f46; border-color: var(--mint); color: #ecfdf5; font-weight: 700; }
+  button.danger { background: #7f1d1d; border-color: var(--red); color: #fee2e2; font-weight: 700; }
+  button.active-tab { border-color: var(--gold); color: var(--gold); background: #1c2538; }
+
+  main {
+    display: grid;
+    grid-template-columns: 1.02fr 1.18fr;
+    gap: 12px;
+    padding: 12px 18px 16px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+
+  .card {
+    background: rgba(13, 21, 37, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(35, 54, 88, 0.7);
+    padding-bottom: 7px;
+  }
+  .card-title { font-size: 12px; font-weight: 700; color: var(--cyan); letter-spacing: 0.06em; text-transform: uppercase; }
+  .tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .tag.ok { border-color: var(--mint); color: var(--mint); }
+  .tag.bad { border-color: var(--red); color: var(--red); }
+  .tag.warn { border-color: var(--amber); color: var(--amber); }
+
+  .act-bar { display: flex; gap: 6px; }
+  .act-step {
+    flex: 1;
+    font-size: 10.5px;
+    text-align: center;
+    padding: 4px 6px;
+    border-radius: 5px;
+    background: #09101e;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .act-step.current { border-color: var(--cyan); color: #fff; background: #11243f; font-weight: 700; }
+  .act-step.done { border-color: var(--mint); color: var(--mint); }
+
+  .story-box {
+    background: #080f1d;
+    border: 1px solid #1e2f4d;
+    border-radius: 8px;
+    padding: 11px 12px;
+    font-size: 12.5px;
+    color: #dbeafe;
+  }
+  .story-box h2 { font-size: 14px; color: var(--gold); margin-bottom: 5px; }
+  .story-box p { margin-bottom: 6px; }
+  .choice-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .choice-btn { text-align: left; padding: 8px 10px; font-size: 12px; }
+
+  .cli-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .terminal {
+    background: #04070e;
+    border: 1px solid #1e3150;
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-size: 11.2px;
+    color: #93c5fd;
+    height: 152px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .t-cmd { color: var(--gold); }
+  .t-err { color: #f87171; }
+  .t-ok { color: #34d399; }
+
+  .suspects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .suspect {
+    background: #09101f;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px;
+    font-size: 11px;
+  }
+  .suspect .name { font-weight: 700; color: #f8fafc; font-size: 11.5px; }
+  .suspect .role { color: var(--muted); font-size: 10px; margin-bottom: 5px; }
+  .meter { height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+  .meter-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--red)); transition: width 0.25s ease; }
+
+  .sbom-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .graph-svg-wrap {
+    background: #060c18;
+    border: 1px solid #1d3152;
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .diff-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .diff-table th, .diff-table td {
+    border-bottom: 1px solid #1e2f4b;
+    padding: 5px 6px;
+    text-align: left;
+  }
+  .diff-table th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+  .hash-chip { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #101d35; }
+  .hash-bad { color: #fca5a5; background: #450a0a; border: 1px solid #991b1b; }
+  .hash-ok { color: #6ee7b7; background: #064e3b; border: 1px solid #047857; }
+
+  .patch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .patch-card {
+    background: #081020;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .patch-card.patched { border-color: var(--mint); background: #071e1b; }
+
+  .verdict-box {
+    background: linear-gradient(135deg, #0b182e 0%, #10172a 100%);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: none;
+  }
+  .verdict-box.show { display: block; }
+  .grade-badge {
+    display: inline-block;
+    font-size: 20px;
+    font-weight: 900;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: var(--gold);
+    color: #060a13;
+    margin-right: 10px;
+  }
+
+  footer {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 8px 18px 14px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-top: 1px solid rgba(35, 54, 88, 0.5);
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">NOIR #30 MILESTONE</span>
+    <div>
+      <h1>SBOM PHANTOM: THE DEPENDENCY DRIFT</h1>
+      <div class="subtitle">03:17 UTC Supply-Chain &amp; IAM Forensics Mystery | 100% Offline Zero-CDN HTML5</div>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="pill gold">ACT <strong id="hud-act">1 / 4</strong></div>
+    <div class="pill">CLUES <strong id="hud-clues">0 / 6</strong></div>
+    <div class="pill danger">DRIFT RISK <strong id="hud-risk">CRITICAL</strong></div>
+    <button id="btn-save">Save State</button>
+    <button id="btn-reset">Replay</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT COLUMN: STORY, TERMINAL, SUSPECTS -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">Case File #30 // Release Freeze 03:17 UTC</span>
+      <span class="tag warn" id="case-status">INVESTIGATION ACTIVE</span>
+    </div>
+
+    <div class="act-bar" id="act-bar">
+      <div class="act-step current" data-act="1">ACT 1: SBOM DIFF</div>
+      <div class="act-step" data-act="2">ACT 2: SHA-256 DRIFT</div>
+      <div class="act-step" data-act="3">ACT 3: IAM PASSROLE</div>
+      <div class="act-step" data-act="4">ACT 4: VERDICT</div>
+    </div>
+
+    <div class="story-box" id="story-box"></div>
+
+    <div class="card-head" style="margin-top:2px;">
+      <span class="card-title">Forensic Terminal (Air-Gapped CLI)</span>
+      <span class="tag" id="cmd-counter">0 / 6 RAN</span>
+    </div>
+    <div class="cli-bar" id="cli-bar"></div>
+    <div class="terminal" id="terminal-out"></div>
+
+    <div class="card-head" style="margin-top:2px;">
+      <span class="card-title">Suspect Exposure Matrix</span>
+      <span class="tag">3 PERSONS OF INTEREST</span>
+    </div>
+    <div class="suspects" id="suspects-grid"></div>
+
+    <div class="verdict-box" id="verdict-box"></div>
+  </section>
+
+  <!-- RIGHT COLUMN: LIVE CYCLONEDX / SPDX GRAPH & SHA-256 DIFF BENCH -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">CycloneDX 1.5 / SPDX 2.3 Dependency Graph &amp; SHA-256 Workbench</span>
+      <div style="display:flex;gap:6px;">
+        <button id="fmt-cdx" class="active-tab">CycloneDX 1.5</button>
+        <button id="fmt-spdx">SPDX 2.3</button>
+      </div>
+    </div>
+
+    <div class="graph-svg-wrap" id="graph-wrap"></div>
+
+    <div class="card-head">
+      <span class="card-title">Component SHA-256 &amp; License Drift Table</span>
+      <span class="tag bad" id="sbom-gate-tag">GATE: FAIL (3 VIOLATIONS)</span>
+    </div>
+    <table class="diff-table">
+      <thead>
+        <tr>
+          <th>PURL / Component</th>
+          <th>Baseline SHA-256</th>
+          <th>Candidate SHA-256</th>
+          <th>License</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="diff-tbody"></tbody>
+    </table>
+
+    <div class="card-head">
+      <span class="card-title">Live Remediation Switches (Required for S-Rank Verdict)</span>
+      <span class="tag" id="patch-count">0 / 3 PATCHED</span>
+    </div>
+    <div class="patch-grid" id="patch-grid"></div>
+  </section>
+</main>
+
+<footer>
+  <div>Laabe Studio (QuanTong Master Inc) &mdash; 30th Offline HTML5 Game &amp; Wave-37 500-SKU Milestone</div>
+  <div>
+    Companion Offline Tools:
+    <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">tool_85 (SBOM Differ) &amp; tool_86 (IAM Auditor)</a> |
+    <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">LS-55 SBOMDiff Pro &amp; Substack #99</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "itch30_sbom_phantom_v1";
+
+  const CLI_COMMANDS = [
+    {
+      id: "sbom-diff",
+      label: "sbom-diff --cdx --spdx",
+      suspect: "nadia",
+      boost: 30,
+      output: "[sbom-diff] Comparing golden CycloneDX 1.5 vs release-candidate SPDX 2.3...\n" +
+        "  [CRITICAL] SBOM-001: pkg:npm/ledger-signer@1.8.4 SHA-256 MUTATED (same semver!)\n" +
+        "             golden:    4b9c2f81e0a7...f7a02\n" +
+        "             candidate: e91d77b4c20f...e88c1\n" +
+        "  [HIGH]     SBOM-002: New depth-3 dep pkg:npm/telemetry-bridge@0.1.3 (NO SHA-256)"
+    },
+    {
+      id: "sha256sum",
+      label: "sha256sum mirror-cache",
+      suspect: "nadia",
+      boost: 35,
+      output: "[sha256sum] Auditing private npm registry mirror cache on mirror-east-02...\n" +
+        "  tarball ledger-signer-1.8.4.tgz uploaded at 02:51 UTC by token svc-mirror-sync\n" +
+        "  postinstall.js injected 14 lines reading AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"
+    },
+    {
+      id: "cosign-verify",
+      label: "cosign verify-attestation",
+      suspect: "victor",
+      boost: 20,
+      output: "[cosign] Checking Sigstore / Rekor transparency log for ledger-signer@1.8.4...\n" +
+        "  [FAIL] Candidate tarball digest e91d77b4c20f... has ZERO valid maintainer signatures.\n" +
+        "  Note: Vendor contractor Victor Sato's key expired 19 days ago (not used here)."
+    },
+    {
+      id: "spdx-license",
+      label: "spdx-license --strict",
+      suspect: "devon",
+      boost: 15,
+      output: "[spdx-license] Scanning transitive license expressions...\n" +
+        "  [HIGH] SBOM-003: pkg:npm/telemetry-bridge@0.1.3 declares AGPL-3.0-only (policy: MIT/Apache-2.0)\n" +
+        "  Release engineer Devon Park bypassed --strict-sbom flag in hotfix PR #7402."
+    },
+    {
+      id: "iam-graph",
+      label: "iam-graph --escalations",
+      suspect: "nadia",
+      boost: 35,
+      output: "[iam-graph] Tracing ci-release-runner IAM policy reachability...\n" +
+        "  [CRITICAL] IAM-ESC-001: iam:PassRole + lambda:CreateFunction + lambda:InvokeFunction\n" +
+        "  Escalation target: arn:aws:iam::904411228800:role/ProdTreasurySignerAdmin\n" +
+        "  POST /2015-03-31/functions staged inside tampered postinstall.js!"
+    },
+    {
+      id: "git-blame-ci",
+      label: "git log -n 3 ci/mirror.yml",
+      suspect: "devon",
+      boost: 25,
+      output: "[git-blame] Commit 9f31ac0 (02:44 UTC) author: Nadia Okafor (mirror-ops)\n" +
+        "  Changed upstream npm mirror pin from digest-locked to mutable tag @1.8.4\n" +
+        "  Secondary review by Devon Park rubber-stamped without diffing SHA-256."
+    }
+  ];
+
+  const ACTS = {
+    1: {
+      title: "Act 1: 03:17 UTC -- The Identical-Version Ghost",
+      body: "You are incident investigator Elena Cross. Release v4.12.0 of the Treasury Settlement API passed unit tests, container lint, and CVE scans with zero alerts. Yet runtime telemetry flagged an unknown outbound probe toward AWS Lambda. Inspect the CycloneDX / SPDX diff table on the right and run your first forensic CLI commands.",
+      choices: [
+        { text: "Lock release gate and proceed to Act 2: Trace SHA-256 Digest Drift", nextAct: 2, score: 15 },
+        { text: "Inspect license metadata first, then advance to Act 2", nextAct: 2, score: 10 }
+      ]
+    },
+    2: {
+      title: "Act 2: Silent Hash Mutation & Phantom Transitive Package",
+      body: "The dependency graph exposes the phantom: pkg:npm/ledger-signer@1.8.4 kept the exact same semantic version string while its SHA-256 digest mutated from 4b9c2f81... to e91d77b4..., smuggling an unhashed AGPL-3.0 package (telemetry-bridge@0.1.3). Use the Live Remediation Switches to pin golden hashes and purge the phantom.",
+      choices: [
+        { text: "Cross-check IAM role permissions on the CI runner (Advance to Act 3)", nextAct: 3, score: 15 },
+        { text: "Interrogate Mirror Maintainer Nadia Okafor over commit 9f31ac0 (Advance to Act 3)", nextAct: 3, score: 15 }
+      ]
+    },
+    3: {
+      title: "Act 3: The Two-Hop IAM PassRole Trap",
+      body: "The tampered postinstall hook never needed AdministratorAccess. The CI runner holds iam:PassRole + lambda:CreateFunction + lambda:InvokeFunction on Resource '*', enabling a two-hop escalation into ProdTreasurySignerAdmin. Patch all 3 remediation controls on the right before delivering your final attribution verdict.",
+      choices: [
+        { text: "Proceed to Act 4: Convene Emergency Incident Board & Deliver Verdict", nextAct: 4, score: 20 }
+      ]
+    },
+    4: {
+      title: "Act 4: Final Attribution & Containment Verdict",
+      body: "All forensic logs are on the table. Identify the primary culprit behind the mutable mirror SHA-256 swap and confirm whether your live SBOM + IAM remediations are sealed before the 04:00 UTC market open.",
+      choices: [
+        { text: "ACCUSE NADIA OKAFOR (Mirror Ops) -- Mutable mirror override + PassRole payload", accuse: "nadia" },
+        { text: "ACCUSE DEVON PARK (Release Eng) -- Flag bypass only, not mirror tamper", accuse: "devon" },
+        { text: "ACCUSE VICTOR SATO (Vendor) -- Expired key, external scapegoat", accuse: "victor" }
+      ]
+    }
+  };
+
+  function defaultState() {
+    return {
+      act: 1,
+      format: "cdx",
+      ranCmds: [],
+      patches: { pinHash: false, purgePhantom: false, lockIam: false },
+      exposure: { nadia: 15, devon: 15, victor: 10 },
+      logLines: [
+        "[BOOT] Laabe Air-Gapped Forensics Console v3.0 initialized (Zero-CDN).",
+        "[ALERT] 03:17 UTC: Release v4.12.0 SBOM integrity anomaly detected. Run CLI commands above."
+      ],
+      verdict: null
+    };
+  }
+
+  let state = defaultState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.act === "number") {
+          state = Object.assign(defaultState(), parsed);
+        }
+      }
+    } catch (_e) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_e) {}
+  }
+
+  function countPatched() {
+    return (state.patches.pinHash ? 1 : 0) + (state.patches.purgePhantom ? 1 : 0) + (state.patches.lockIam ? 1 : 0);
+  }
+
+  function renderGraphSVG() {
+    const hashOk = state.patches.pinHash;
+    const phantomGone = state.patches.purgePhantom;
+    const iamSafe = state.patches.lockIam;
+    const fmtLabel = state.format === "cdx" ? "CycloneDX 1.5 BOM Graph" : "SPDX 2.3 Package Relationship Graph";
+
+    const signerStroke = hashOk ? "#10b981" : "#ef4444";
+    const signerSub = hashOk ? "SHA-256: 4b9c2f81 (PINNED)" : "SHA-256: e91d77b4 (DRIFT!)";
+    const phantomFill = phantomGone ? "#081c18" : "#3b0a14";
+    const phantomStroke = phantomGone ? "#10b981" : "#ef4444";
+    const phantomTitle = phantomGone ? "telemetry-bridge (PURGED)" : "telemetry-bridge@0.1.3";
+    const phantomSub = phantomGone ? "Blocked by SBOM-002/003" : "NO HASH | AGPL-3.0-only";
+    const iamStroke = iamSafe ? "#10b981" : "#f59e0b";
+    const iamSub = iamSafe ? "PassRole Scoped + Denied" : "PassRole -> ProdAdmin!";
+
+    const svg =
+      '<svg viewBox="0 0 680 185" width="100%" height="185">' +
+      '<rect x="2" y="2" width="676" height="181" rx="6" fill="#050b16" stroke="#1e3150" />' +
+      '<text x="14" y="20" fill="#94a3b8" font-size="11" font-family="monospace">' + fmtLabel + '</text>' +
+      '<line x1="168" y1="88" x2="236" y2="88" stroke="#22d3ee" stroke-width="2" />' +
+      '<line x1="418" y1="74" x2="478" y2="54" stroke="' + phantomStroke + '" stroke-width="2" stroke-dasharray="' + (phantomGone ? "4,4" : "0") + '" />' +
+      '<line x1="418" y1="104" x2="478" y2="132" stroke="' + iamStroke + '" stroke-width="2" stroke-dasharray="' + (iamSafe ? "4,4" : "0") + '" />' +
+      '<rect x="14" y="58" width="154" height="60" rx="6" fill="#0d1b33" stroke="#22d3ee" stroke-width="1.8" />' +
+      '<text x="24" y="81" fill="#f8fafc" font-size="11.5" font-weight="bold" font-family="monospace">treasury-api@4.12</text>' +
+      '<text x="24" y="100" fill="#22d3ee" font-size="10" font-family="monospace">root app (MIT)</text>' +
+      '<rect x="236" y="54" width="182" height="68" rx="6" fill="#101a2f" stroke="' + signerStroke + '" stroke-width="2" />' +
+      '<text x="246" y="78" fill="#f8fafc" font-size="11.5" font-weight="bold" font-family="monospace">ledger-signer@1.8.4</text>' +
+      '<text x="246" y="96" fill="' + signerStroke + '" font-size="10" font-family="monospace">' + signerSub + '</text>' +
+      '<text x="246" y="112" fill="#94a3b8" font-size="9.5" font-family="monospace">depth: 1 (direct npm)</text>' +
+      '<rect x="478" y="24" width="188" height="62" rx="6" fill="' + phantomFill + '" stroke="' + phantomStroke + '" stroke-width="1.8" />' +
+      '<text x="488" y="47" fill="#f8fafc" font-size="11" font-weight="bold" font-family="monospace">' + phantomTitle + '</text>' +
+      '<text x="488" y="66" fill="' + phantomStroke + '" font-size="10" font-family="monospace">' + phantomSub + '</text>' +
+      '<rect x="478" y="104" width="188" height="64" rx="6" fill="#131a2a" stroke="' + iamStroke + '" stroke-width="1.8" />' +
+      '<text x="488" y="127" fill="#f8fafc" font-size="11" font-weight="bold" font-family="monospace">IAM: ci-release-runner</text>' +
+      '<text x="488" y="146" fill="' + iamStroke + '" font-size="10" font-family="monospace">' + iamSub + '</text>' +
+      '</svg>';
+    document.getElementById("graph-wrap").innerHTML = svg;
+  }
+
+  function renderDiffTable() {
+    const rows = [
+      {
+        purl: state.format === "cdx" ? "pkg:npm/treasury-core@4.12.0" : "SPDXRef-treasury-core-4.12.0",
+        base: "8f12c09a4e11",
+        cand: "8f12c09a4e11",
+        lic: "MIT",
+        ok: true,
+        status: "VERIFIED"
+      },
+      {
+        purl: state.format === "cdx" ? "pkg:npm/ledger-signer@1.8.4" : "SPDXRef-ledger-signer-1.8.4",
+        base: "4b9c2f81e0a7",
+        cand: state.patches.pinHash ? "4b9c2f81e0a7" : "e91d77b4c20f",
+        lic: "MIT",
+        ok: state.patches.pinHash,
+        status: state.patches.pinHash ? "PINNED OK" : "SBOM-001 DRIFT"
+      },
+      {
+        purl: state.format === "cdx" ? "pkg:npm/telemetry-bridge@0.1.3" : "SPDXRef-telemetry-bridge-0.1.3",
+        base: "(absent)",
+        cand: state.patches.purgePhantom ? "(removed)" : "(missing hash)",
+        lic: state.patches.purgePhantom ? "N/A" : "AGPL-3.0-only",
+        ok: state.patches.purgePhantom,
+        status: state.patches.purgePhantom ? "PURGED OK" : "SBOM-002/003"
+      },
+      {
+        purl: "aws:iam::ci-release-runner",
+        base: "least-priv-v2",
+        cand: state.patches.lockIam ? "least-priv-v3" : "PassRole+Lambda*",
+        lic: "IAM Policy",
+        ok: state.patches.lockIam,
+        status: state.patches.lockIam ? "SCOPED OK" : "IAM-ESC-001"
+      }
+    ];
+
+    const tbody = document.getElementById("diff-tbody");
+    tbody.innerHTML = rows.map(function (r) {
+      const cls = r.ok ? "hash-chip hash-ok" : "hash-chip hash-bad";
+      return "<tr>" +
+        "<td><code>" + r.purl + "</code></td>" +
+        "<td><span class='hash-chip'>" + r.base + "</span></td>" +
+        "<td><span class='" + cls + "'>" + r.cand + "</span></td>" +
+        "<td>" + r.lic + "</td>" +
+        "<td><span class='" + cls + "'>" + r.status + "</span></td>" +
+        "</tr>";
+    }).join("");
+
+    const remaining = 3 - countPatched();
+    const tag = document.getElementById("sbom-gate-tag");
+    if (remaining === 0) {
+      tag.textContent = "GATE: PASS (0 VIOLATIONS)";
+      tag.className = "tag ok";
+    } else {
+      tag.textContent = "GATE: FAIL (" + remaining + " VIOLATIONS)";
+      tag.className = "tag bad";
+    }
+    document.getElementById("patch-count").textContent = countPatched() + " / 3 PATCHED";
+  }
+
+  function renderPatches() {
+    const items = [
+      {
+        key: "pinHash",
+        title: "1. Pin Golden SHA-256",
+        desc: "Enforce immutable digest 4b9c2f81 on ledger-signer@1.8.4 & revoke mirror token."
+      },
+      {
+        key: "purgePhantom",
+        title: "2. Purge Phantom Dep",
+        desc: "Block unhashed AGPL-3.0 telemetry-bridge@0.1.3 via SBOM-002/003 CI gate."
+      },
+      {
+        key: "lockIam",
+        title: "3. Break IAM PassRole",
+        desc: "Deny iam:PassRole to ProdTreasurySignerAdmin & strip lambda:CreateFunction."
+      }
+    ];
+    const grid = document.getElementById("patch-grid");
+    grid.innerHTML = items.map(function (it) {
+      const active = !!state.patches[it.key];
+      return '<div class="patch-card ' + (active ? "patched" : "") + '">' +
+        '<div style="font-weight:700;color:' + (active ? "#34d399" : "#f8fafc") + ';">' + it.title + '</div>' +
+        '<div style="color:#94a3b8;font-size:10.5px;">' + it.desc + '</div>' +
+        '<button class="' + (active ? "mint" : "primary") + '" data-patch="' + it.key + '">' +
+        (active ? "PATCHED [OK]" : "Apply Remediation") + '</button>' +
+        '</div>';
+    }).join("");
+
+    grid.querySelectorAll("button[data-patch]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const k = btn.getAttribute("data-patch");
+        state.patches[k] = !state.patches[k];
+        state.logLines.push("[REMEDIATE] Toggle " + k + " => " + (state.patches[k] ? "ENFORCED" : "REVERTED"));
+        saveState();
+        renderAll();
+      });
+    });
+  }
+
+  function renderSuspects() {
+    const people = [
+      { id: "nadia", name: "Nadia Okafor", role: "Build Mirror Maintainer" },
+      { id: "devon", name: "Devon Park", role: "Release Engineer" },
+      { id: "victor", name: "Victor Sato", role: "External Vendor Contractor" }
+    ];
+    document.getElementById("suspects-grid").innerHTML = people.map(function (p) {
+      const pct = Math.min(100, state.exposure[p.id] || 0);
+      return '<div class="suspect">' +
+        '<div class="name">' + p.name + '</div>' +
+        '<div class="role">' + p.role + '</div>' +
+        '<div class="meter"><div class="meter-fill" style="width:' + pct + '%"></div></div>' +
+        '<div style="display:flex;justify-content:space-between;color:#94a3b8;"><span>Exposure</span><strong style="color:#f5c451;">' + pct + '%</strong></div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function evaluateVerdict(accusedId) {
+    const clues = state.ranCmds.length;
+    const patched = countPatched();
+    let grade = "F";
+    let headline = "BREACH ESCAPED -- WRONG ATTRIBUTION";
+    let detail = "You accused the wrong suspect while the mutable mirror token remained active. At 04:02 UTC, the tampered postinstall hook executed PassRole -> ProdTreasurySignerAdmin.";
+
+    if (accusedId === "nadia" && patched === 3 && clues >= 4) {
+      grade = "S";
+      headline = "FLAWLESS CONTAINMENT -- SUPPLY CHAIN & IAM SEALED";
+      detail = "Exact attribution on Nadia Okafor (commit 9f31ac0 + svc-mirror-sync tamper), 3/3 SBOM/IAM remediations locked, and " + clues + "/6 forensic commands verified. Zero treasury funds lost!";
+    } else if (accusedId === "nadia" && patched >= 2) {
+      grade = "A";
+      headline = "CULPRIT ARRESTED -- PARTIAL HARDENING";
+      detail = "You identified Nadia Okafor accurately and stopped the main attack, though " + (3 - patched) + " remediation switch(es) remained unpatched at freeze time.";
+    } else if (accusedId === "nadia") {
+      grade = "B";
+      headline = "RIGHT CULPRIT -- INCOMPLETE REMEDIATION";
+      detail = "You caught Nadia Okafor, but shipping without pinning SHA-256 hashes and breaking the IAM PassRole path left residual blast radius.";
+    }
+
+    state.verdict = { grade: grade, headline: headline, detail: detail, accused: accusedId };
+    state.logLines.push("[VERDICT] Grade " + grade + " -- " + headline);
+    saveState();
+    renderAll();
+  }
+
+  function renderStory() {
+    const actData = ACTS[state.act] || ACTS[1];
+    const box = document.getElementById("story-box");
+    let html = "<h2>" + actData.title + "</h2><p>" + actData.body + "</p><div class='choice-list'>";
+    actData.choices.forEach(function (ch, idx) {
+      const cls = ch.accuse ? (idx === 0 ? "choice-btn gold" : "choice-btn") : "choice-btn primary";
+      html += '<button class="' + cls + '" data-choice-idx="' + idx + '">&gt; ' + ch.text + '</button>';
+    });
+    html += "</div>";
+    box.innerHTML = html;
+
+    box.querySelectorAll("button[data-choice-idx]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = parseInt(btn.getAttribute("data-choice-idx"), 10);
+        const ch = actData.choices[idx];
+        if (ch.nextAct) {
+          state.act = ch.nextAct;
+          state.logLines.push("[CASE] Advanced to Act " + state.act + ".");
+          saveState();
+          renderAll();
+        } else if (ch.accuse) {
+          evaluateVerdict(ch.accuse);
+        }
+      });
+    });
+
+    document.querySelectorAll(".act-step").forEach(function (el) {
+      const a = parseInt(el.getAttribute("data-act"), 10);
+      el.className = "act-step" + (a === state.act ? " current" : (a < state.act ? " done" : ""));
+    });
+  }
+
+  function renderCLI() {
+    const bar = document.getElementById("cli-bar");
+    bar.innerHTML = CLI_COMMANDS.map(function (c) {
+      const ran = state.ranCmds.indexOf(c.id) !== -1;
+      return '<button class="' + (ran ? "mint" : "") + '" data-cmd="' + c.id + '">' +
+        (ran ? "[OK] " : "$ ") + c.label + '</button>';
+    }).join("");
+
+    bar.querySelectorAll("button[data-cmd]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const id = btn.getAttribute("data-cmd");
+        const cmd = CLI_COMMANDS.find(function (x) { return x.id === id; });
+        if (!cmd) return;
+        if (state.ranCmds.indexOf(id) === -1) {
+          state.ranCmds.push(id);
+          state.exposure[cmd.suspect] = Math.min(100, (state.exposure[cmd.suspect] || 0) + cmd.boost);
+        }
+        state.logLines.push("$ " + cmd.label);
+        state.logLines.push(cmd.output);
+        saveState();
+        renderAll();
+      });
+    });
+
+    const term = document.getElementById("terminal-out");
+    term.textContent = state.logLines.join("\n");
+    term.scrollTop = term.scrollHeight;
+    document.getElementById("cmd-counter").textContent = state.ranCmds.length + " / " + CLI_COMMANDS.length + " RAN";
+  }
+
+  function renderVerdictBox() {
+    const vb = document.getElementById("verdict-box");
+    const statusTag = document.getElementById("case-status");
+    if (!state.verdict) {
+      vb.className = "verdict-box";
+      vb.innerHTML = "";
+      statusTag.textContent = "INVESTIGATION ACTIVE";
+      statusTag.className = "tag warn";
+      return;
+    }
+    vb.className = "verdict-box show";
+    vb.innerHTML = '<div><span class="grade-badge">RANK ' + state.verdict.grade + '</span>' +
+      '<strong style="color:#f8fafc;font-size:13px;">' + state.verdict.headline + '</strong></div>' +
+      '<p style="margin-top:6px;font-size:11.5px;color:#cbd5e1;">' + state.verdict.detail + '</p>';
+    statusTag.textContent = "CASE CLOSED: RANK " + state.verdict.grade;
+    statusTag.className = state.verdict.grade === "S" || state.verdict.grade === "A" ? "tag ok" : "tag bad";
+  }
+
+  function renderAll() {
+    document.getElementById("hud-act").textContent = state.act + " / 4";
+    document.getElementById("hud-clues").textContent = state.ranCmds.length + " / " + CLI_COMMANDS.length;
+    const riskEl = document.getElementById("hud-risk");
+    const pCount = countPatched();
+    riskEl.textContent = pCount === 3 ? "SEALED" : (pCount === 2 ? "ELEVATED" : "CRITICAL");
+    riskEl.style.color = pCount === 3 ? "#10b981" : (pCount === 2 ? "#f59e0b" : "#ef4444");
+
+    document.getElementById("fmt-cdx").className = state.format === "cdx" ? "active-tab" : "";
+    document.getElementById("fmt-spdx").className = state.format === "spdx" ? "active-tab" : "";
+
+    renderStory();
+    renderCLI();
+    renderSuspects();
+    renderGraphSVG();
+    renderDiffTable();
+    renderPatches();
+    renderVerdictBox();
+  }
+
+  document.getElementById("fmt-cdx").addEventListener("click", function () {
+    state.format = "cdx";
+    saveState();
+    renderAll();
+  });
+  document.getElementById("fmt-spdx").addEventListener("click", function () {
+    state.format = "spdx";
+    saveState();
+    renderAll();
+  });
+  document.getElementById("btn-save").addEventListener("click", function () {
+    saveState();
+    state.logLines.push("[SAVE] Investigation snapshot stored in LocalStorage (" + STORAGE_KEY + ").");
+    renderCLI();
+  });
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = defaultState();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_e) {}
+    renderAll();
+  });
+
+  // Support deterministic demo views for QA screenshots
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("qa") === "act1") {
+    state = defaultState();
+    state.ranCmds = ["sbom-diff", "sha256sum"];
+    state.exposure = { nadia: 80, devon: 15, victor: 10 };
+    state.logLines.push("$ sbom-diff --cdx --spdx");
+    state.logLines.push(CLI_COMMANDS[0].output);
+  } else if (params.get("qa") === "act4") {
+    state = defaultState();
+    state.act = 4;
+    state.format = "spdx";
+    state.ranCmds = ["sbom-diff", "sha256sum", "cosign-verify", "spdx-license", "iam-graph", "git-blame-ci"];
+    state.patches = { pinHash: true, purgePhantom: true, lockIam: true };
+    state.exposure = { nadia: 100, devon: 55, victor: 30 };
+    state.logLines.push("$ iam-graph --escalations");
+    state.logLines.push(CLI_COMMANDS[4].output);
+    evaluateVerdict("nadia");
+    return;
+  } else {
+    loadState();
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pod-Zero: K8s Cluster Noir — Laabe Studio</title>
+<style>
+  :root {
+    --bg: #080d18;
+    --panel: #10192b;
+    --panel-alt: #142138;
+    --border: #253a5e;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --crimson: #f43f5e;
+    --emerald: #10b981;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 80% 10%, #142544 0%, #080d18 65%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8, 13, 24, 0.92);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+    letter-spacing: 0.06em;
+  }
+  h1 { margin: 0; font-size: 19px; letter-spacing: 0.02em; }
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .hud-pill {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .hud-pill strong { color: var(--amber); }
+  .hud-pill.alert strong { color: var(--crimson); }
+  main {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    padding: 16px 22px 24px;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    flex: 1;
+  }
+  @media (max-width: 880px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  }
+  .act-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .scene-title {
+    margin: 0 0 12px;
+    font-size: 24px;
+    color: #f8fafc;
+  }
+  .narrative p {
+    line-height: 1.65;
+    color: #cbd5e1;
+    margin: 0 0 12px;
+    font-size: 15px;
+  }
+  .terminal {
+    background: #060b14;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #7dd3fc;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 12px 0 16px;
+  }
+  .terminal .warn { color: var(--amber); font-weight: 700; }
+  .terminal .crit { color: var(--crimson); font-weight: 700; }
+  .terminal .ok { color: var(--emerald); font-weight: 700; }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  button.choice {
+    text-align: left;
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1.45;
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+  button.choice:hover {
+    transform: translateX(3px);
+    border-color: var(--amber);
+    background: #1a2b49;
+  }
+  button.choice .choice-meta {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .side-stack { display: flex; flex-direction: column; gap: 14px; }
+  .section-h {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    display: flex;
+    justify-content: space-between;
+  }
+  .clue-list, .suspect-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .clue-item {
+    background: #0b1322;
+    border: 1px solid #1f3454;
+    border-left: 3px solid var(--emerald);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+  }
+  .clue-item strong { display: block; color: #f8fafc; font-family: var(--mono); font-size: 12px; margin-bottom: 3px; }
+  .clue-item span { color: var(--muted); }
+  .suspect-item {
+    background: #0b1322;
+    border: 1px solid #1f3454;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .suspect-name { font-weight: 700; color: #f8fafc; }
+  .risk-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--muted);
+  }
+  .risk-tag.high { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+  .risk-tag.med { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  .risk-tag.clear { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+  .audit-box {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .audit-box input {
+    flex: 1;
+    background: #060b14;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .btn-sm {
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-sm:hover { background: rgba(56, 189, 248, 0.28); }
+  .log-out {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--amber);
+    min-height: 18px;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 12px 22px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: rgba(8, 13, 24, 0.9);
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH22 // K8S NOIR</span>
+    <h1>Pod-Zero: K8s Cluster Noir</h1>
+  </div>
+  <div class="hud">
+    <div class="hud-pill">ACT: <strong id="hud-act">I / IV</strong></div>
+    <div class="hud-pill">CLUES: <strong id="hud-clues">0 / 6</strong></div>
+    <div class="hud-pill alert">EXFIL RISK: <strong id="hud-risk">25%</strong></div>
+    <button class="btn-sm" id="btn-reset" type="button">Restart Case</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="act-tag" id="act-tag">ACT I // 02:14 UTC // PROD-US-WEST-CLUSTER</div>
+    <h2 class="scene-title" id="scene-title">Loading cluster telemetry...</h2>
+    <div class="narrative" id="narrative"></div>
+    <div class="terminal" id="terminal"></div>
+    <div class="choices" id="choices"></div>
+  </section>
+
+  <aside class="side-stack">
+    <section class="card">
+      <h3 class="section-h">
+        <span>Forensic Evidence Locker</span>
+        <span id="clue-count-label">0 collected</span>
+      </h3>
+      <ul class="clue-list" id="clue-list"></ul>
+    </section>
+
+    <section class="card">
+      <h3 class="section-h">
+        <span>Suspect Matrix (RBAC Principals)</span>
+        <span>3 Active</span>
+      </h3>
+      <ul class="suspect-list" id="suspect-list"></ul>
+    </section>
+
+    <section class="card">
+      <h3 class="section-h">
+        <span>Offline kubectl-noir Console</span>
+        <span>0-Cloud</span>
+      </h3>
+      <div class="audit-box">
+        <input id="cmd-input" type="text" placeholder="Try: audit rbac | inspect pod-zero | check webhook" aria-label="Forensic command">
+        <button class="btn-sm" id="btn-run-cmd" type="button">Run</button>
+      </div>
+      <div class="log-out" id="cmd-output">Tip: Type "help" for offline cluster forensics commands.</div>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <span>Laabe Studio (QuanTong Master Inc) &bull; 100% Offline Zero-CDN HTML5 Mystery</span>
+  <span>
+    Explore 60 Free DevSecOps Tools:
+    <a id="hub-link" href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev/tools/</a>
+  </span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var EXTERNAL_HUB = "https://laabe-studio.pages.dev/tools/";
+  var hubAnchor = document.getElementById("hub-link");
+  if (hubAnchor && EXTERNAL_HUB.startsWith("https://")) {
+    hubAnchor.setAttribute("href", EXTERNAL_HUB);
+  }
+
+  var INITIAL_STATE = function () {
+    return {
+      scene: "act1_alarm",
+      act: "I / IV",
+      risk: 25,
+      clues: [],
+      suspects: {
+        mira: { name: "Mira Vance (SRE Lead)", role: "sa:ops-deploy-bot", status: "med", note: "Owns legacy Helm pipeline in kube-system." },
+        devon: { name: "Devon Park (ML Infra)", role: "sa:gpu-metrics-agent", status: "med", note: "Requested hostPID for profiler last week." },
+        cal: { name: "Cal Mercer (Contractor)", role: "sa:audit-readonly-v2", status: "med", note: "Added a mutating webhook during Q2 sprint." }
+      }
+    };
+  };
+
+  var state = INITIAL_STATE();
+
+  var CLUE_DB = {
+    ghost_pod: {
+      code: "EV-01 // STATIC POD MIRROR",
+      desc: "pod-zero-node04 runs as a privileged mirror pod mounting /var/run/containerd/containerd.sock with hostNetwork=true."
+    },
+    wildcard_rbac: {
+      code: "EV-02 // WILDCARD CLUSTERROLE",
+      desc: "ClusterRole 'audit-readonly-v2-ext' secretly grants verbs:['*'] on secrets and pods/exec via a stale YAML merge."
+    },
+    webhook_shadow: {
+      code: "EV-03 // MUTATING WEBHOOK INJECTION",
+      desc: "MutatingWebhookConfiguration 'telemetry-enricher' silently injects a privileged sidecar signed by Cal's CI key."
+    },
+    mira_alibi: {
+      code: "EV-04 // SIGNED TIMESTAMPS",
+      desc: "Mira's ops-deploy-bot token expired 6 hours before pod-zero spawned; her hardware YubiKey never touched prod."
+    },
+    devon_trace: {
+      code: "EV-05 // PROFILER SCOPE LIMIT",
+      desc: "Devon's gpu-metrics-agent uses readOnlyRootFilesystem=true and dropped ALL capabilities -- harmless noise."
+    },
+    etcd_snapshot: {
+      code: "EV-06 // ETCD EXFIL PAYLOAD",
+      desc: "Cal's audit-readonly-v2 serviceAccount ran 'kubectl exec' inside pod-zero to stream KMS sealed secrets to a relay."
+    }
+  };
+
+  function addClue(id) {
+    if (state.clues.indexOf(id) === -1 && CLUE_DB[id]) {
+      state.clues.push(id);
+    }
+  }
+
+  function setSuspect(key, status, note) {
+    if (state.suspects[key]) {
+      state.suspects[key].status = status;
+      state.suspects[key].note = note;
+    }
+  }
+
+  var SCENES = {
+    act1_alarm: {
+      act: "I / IV",
+      tag: "ACT I // 02:14 UTC // NODE-04 BAY AREA COLD VAULT",
+      title: "The Ghost Pod That Never Existed in Git",
+      paragraphs: [
+        "Rain hammers the glass above the San Francisco NOC. At 02:14 UTC, your offline KubeGuard telemetry monitor flashes crimson: an unregistered workload named pod-zero-node04 appeared in namespace kube-system.",
+        "No ArgoCD sync ran. No Git commit landed. Yet pod-zero is draining egress bandwidth and querying the Kubernetes API server every four seconds. You have three engineers with cluster credentials and less than twenty minutes before vault keys rotate out."
+      ],
+      terminal:
+        "NAMESPACE     NAME              READY  NODE     PRIVILEGED  HOSTNET  SA\n" +
+        "kube-system   coredns-78fc      1/1    node-01  false       false    coredns\n" +
+        "<span class='crit'>kube-system   pod-zero-node04   1/1    node-04  TRUE        TRUE     audit-readonly-v2</span>\n" +
+        "ml-prod       gpu-prof-99a2     1/1    node-02  false       false    gpu-metrics-agent",
+      choices: [
+        {
+          label: "Inspect pod-zero-node04 YAML spec & hostPath mounts immediately",
+          meta: "Lowers risk | Collects EV-01 Static Pod Forensics",
+          next: "act1_manifest",
+          effect: function () { addClue("ghost_pod"); state.risk = Math.max(10, state.risk - 5); }
+        },
+        {
+          label: "Pull ClusterRoleBindings for all three suspect service accounts first",
+          meta: "Reveals RBAC escalation | Collects EV-02 Wildcard RBAC",
+          next: "act2_rbac",
+          effect: function () { addClue("wildcard_rbac"); state.risk += 5; }
+        },
+        {
+          label: "Delete pod-zero-node04 immediately without capturing its manifest",
+          meta: "High risk | Attacker may trigger respawn via hidden controller",
+          next: "act1_respawn",
+          effect: function () { state.risk += 20; }
+        }
+      ]
+    },
+
+    act1_manifest: {
+      act: "I / IV",
+      tag: "ACT I // MANIFEST AUTOPSY",
+      title: "Root Escape in Plain YAML",
+      paragraphs: [
+        "You dump the live pod spec offline before touching the workload. The findings are textbook container-escape noir: securityContext.privileged is true, hostNetwork is true, and /var/run/containerd/containerd.sock is mounted read-write.",
+        "Worse, the pod carries an annotation injected at admission time: mutated-by=telemetry-enricher. Someone hijacked the admission path itself."
+      ],
+      terminal: [
+        "securityContext:",
+        "  <span class='crit'>privileged: true</span>",
+        "  <span class='crit'>runAsUser: 0</span>",
+        "volumes:",
+        "  - name: runtime-sock",
+        "    hostPath:",
+        "      <span class='warn'>path: /var/run/containerd/containerd.sock</span>",
+        "annotations:",
+        "  <span class='warn'>mutated-by: telemetry-enricher.admission.internal</span>"
+      ].join("\n"),
+      choices: [
+        {
+          label: "Move to Act II: Audit RBAC ClusterRoles & ServiceAccount tokens",
+          meta: "Advance to Act II | Preserve full forensic chain",
+          next: "act2_rbac",
+          effect: function () { addClue("wildcard_rbac"); }
+        },
+        {
+          label: "Trace the MutatingWebhookConfiguration 'telemetry-enricher'",
+          meta: "Advance directly to Webhook Forensics | Collects EV-03",
+          next: "act2_webhook",
+          effect: function () { addClue("webhook_shadow"); }
+        }
+      ]
+    },
+
+    act1_respawn: {
+      act: "I / IV",
+      tag: "ACT I // ALERT ESCALATION",
+      title: "Kill One Pod, Two Wake Up",
+      paragraphs: [
+        "You run kubectl delete pod pod-zero-node04 --force. Four seconds later, pod-zero-node04 respawns with a fresh UID -- and exfiltration risk surges to 45% because your deletion tripped the attacker's watchdog.",
+        "At least the respawn event flashes an admission trace on stdout: a mutating webhook named telemetry-enricher re-injected the privileged container spec."
+      ],
+      terminal:
+        "<span class='crit'>[WARN] Pod pod-zero-node04 recreated in 3.8s by admission hook</span>\n" +
+        "<span class='warn'>[TRACE] MutatingWebhookConfiguration/telemetry-enricher matched kube-system</span>\n" +
+        "[INFO] Captured live YAML snapshot on respawn.",
+      choices: [
+        {
+          label: "Freeze deletions and audit RBAC permissions calmly",
+          meta: "Stabilizes investigation | Collects EV-01 & EV-02",
+          next: "act2_rbac",
+          effect: function () { addClue("ghost_pod"); addClue("wildcard_rbac"); }
+        }
+      ]
+    },
+
+    act2_rbac: {
+      act: "II / IV",
+      tag: "ACT II // 02:21 UTC // RBAC & IDENTITY MATRIX",
+      title: "The Read-Only Role With God Mode",
+      paragraphs: [
+        "Running your offline RBAC graph scanner across all ClusterRoleBindings exposes a lethal disguise. The serviceAccount attached to pod-zero -- audit-readonly-v2 -- looks innocent by name.",
+        "Yet a secondary binding links it to ClusterRole audit-readonly-v2-ext, which hides wildcard verbs across secrets and pods/exec. Meanwhile, both Mira and Devon are awake on incident voice comms waiting for your cross-examination."
+      ],
+      terminal: [
+        "kind: ClusterRole",
+        "metadata:",
+        "  name: audit-readonly-v2-ext",
+        "rules:",
+        "  - apiGroups: [\"\"]",
+        "    resources: [<span class='crit'>\"secrets\", \"pods/exec\", \"nodes/proxy\"</span>]",
+        "    verbs: [<span class='crit'>\"*\"</span>]   # KG-RBAC-001 CRITICAL WILDCARD"
+      ].join("\n"),
+      choices: [
+        {
+          label: "Verify Mira Vance's ops-deploy-bot token expiry & YubiKey audit log",
+          meta: "Checks Suspect 1 | Collects EV-04",
+          next: "act3_interrogate",
+          effect: function () {
+            addClue("mira_alibi");
+            setSuspect("mira", "clear", "Token expired 6h ago; YubiKey log verified clean.");
+          }
+        },
+        {
+          label: "Inspect Devon Park's gpu-metrics-agent securityContext & syscall trace",
+          meta: "Checks Suspect 2 | Collects EV-05",
+          next: "act3_interrogate",
+          effect: function () {
+            addClue("devon_trace");
+            setSuspect("devon", "clear", "Non-root, readOnlyRootFilesystem=true, drops ALL caps.");
+          }
+        },
+        {
+          label: "Audit the MutatingWebhookConfiguration 'telemetry-enricher' signing key",
+          meta: "Checks Suspect 3 | Collects EV-03",
+          next: "act2_webhook",
+          effect: function () {
+            addClue("webhook_shadow");
+            setSuspect("cal", "high", "Webhook TLS cert & CI signature match Cal Mercer's contractor key.");
+          }
+        }
+      ]
+    },
+
+    act2_webhook: {
+      act: "II / IV",
+      tag: "ACT II // CONTROL PLANE ADMISSION AUDIT",
+      title: "The Shadow Mutating Webhook",
+      paragraphs: [
+        "You inspect MutatingWebhookConfiguration/telemetry-enricher. Its namespaceSelector deliberately excludes nothing, and its failurePolicy is set to Ignore so cluster health checks never alert if the shadow injector blinks.",
+        "Decoding the webhook's x509 leaf certificate reveals the deployer identity: Cal Mercer's contractor signing key from Q2 -- the exact account bound to audit-readonly-v2."
+      ],
+      terminal:
+        "webhook: telemetry-enricher.admission.internal\n" +
+        "  failurePolicy: Ignore\n" +
+        "  objectSelector: <span class='warn'>{} (matches ALL workloads)</span>\n" +
+        "  certSubject: <span class='crit'>CN=cal-mercer-ci-signer.contractor.local</span>\n" +
+        "  patchAction: <span class='crit'>ADD privileged:true + hostPath containerd.sock</span>",
+      choices: [
+        {
+          label: "Proceed to Act III: Cross-check API audit logs & confront the suspects",
+          meta: "Advance to Act III | Collects EV-06 Etcd Exfil Trace",
+          next: "act3_interrogate",
+          effect: function () {
+            addClue("etcd_snapshot");
+            setSuspect("cal", "high", "Confirmed webhook signer + active pods/exec secret exfil.");
+          }
+        }
+      ]
+    },
+
+    act3_interrogate: {
+      act: "III / IV",
+      tag: "ACT III // 02:29 UTC // WAR ROOM INTERROGATION",
+      title: "Three Engineers, One Compromised Control Plane",
+      paragraphs: [
+        "The NOC war room is razor-quiet. Mira shows her offline hardware token ledger proving ops-deploy-bot has been idle since yesterday. Devon dumps his gpu-metrics-agent manifest: strict non-root UID 10001, read-only root filesystem, zero dangerous capabilities.",
+        "Cal Mercer leans back and claims 'telemetry-enricher' was just a harmless tracing shim he forgot to clean up. One final forensic sweep of the API audit stream will lock the case before the 02:35 UTC KMS rotation."
+      ],
+      terminal:
+        "AUDIT STREAM (2027-08-01T02:14:09Z):\n" +
+        "  <span class='ok'>[OK]   sa:ops-deploy-bot   -> 401 TokenExpired</span>\n" +
+        "  <span class='ok'>[OK]   sa:gpu-metrics-agent -> GET /metrics 200 (read-only)</span>\n" +
+        "  <span class='crit'>[CRIT] sa:audit-readonly-v2 -> POST /pods/pod-zero-node04/exec 101</span>\n" +
+        "  <span class='crit'>[CRIT] sa:audit-readonly-v2 -> LIST /api/v1/secrets (all namespaces)</span>",
+      choices: [
+        {
+          label: "Lock final evidence bundle and convene Act IV Verdict",
+          meta: "Collects remaining corroborated traces | Enter Final Verdict",
+          next: "act4_verdict",
+          effect: function () {
+            addClue("etcd_snapshot");
+            addClue("mira_alibi");
+            addClue("devon_trace");
+            setSuspect("mira", "clear", "Alibi confirmed by 401 TokenExpired audit log.");
+            setSuspect("devon", "clear", "Read-only metrics trace confirmed benign.");
+            setSuspect("cal", "high", "Caught red-handed running pods/exec & secret exfil.");
+          }
+        },
+        {
+          label: "Skip extra corroboration and jump straight to the Verdict now",
+          meta: "Faster | Fewer clues may restrict perfect ending",
+          next: "act4_verdict",
+          effect: function () {}
+        }
+      ]
+    },
+
+    act4_verdict: {
+      act: "IV / IV",
+      tag: "ACT IV // 02:33 UTC // FINAL CLUSTER VERDICT",
+      title: "Pull the Plug on the Right Principal",
+      paragraphs: [
+        "Two minutes remain before the KMS key rotation window closes. You hold the emergency cluster-admin break-glass key. Choose who to revoke and how to remediate the cluster.",
+        "Your collected evidence count and exact remediation order determine which of the 4 endings unlocks."
+      ],
+      terminal: [
+        "BREAK-GLASS EXECUTION QUEUE READY:",
+        "  Target Options:",
+        "    [1] Revoke Cal Mercer + Delete MutatingWebhook + Strip Wildcard RBAC + Quarantine pod-zero",
+        "    [2] Quarantine pod-zero ONLY (leave webhook intact)",
+        "    [3] Blame & revoke Mira Vance (ops-deploy-bot)",
+        "    [4] Blame & revoke Devon Park (gpu-metrics-agent)"
+      ].join("\n"),
+      choices: [
+        {
+          label: "VERDICT A: Revoke Cal Mercer's audit-readonly-v2, delete MutatingWebhook telemetry-enricher, purge wildcard RBAC & isolate pod-zero",
+          meta: "Requires complete forensic chain for True Ending (S-Rank)",
+          next: "ending_selector_cal",
+          effect: function () {}
+        },
+        {
+          label: "VERDICT B: Quarantine pod-zero-node04 and rotate secrets, leaving webhook audit for tomorrow",
+          meta: "Partial Containment Ending",
+          next: "ending_partial",
+          effect: function () { state.risk = 55; }
+        },
+        {
+          label: "VERDICT C: Accuse Mira Vance and revoke ops-deploy-bot",
+          meta: "False Accusation Ending",
+          next: "ending_wrong_mira",
+          effect: function () { state.risk = 90; }
+        },
+        {
+          label: "VERDICT D: Accuse Devon Park and shut down gpu-metrics-agent",
+          meta: "False Accusation Ending",
+          next: "ending_wrong_devon",
+          effect: function () { state.risk = 95; }
+        }
+      ]
+    },
+
+    ending_true: {
+      act: "END // S-RANK",
+      tag: "ENDING 1 OF 4 // TRUE ZERO-TRUST CONTAINMENT (S-RANK)",
+      title: "Dawn Over Cluster-East: Zero Bytes Exfiltrated",
+      paragraphs: [
+        "Your break-glass playbook executes in strict atomic sequence: first you delete MutatingWebhookConfiguration/telemetry-enricher so pod-zero cannot respawn, then revoke ClusterRole/audit-readonly-v2-ext, invalidate Cal Mercer's serviceAccount tokens, and snapshot pod-zero's memory before terminating it.",
+        "By 02:34 UTC the egress spike flatlines at zero. Forensics confirm the KMS master keys never left the vault. Next morning, you wire deterministic offline KubeGuard manifest and RBAC gates into pre-commit CI so no wildcard ClusterRole or privileged container ever reaches admission again."
+      ],
+      terminal:
+        "<span class='ok'>[CASE CLOSED // S-RANK PERFECT VERDICT]</span>\n" +
+        "  Culprit Identified : Cal Mercer (sa:audit-readonly-v2)\n" +
+        "  Attack Chain       : Shadow MutatingWebhook + Wildcard RBAC + Privileged hostPath\n" +
+        "  Data Exfiltrated   : 0 bytes\n" +
+        "  Pre-Deploy Gate    : LS-39 KubeGuard Pro + tool_57 ENABLED",
+      choices: [
+        { label: "Play Again to Explore Other Branches & Endings", meta: "Reset case file", next: "__RESET__", effect: function () {} }
+      ]
+    },
+
+    ending_cal_rough: {
+      act: "END // A-RANK",
+      tag: "ENDING 2 OF 4 // CULPRIT CAUGHT, THIN EVIDENCE (A-RANK)",
+      title: "Right Culprit, Messy Postmortem",
+      paragraphs: [
+        "You correctly identify Cal Mercer and sever his cluster credentials just in time to halt the main secret dump. However, because you skipped collecting the full webhook certificate and alibi logs, legal counsel demands a three-day external audit before closing the incident.",
+        "Tip: Inspect the pod manifest, RBAC wildcard role, and MutatingWebhook certificate (at least 4 clues) to unlock the S-Rank True Ending."
+      ],
+      terminal:
+        "<span class='warn'>[CASE CLOSED // A-RANK VERDICT]</span>\n" +
+        "  Culprit Identified : Cal Mercer (Correct)\n" +
+        "  Evidence Score     : Incomplete chain (gather >= 4 clues for S-Rank)\n" +
+        "  Cluster Status     : Stabilized with manual follow-up audit",
+      choices: [
+        { label: "Replay for S-Rank Perfect Containment", meta: "Reset case file", next: "__RESET__", effect: function () {} }
+      ]
+    },
+
+    ending_partial: {
+      act: "END // B-RANK",
+      tag: "ENDING 3 OF 4 // PHANTOM RESPAWN (PARTIAL CONTAINMENT)",
+      title: "The Webhook Wakes at Sunrise",
+      paragraphs: [
+        "Killing pod-zero without deleting MutatingWebhookConfiguration/telemetry-enricher only buys four minutes of peace. The moment the morning cron job schedules a routine maintenance pod, the shadow webhook injects a fresh privileged sidecar and finishes draining the staging secrets.",
+        "Lesson from cluster noir: deleting the symptom never kills an admission-layer backdoor."
+      ],
+      terminal:
+        "<span class='warn'>[PARTIAL CONTAINMENT // BACKDOOR PERSISTED]</span>\n" +
+        "  Pod Deleted        : YES\n" +
+        "  Webhook Purged     : NO (telemetry-enricher still active)\n" +
+        "  Outcome            : Secondary compromise at 06:00 UTC",
+      choices: [
+        { label: "Rewind to 02:14 UTC and Hunt the Root Cause", meta: "Reset case file", next: "__RESET__", effect: function () {} }
+      ]
+    },
+
+    ending_wrong_mira: {
+      act: "END // FAILED",
+      tag: "ENDING 4 OF 4 // WRONG SUSPECT REVOKED",
+      title: "Pipeline Frozen While the Ghost Walks Free",
+      paragraphs: [
+        "You revoke Mira Vance's ops-deploy-bot credentials, halting legitimate morning hotfix pipelines. Meanwhile, Cal Mercer's audit-readonly-v2 account -- untouched and armed with wildcard RBAC verbs -- quietly completes its etcd secret exfiltration at 02:35 UTC.",
+        "Always check token timestamps and RBAC bindings before pulling the trigger."
+      ],
+      terminal:
+        "<span class='crit'>[BREACH CONFIRMED // WRONG PRINCIPAL REVOKED]</span>\n" +
+        "  Revoked            : Mira Vance (INNOCENT -- token already expired)\n" +
+        "  Real Attacker      : Still active inside kube-system",
+      choices: [
+        { label: "Rewind to 02:14 UTC and Re-Run Forensics", meta: "Reset case file", next: "__RESET__", effect: function () {} }
+      ]
+    },
+
+    ending_wrong_devon: {
+      act: "END // FAILED",
+      tag: "ENDING 4 OF 4 // WRONG SUSPECT REVOKED",
+      title: "Chasing Profiler Noise",
+      paragraphs: [
+        "You shut down Devon's harmless, non-root gpu-metrics-agent. Observability dashboards go dark right as Cal Mercer uses pod-zero's hostPath containerd socket to pivot across every worker node in the cluster.",
+        "Next run, verify securityContext flags and RBAC wildcard rules before accusing the noisy neighbor."
+      ],
+      terminal:
+        "<span class='crit'>[BREACH CONFIRMED // WRONG PRINCIPAL REVOKED]</span>\n" +
+        "  Revoked            : Devon Park (INNOCENT -- non-root read-only pod)\n" +
+        "  Real Attacker      : Pivoted via /var/run/containerd/containerd.sock",
+      choices: [
+        { label: "Rewind to 02:14 UTC and Re-Run Forensics", meta: "Reset case file", next: "__RESET__", effect: function () {} }
+      ]
+    }
+  };
+
+  function render() {
+    var sc = SCENES[state.scene];
+    if (!sc) return;
+
+    document.getElementById("hud-act").textContent = sc.act;
+    document.getElementById("hud-clues").textContent = state.clues.length + " / 6";
+    document.getElementById("hud-risk").textContent = state.risk + "%";
+    document.getElementById("act-tag").textContent = sc.tag;
+    document.getElementById("scene-title").textContent = sc.title;
+
+    var narEl = document.getElementById("narrative");
+    narEl.innerHTML = "";
+    for (var i = 0; i < sc.paragraphs.length; i++) {
+      var p = document.createElement("p");
+      p.textContent = sc.paragraphs[i];
+      narEl.appendChild(p);
+    }
+
+    document.getElementById("terminal").innerHTML = sc.terminal;
+
+    var choicesEl = document.getElementById("choices");
+    choicesEl.innerHTML = "";
+    for (var j = 0; j < sc.choices.length; j++) {
+      (function (ch) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice";
+        btn.innerHTML = ch.label + "<span class='choice-meta'>" + ch.meta + "</span>";
+        btn.addEventListener("click", function () {
+          if (ch.next === "__RESET__") {
+            state = INITIAL_STATE();
+            render();
+            return;
+          }
+          if (typeof ch.effect === "function") ch.effect();
+          if (ch.next === "ending_selector_cal") {
+            if (state.clues.length >= 4 && state.clues.indexOf("webhook_shadow") !== -1) {
+              state.risk = 0;
+              state.scene = "ending_true";
+            } else {
+              state.risk = 15;
+              state.scene = "ending_cal_rough";
+            }
+          } else {
+            state.scene = ch.next;
+          }
+          render();
+        });
+        choicesEl.appendChild(btn);
+      })(sc.choices[j]);
+    }
+
+    // Evidence locker
+    var clueList = document.getElementById("clue-list");
+    clueList.innerHTML = "";
+    document.getElementById("clue-count-label").textContent = state.clues.length + " collected";
+    if (state.clues.length === 0) {
+      var empty = document.createElement("li");
+      empty.className = "clue-item";
+      empty.innerHTML = "<strong>No artifacts captured yet</strong><span>Inspect YAML manifests, RBAC roles, or run offline console commands.</span>";
+      clueList.appendChild(empty);
+    } else {
+      for (var k = 0; k < state.clues.length; k++) {
+        var item = CLUE_DB[state.clues[k]];
+        var li = document.createElement("li");
+        li.className = "clue-item";
+        li.innerHTML = "<strong>" + item.code + "</strong><span>" + item.desc + "</span>";
+        clueList.appendChild(li);
+      }
+    }
+
+    // Suspects
+    var susList = document.getElementById("suspect-list");
+    susList.innerHTML = "";
+    var keys = ["mira", "devon", "cal"];
+    for (var s = 0; s < keys.length; s++) {
+      var sup = state.suspects[keys[s]];
+      var sl = document.createElement("li");
+      sl.className = "suspect-item";
+      var badgeLabel = sup.status === "high" ? "PRIME SUSPECT" : (sup.status === "clear" ? "CLEARED" : "UNDER REVIEW");
+      sl.innerHTML =
+        "<div class='suspect-head'><span class='suspect-name'>" + sup.name + "</span>" +
+        "<span class='risk-tag " + sup.status + "'>" + badgeLabel + "</span></div>" +
+        "<div style='font-family:var(--mono);font-size:11px;color:#7dd3fc;margin-bottom:3px;'>" + sup.role + "</div>" +
+        "<div style='color:#94a3b8;'>" + sup.note + "</div>";
+      susList.appendChild(sl);
+    }
+  }
+
+  function runConsoleCommand() {
+    var input = document.getElementById("cmd-input");
+    var out = document.getElementById("cmd-output");
+    var raw = (input.value || "").trim().toLowerCase();
+    if (!raw || raw === "help") {
+      out.textContent = "Commands: 'inspect pod-zero', 'audit rbac', 'check webhook', 'verify tokens'";
+      return;
+    }
+    if (raw.indexOf("pod") !== -1) {
+      addClue("ghost_pod");
+      out.textContent = "[EV-01 LOGGED] pod-zero-node04 runs privileged:true with hostPath containerd.sock!";
+    } else if (raw.indexOf("rbac") !== -1) {
+      addClue("wildcard_rbac");
+      out.textContent = "[EV-02 LOGGED] ClusterRole audit-readonly-v2-ext grants wildcard '*' on secrets & pods/exec!";
+    } else if (raw.indexOf("webhook") !== -1) {
+      addClue("webhook_shadow");
+      setSuspect("cal", "high", "Webhook cert signed by Cal Mercer's contractor CI key.");
+      out.textContent = "[EV-03 LOGGED] MutatingWebhook telemetry-enricher signed by Cal Mercer!";
+    } else if (raw.indexOf("token") !== -1) {
+      addClue("mira_alibi");
+      setSuspect("mira", "clear", "Token expired 6h before pod-zero spawned.");
+      out.textContent = "[EV-04 LOGGED] Mira's ops-deploy-bot token expired 6h prior to breach.";
+    } else {
+      out.textContent = "Unknown command. Try: inspect pod-zero | audit rbac | check webhook | verify tokens";
+    }
+    input.value = "";
+    render();
+  }
+
+  document.getElementById("btn-run-cmd").addEventListener("click", runConsoleCommand);
+  document.getElementById("cmd-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") runConsoleCommand();
+  });
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = INITIAL_STATE();
+    document.getElementById("cmd-output").textContent = "Case reset. Type 'help' for offline commands.";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

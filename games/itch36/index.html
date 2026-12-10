@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Ingress: The Rogue Envoy | ITCH36 Cyber-Noir Forensics</title>
+<style>
+:root {
+  --bg: #070b14;
+  --panel: #0e1626;
+  --panel2: #121d33;
+  --border: #233658;
+  --cyan: #38e8ff;
+  --amber: #f5b942;
+  --red: #ff4d6d;
+  --green: #38e59d;
+  --text: #dce8ff;
+  --muted: #849bc2;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 18% 8%, #101f3b 0%, var(--bg) 52%, #04070d 100%);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: rgba(10, 17, 30, 0.94);
+  border-bottom: 1px solid var(--border);
+}
+.brand h1 {
+  margin: 0;
+  font-size: 1.28rem;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+}
+.brand .sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+.pill strong { color: var(--amber); }
+.btn {
+  background: #172744;
+  color: var(--text);
+  border: 1px solid #2e4c7d;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.15s ease;
+}
+.btn:hover { background: #223860; border-color: var(--cyan); }
+.btn-accent { background: #103a47; border-color: var(--cyan); color: #bff7ff; }
+.btn-danger { background: #3b1322; border-color: var(--red); color: #ffd4dc; }
+.btn-green { background: #103a2a; border-color: var(--green); color: #c7ffe6; }
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+  padding: 14px 18px;
+  max-width: 1460px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 980px) {
+  main { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--cyan);
+  letter-spacing: 0.03em;
+}
+.act-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.act-step {
+  flex: 1;
+  min-width: 90px;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-family: var(--mono);
+  background: #0c1322;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.act-step.active {
+  background: #122b45;
+  border-color: var(--cyan);
+  color: var(--cyan);
+  font-weight: 700;
+}
+.act-step.done {
+  border-color: var(--green);
+  color: var(--green);
+}
+.narrative {
+  background: #0a101d;
+  border: 1px solid #1e3152;
+  border-left: 3px solid var(--amber);
+  border-radius: 6px;
+  padding: 12px 14px;
+  line-height: 1.56;
+  font-size: 0.9rem;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choice-btn {
+  text-align: left;
+  background: #132038;
+  border: 1px solid #2b4570;
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1.38;
+}
+.choice-btn:hover { border-color: var(--cyan); background: #192b4a; }
+.choice-btn .tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--amber);
+  margin-right: 6px;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tab-btn {
+  background: #0b1322;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-family: var(--mono);
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: #152b48;
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+pre.code-view {
+  margin: 0;
+  background: #060b14;
+  border: 1px solid #1b2d4a;
+  border-radius: 6px;
+  padding: 11px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #bce4ff;
+  overflow-x: auto;
+  max-height: 250px;
+  white-space: pre-wrap;
+}
+.cli-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  font-family: var(--mono);
+  font-size: 0.73rem;
+  background: #0f1c31;
+  border: 1px solid #2b456e;
+  color: var(--cyan);
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.chip:hover { background: #193052; border-color: var(--amber); }
+.chip.ran { border-color: var(--green); color: var(--green); }
+.cli-log {
+  background: #050911;
+  border: 1px solid #1b2f4d;
+  border-radius: 6px;
+  padding: 10px;
+  height: 175px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: #9ff5c8;
+}
+.cli-input-row {
+  display: flex;
+  gap: 8px;
+}
+.cli-input-row input {
+  flex: 1;
+  background: #070d19;
+  border: 1px solid #2b4570;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+.suspect-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .suspect-grid { grid-template-columns: 1fr; }
+}
+.suspect {
+  background: #0b1322;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px;
+}
+.suspect h4 { margin: 0 0 3px 0; font-size: 0.84rem; color: #eef6ff; }
+.suspect .role { font-size: 0.72rem; color: var(--muted); margin-bottom: 6px; }
+.meter {
+  height: 8px;
+  background: #17233a;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--red));
+  transition: width 0.25s ease;
+}
+.suspect .notes { font-size: 0.72rem; color: #b7c8e6; line-height: 1.35; }
+.gate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.gate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #0b1322;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 11px;
+}
+.gate.armed { border-color: var(--green); background: #0c211c; }
+.gate-info { font-size: 0.78rem; line-height: 1.35; }
+.gate-info strong { display: block; color: #eef6ff; font-size: 0.81rem; }
+.ending-box {
+  background: #0c1b2e;
+  border: 2px solid var(--cyan);
+  border-radius: 8px;
+  padding: 14px;
+}
+.ending-rank {
+  font-family: var(--mono);
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--amber);
+}
+footer {
+  margin-top: 8px;
+  padding: 12px 20px;
+  background: #080d18;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.funnel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.funnel-links a {
+  color: var(--cyan);
+  text-decoration: none;
+  border: 1px solid #24456b;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: #0d1a2e;
+}
+.funnel-links a:hover { border-color: var(--amber); color: var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>SHADOW INGRESS: THE ROGUE ENVOY</h1>
+    <div class="sub">ITCH36 Cyber-Noir Forensics | 100% Offline Zero-CDN Helm Chart &amp; Envoy Proxy mTLS Breach Mystery</div>
+  </div>
+  <div class="hud">
+    <div class="pill">ACT: <strong id="hud-act">1/4</strong></div>
+    <div class="pill">CLUES: <strong id="hud-clues">0/6</strong></div>
+    <div class="pill">GATES: <strong id="hud-gates">0/3</strong></div>
+    <div class="pill">SCORE: <strong id="hud-score">0</strong></div>
+    <button class="btn btn-accent" id="btn-save">Save State</button>
+    <button class="btn" id="btn-load">Load State</button>
+    <button class="btn btn-danger" id="btn-reset">Reset</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>INVESTIGATION DOSSIER &amp; BRANCHING ACTS</span>
+      <span id="case-clock" style="font-family:var(--mono);font-size:0.76rem;color:var(--amber);">02:47:19 UTC // REV-47</span>
+    </div>
+    <div class="act-bar" id="act-bar">
+      <div class="act-step active" data-act="1">ACT I: xDS DRIFT</div>
+      <div class="act-step" data-act="2">ACT II: HELM TPL</div>
+      <div class="act-step" data-act="3">ACT III: mTLS TRAP</div>
+      <div class="act-step" data-act="4">ACT IV: TRIBUNAL</div>
+    </div>
+    <div class="narrative" id="narrative-box"></div>
+    <div class="choices" id="choices-box"></div>
+    <div id="ending-container" style="display:none;"></div>
+
+    <div class="card-title" style="margin-top:6px;">
+      <span>SUSPECT EXPOSURE MATRIX (3 INSIDERS)</span>
+      <span style="font-size:0.74rem;color:var(--muted);">Updated Live via CLI &amp; Choices</span>
+    </div>
+    <div class="suspect-grid" id="suspect-grid"></div>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>LIVE REMEDIATION GATES (HelmChartGuard / EnvoyWAFGuard)</span>
+      <span id="gate-status-label" style="font-size:0.74rem;color:var(--amber);">0 / 3 ARMED</span>
+    </div>
+    <div class="gate-list" id="gate-list"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>HELM CHART &amp; ENVOY PROXY FORENSICS BENCH</span>
+      <span style="font-family:var(--mono);font-size:0.74rem;color:var(--green);">AIR-GAPPED SNAPSHOT</span>
+    </div>
+    <div class="tabs" id="forensics-tabs">
+      <button class="tab-btn active" data-tab="helm">1. Helm Chart &amp; Values Diff</button>
+      <button class="tab-btn" data-tab="envoy">2. Envoy xDS (RDS/CDS/LDS)</button>
+      <button class="tab-btn" data-tab="mtls">3. mTLS SDS &amp; Cert Downgrade</button>
+      <button class="tab-btn" data-tab="audit">4. Ingress Access &amp; Audit Log</button>
+    </div>
+    <pre class="code-view" id="forensics-view"></pre>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>AIR-GAPPED FORENSICS CLI (6 OFFLINE PROBES)</span>
+      <span style="font-family:var(--mono);font-size:0.73rem;color:var(--muted);">Type command or click chip</span>
+    </div>
+    <div class="cli-chips" id="cli-chips"></div>
+    <div class="cli-log" id="cli-log"></div>
+    <div class="cli-input-row">
+      <input type="text" id="cli-input" placeholder="Run: helm-template-diff | envoy-route-trace | mtls-sds-audit | xds-snapshot-diff | ingress-replay | wasm-filter-scan" />
+      <button class="btn btn-accent" id="btn-run-cli">Execute</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>Laabe Studio (QuanTong Master Inc) &bull; ITCH36 Offline Single-File Cyber-Noir Edition &bull; Zero External CDN</div>
+  <div class="funnel-links">
+    <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free Helm &amp; Envoy Auditor (tool_130)</a>
+    <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">HelmChartGuard &amp; EnvoyWAFGuard Pro (LS-73)</a>
+    <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #123 Deep Dive</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch36_shadow_ingress_v1";
+
+  var FORENSICS_DATA = {
+    helm: [
+      "# HELM RELEASE DIFF: prod-edge-gateway (rev 46 -> rev 47 @ 02:47:04 UTC)",
+      "# Deployed via: helm upgrade prod-edge-gateway charts/edge-envoy --reuse-values -f values-prod-override.yaml",
+      "",
+      "--- rev-46/templates/envoy-route.yaml",
+      "+++ rev-47/templates/envoy-route.yaml (RENDERED VIA UNESCAPED tpl HELPER)",
+      "@@ -18,6 +18,17 @@",
+      "   annotations:",
+      "-    security.laabe.io/tpl-strict: \"true\"",
+      "+    # INJECTED PAYLOAD FROM values-prod-override.yaml -> customRoutingBlock:",
+      "+    # {{ tpl .Values.customRoutingBlock . }}",
+      "+  extraRoutePatch:",
+      "+    match: { prefix: \"/v2/settlement\" }",
+      "+    route:",
+      "+      cluster: treasury_core_v2",
+      "+      request_mirror_policies:",
+      "+        - cluster: shadow_exfil_upstream",
+      "+          runtime_fraction: { default_value: { numerator: 100, denominator: HUNDRED } }",
+      "+    typed_per_filter_config:",
+      "+      envoy.filters.http.jwt_authn: { \"@type\": \"type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig\", disabled: true }",
+      "",
+      "# CHART DIGEST CHECK: EXPECTED sha256:9b41e...88a1 | ACTUAL: UNPINNED (--reuse-values)"
+    ].join("\n"),
+    envoy: [
+      "# ENVOY xDS LIVE DUMP (RDS / CDS / LDS) -- NODE: edge-envoy-prod-03",
+      "{",
+      "  \"listener\": \"ingress_https_443\",",
+      "  \"virtual_host\": \"api.treasury.laabe.internal\",",
+      "  \"routes\": [",
+      "    {",
+      "      \"name\": \"shadow_hijack_priority_0\",",
+      "      \"match\": { \"prefix\": \"/v2/settlement\" },",
+      "      \"bypass_jwt_authn\": true,",
+      "      \"request_mirror_policies\": [{ \"cluster\": \"shadow_exfil_upstream\", \"ratio\": \"100%\" }],",
+      "      \"cluster\": \"treasury_core_v2\"",
+      "    }",
+      "  ],",
+      "  \"clusters\": {",
+      "    \"shadow_exfil_upstream\": {",
+      "      \"type\": \"STRICT_DNS\",",
+      "      \"endpoint\": \"198.51.100.77:8443\",",
+      "      \"transport_socket\": \"PLAINTEXT_FALLBACK_ALLOWED\",",
+      "      \"added_by\": \"EnvoyFilter/rev47-canary-patch\"",
+      "    }",
+      "  }",
+      "}"
+    ].join("\n"),
+    mtls: [
+      "# ENVOY SDS / mTLS TRANSPORT SOCKET AUDIT -- CLUSTER: treasury_core_v2",
+      "common_tls_context:",
+      "  tls_params:",
+      "    tls_minimum_protocol_version: TLSv1_2   # [DRIFT] Downgraded from TLSv1_3",
+      "  validation_context_sds_secret_config:",
+      "    name: spiffe-root-ca",
+      "  require_client_certificate: false         # [CRITICAL] Stripped during rev-47",
+      "  match_typed_subject_alt_names: []         # [CRITICAL] SPIFFE SAN pin removed!",
+      "",
+      "# OBSERVED HANDSHAKE @ 02:47:31 UTC:",
+      "peer_cert: NONE (anonymous ingress sidecar accepted on port 8443)",
+      "cipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 (legacy fallback)",
+      "spiffe_expected: spiffe://prod.laabe/ns/treasury/sa/settlement-gw"
+    ].join("\n"),
+    audit: [
+      "# CORRELATED K8S AUDIT + ENVOY ACCESS LOG TIMELINE (UTC)",
+      "02:46:51  K8S_AUDIT  user=ci-bot-argocd   action=patch   obj=ConfigMap/envoy-values-override  actor_ip=10.42.9.18 (bastion-kvance)",
+      "02:47:04  HELM_SYNC  user=dmercer-hook    action=upgrade release=prod-edge-gateway rev=47 flags='--reuse-values'",
+      "02:47:06  ENVOY_XDS  node=edge-envoy-03   event=RDS_ACK  added_cluster=shadow_exfil_upstream (198.51.100.77:8443)",
+      "02:47:09  SDS_WARN   node=edge-envoy-03   event=MTLS_DOWNGRADE require_client_certificate=false authored_by=stakahashi-canary-profile",
+      "02:47:19  ACCESS_LOG path=/v2/settlement  status=200 mirror=shadow_exfil_upstream count=384 bytes=4915200 jwt=SKIPPED",
+      "02:48:02  ALERT_SOC  rule=SHADOW_MIRROR_EGRESS  severity=CRITICAL  status=ACTIVE_EXFILTRATION"
+    ].join("\n")
+  };
+
+  var CLI_COMMANDS = {
+    "helm-template-diff": {
+      clue: "tpl_injection",
+      suspectBoost: { kieran: 35, devon: 15 },
+      output: [
+        "[helm-template-diff] Comparing rev-46 vs rev-47 rendered manifests...",
+        "  ! CRITICAL [HLM-001]: Unescaped {{ tpl .Values.customRoutingBlock . }} injected raw EnvoyFilter YAML.",
+        "  ! CRITICAL [HLM-002]: Chart OCI digest unpinned; --reuse-values carried stale secret annotation.",
+        "  > Signature trace: values-prod-override.yaml committed from bastion-kvance (10.42.9.18).",
+        "  + Evidence unlocked: Unescaped Helm tpl Injection (Gate 1 ready)."
+      ]
+    },
+    "envoy-route-trace": {
+      clue: "shadow_mirror",
+      suspectBoost: { kieran: 25, sora: 10 },
+      output: [
+        "[envoy-route-trace] Simulating POST /v2/settlement through edge-envoy-prod-03...",
+        "  * Matched route: shadow_hijack_priority_0 (prefix=/v2/settlement)",
+        "  ! CRITICAL [ENV-001]: 100% traffic silently mirrored to cluster shadow_exfil_upstream (198.51.100.77:8443).",
+        "  ! CRITICAL [ENV-002]: envoy.filters.http.jwt_authn explicitly disabled via typed_per_filter_config!",
+        "  + Evidence unlocked: Rogue Envoy Mirror & JWT Bypass (Gate 2 ready)."
+      ]
+    },
+    "mtls-sds-audit": {
+      clue: "mtls_downgrade",
+      suspectBoost: { sora: 30, kieran: 20 },
+      output: [
+        "[mtls-sds-audit] Inspecting DownstreamTlsContext & SPIFFE SDS secrets...",
+        "  ! CRITICAL [TLS-001]: require_client_certificate flipped to FALSE.",
+        "  ! CRITICAL [TLS-002]: match_typed_subject_alt_names emptied; minimum TLS downgraded to TLSv1.2.",
+        "  > Note: Profile reused Sora's canary-rollback snippet, but timestamp matches Kieran's 02:46:51 ConfigMap patch.",
+        "  + Evidence unlocked: Forced mTLS Downgrade (Gate 3 ready)."
+      ]
+    },
+    "xds-snapshot-diff": {
+      clue: "xds_ack_chain",
+      suspectBoost: { devon: 20, kieran: 20 },
+      output: [
+        "[xds-snapshot-diff] Diffing xDS Control Plane version 46 -> 47...",
+        "  * LDS/RDS/CDS pushed in 1.8 seconds with ZERO Pod restarts (live hot-reload).",
+        "  * EnvoyFilter/rev47-canary-patch bypassed ArgoCD drift alert via ignored-diffs annotation.",
+        "  * Devon's webhook fired automated sync, unaware of Kieran's injected customRoutingBlock."
+      ]
+    },
+    "ingress-replay": {
+      clue: "exfil_payload",
+      suspectBoost: { kieran: 15, sora: 5 },
+      output: [
+        "[ingress-replay] Replaying 384 mirrored settlement requests from ring buffer...",
+        "  * Primary upstream returned HTTP 200 normally (zero customer-facing errors!).",
+        "  * Shadow mirror cloned Authorization headers + wire batch payloads to 198.51.100.77:8443.",
+        "  * External egress IP resolves to an unregistered offshore staging ASN."
+      ]
+    },
+    "wasm-filter-scan": {
+      clue: "wasm_clean",
+      suspectBoost: { sora: 10, devon: 10 },
+      output: [
+        "[wasm-filter-scan] Hashing all Envoy HTTP/Network Wasm filters...",
+        "  * Zero malicious Wasm binaries detected; SHA-256 matches signed release registry.",
+        "  * Confirms breach is 100% pure configuration/template injection (Helm tpl + Envoy xDS + mTLS downgrade)."
+      ]
+    }
+  };
+
+  var GATES = [
+    {
+      id: "gate_helm",
+      title: "Gate 1: HelmChartGuard -- Ban Unescaped tpl & Pin OCI Digest",
+      desc: "Block raw tpl CRD injection, disable --reuse-values, and enforce cosign SHA-256 Helm chart pinning.",
+      reqClue: "tpl_injection"
+    },
+    {
+      id: "gate_envoy",
+      title: "Gate 2: EnvoyWAFGuard -- Strip Shadow Mirror & Restore jwt_authn",
+      desc: "Purge shadow_exfil_upstream, ban per-route jwt_authn disablement, and enforce static upstream allowlist.",
+      reqClue: "shadow_mirror"
+    },
+    {
+      id: "gate_mtls",
+      title: "Gate 3: EnvoyWAFGuard -- Enforce Strict mTLS TLSv1.3 & SPIFFE SAN",
+      desc: "Set require_client_certificate: true, restore spiffe://prod.laabe/ns/treasury/* SAN match, enforce TLSv1.3.",
+      reqClue: "mtls_downgrade"
+    }
+  ];
+
+  var ACTS = {
+    1: {
+      title: "Act I: 02:47 UTC -- The Silent Envoy Hot-Reload",
+      text: "Zero pods crashed. Zero CVEs fired. Yet at 02:47:19 UTC, 384 live treasury settlement payloads began mirroring silently out of edge-envoy-prod-03 toward 198.51.100.77:8443 while returning spotless HTTP 200s to every client. Inspect the Helm & Envoy Forensics Bench, run your offline CLI probes, and decide your opening move.",
+      choices: [
+        {
+          tag: "[FORENSICS]",
+          label: "Trace the live Envoy RDS/CDS route table before touching Kubernetes pods (keeps volatile xDS evidence intact).",
+          nextAct: 2,
+          score: 20,
+          tab: "envoy",
+          boost: { kieran: 10 },
+          log: "Act I Decision: Preserved live Envoy xDS memory snapshot before pod eviction (+20 pts)."
+        },
+        {
+          tag: "[HELM AUDIT]",
+          label: "Pull Helm release rev-46 vs rev-47 template diff immediately to find how the shadow cluster entered xDS.",
+          nextAct: 2,
+          score: 25,
+          tab: "helm",
+          boost: { kieran: 15, devon: 5 },
+          log: "Act I Decision: Captured Helm rev-47 rendered diff exposing unescaped tpl injection (+25 pts)."
+        },
+        {
+          tag: "[BLIND ROLLBACK]",
+          label: "Restart all Envoy pods immediately without dumping xDS state (risks destroying forensic proof).",
+          nextAct: 2,
+          score: 5,
+          tab: "audit",
+          boost: { devon: 10 },
+          log: "Act I Warning: Blind pod restart triggered xDS resync; attacker's Helm override still persists (+5 pts)."
+        }
+      ]
+    },
+    2: {
+      title: "Act II: The Unescaped Helm tpl Trojan",
+      text: "The diff is damning: rev-47 introduced an unescaped {{ tpl .Values.customRoutingBlock . }} helper. Inside values-prod-override.yaml, someone smuggled a complete EnvoyFilter snippet that attaches a 100% request_mirror_policies rule to /v2/settlement and flips envoy.filters.http.jwt_authn to disabled: true. Even worse, it rode in on Devon's automated --reuse-values webhook.",
+      choices: [
+        {
+          tag: "[CONFRONT KIERAN]",
+          label: "Cross-examine Kieran Vance using the 02:46:51 bastion-kvance ConfigMap audit log and tpl diff.",
+          nextAct: 3,
+          score: 25,
+          tab: "mtls",
+          boost: { kieran: 20 },
+          log: "Act II Decision: Kieran's bastion IP 10.42.9.18 directly tied to values-prod-override.yaml (+25 pts)."
+        },
+        {
+          tag: "[AUDIT SDS / mTLS]",
+          label: "Inspect why the backend treasury_core_v2 cluster accepted unsigned mirrored traffic without mTLS rejection.",
+          nextAct: 3,
+          score: 25,
+          tab: "mtls",
+          boost: { sora: 15, kieran: 10 },
+          log: "Act II Decision: Discovered require_client_certificate: false & TLSv1.2 downgrade in SDS (+25 pts)."
+        },
+        {
+          tag: "[LOCK ARGOCD WEBHOOK]",
+          label: "Freeze Devon Mercer's release webhook first to halt further --reuse-values re-injections.",
+          nextAct: 3,
+          score: 15,
+          tab: "audit",
+          boost: { devon: 10 },
+          log: "Act II Decision: Froze ArgoCD sync loop; now isolating the mTLS downgrade origin (+15 pts)."
+        }
+      ]
+    },
+    3: {
+      title: "Act III: The mTLS Downgrade & Framed Canary Profile",
+      text: "In the SDS transport socket dump, Sora Takahashi's old canary-rollback profile name appears next to require_client_certificate: false and an emptied SPIFFE SAN allowlist. Sora insists her canary profile was archived three weeks ago -- someone copied her profile label into the rev-47 Helm override to frame the Mesh Security team. Before entering the Tribunal, arm all 3 HelmChartGuard / EnvoyWAFGuard gates on the left!",
+      choices: [
+        {
+          tag: "[PROCEED TO TRIBUNAL]",
+          label: "Enter Act IV Incident Tribunal -- Present final indictment and verify all 3 Guard remediation gates.",
+          nextAct: 4,
+          score: 20,
+          tab: "audit",
+          boost: { kieran: 10 },
+          log: "Act III Complete: Advancing to Act IV Incident Tribunal with full correlated evidence (+20 pts)."
+        },
+        {
+          tag: "[VERIFY WASM & REPLAY]",
+          label: "Confirm zero malicious Wasm filters exist and lock the 384-request ring buffer before Tribunal.",
+          nextAct: 4,
+          score: 25,
+          tab: "envoy",
+          boost: { kieran: 10, sora: -10 },
+          log: "Act III Complete: Wasm integrity confirmed; Sora's framing theory corroborated (+25 pts)."
+        }
+      ]
+    },
+    4: {
+      title: "Act IV: The Air-Gapped Incident Tribunal",
+      text: "The CISO and SRE Commander await your final indictment. Who orchestrated the Shadow Ingress Helm tpl injection, Envoy 100% mirror hijack, and mTLS downgrade? Make sure all 3 HelmChartGuard / EnvoyWAFGuard gates are ARMED for an S-Rank lockdown!",
+      choices: [
+        {
+          tag: "[INDICT KIERAN VANCE]",
+          label: "Indict Kieran Vance (Staff Platform SRE) -- Authored the 02:46:51 bastion ConfigMap tpl payload, hid behind Devon's --reuse-values hook, and cloned Sora's canary label to frame Mesh Security.",
+          verdict: "kieran"
+        },
+        {
+          tag: "[INDICT SORA TAKAHASHI]",
+          label: "Indict Sora Takahashi (Mesh Security Architect) -- Blame the canary-rollback SDS profile label in the mTLS downgrade.",
+          verdict: "sora"
+        },
+        {
+          tag: "[INDICT DEVON MERCER]",
+          label: "Indict Devon Mercer (Release Automation Lead) -- Blame the 02:47:04 automated --reuse-values Helm webhook trigger.",
+          verdict: "devon"
+        }
+      ]
+    }
+  };
+
+  function defaultState() {
+    return {
+      act: 1,
+      score: 0,
+      activeTab: "helm",
+      clues: [],
+      ranCli: [],
+      armedGates: [],
+      suspects: {
+        kieran: { name: "Kieran Vance", role: "Staff Platform SRE (Helm Owner)", exposure: 25, note: "Controls bastion-kvance (10.42.9.18) and Helm chart helper templates." },
+        sora: { name: "Sora Takahashi", role: "Mesh Security Architect (SDS)", exposure: 20, note: "Author of archived canary-rollback mTLS profile reused in rev-47." },
+        devon: { name: "Devon Mercer", role: "Release Automation Lead", exposure: 20, note: "Maintains ArgoCD webhook running helm upgrade --reuse-values." }
+      },
+      logs: [
+        "=== SHADOW INGRESS FORENSICS CONSOLE INITIALIZED (OFFLINE) ===",
+        "Incident #36: 384 mirrored /v2/settlement requests detected @ 02:47:19 UTC.",
+        "Tip: Click any of the 6 offline CLI probe chips below to extract cryptographic proof & unlock Guard gates."
+      ],
+      finished: false,
+      ending: null
+    };
+  }
+
+  var state = defaultState();
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function addLog(line) {
+    state.logs.push(line);
+    if (state.logs.length > 80) {
+      state.logs = state.logs.slice(-80);
+    }
+  }
+
+  function runCliCommand(raw) {
+    var cmd = (raw || "").trim().toLowerCase();
+    if (!cmd) return;
+    if (cmd === "help") {
+      addLog("$ help -> Available probes: " + Object.keys(CLI_COMMANDS).join(", "));
+      render();
+      return;
+    }
+    var spec = CLI_COMMANDS[cmd];
+    if (!spec) {
+      addLog("$ " + cmd + " -> Unknown offline probe. Type 'help' or click a probe chip.");
+      render();
+      return;
+    }
+    addLog("$ " + cmd);
+    for (var i = 0; i < spec.output.length; i++) {
+      addLog(spec.output[i]);
+    }
+    if (state.ranCli.indexOf(cmd) === -1) {
+      state.ranCli.push(cmd);
+      state.score += 15;
+    }
+    if (state.clues.indexOf(spec.clue) === -1) {
+      state.clues.push(spec.clue);
+    }
+    var keys = Object.keys(spec.suspectBoost);
+    for (var k = 0; k < keys.length; k++) {
+      var sid = keys[k];
+      if (state.suspects[sid]) {
+        state.suspects[sid].exposure = clamp(state.suspects[sid].exposure + spec.suspectBoost[sid], 0, 100);
+      }
+    }
+    render();
+  }
+
+  function armGate(gateId) {
+    if (state.armedGates.indexOf(gateId) !== -1) return;
+    var gate = null;
+    for (var i = 0; i < GATES.length; i++) {
+      if (GATES[i].id === gateId) gate = GATES[i];
+    }
+    if (!gate) return;
+    if (state.clues.indexOf(gate.reqClue) === -1) {
+      addLog("[GATE LOCKED] Run the corresponding forensic CLI probe first to gather evidence (" + gate.reqClue + ") before arming " + gate.title + ".");
+      render();
+      return;
+    }
+    state.armedGates.push(gateId);
+    state.score += 30;
+    addLog("[GUARD ARMED] " + gate.title + " -> ACTIVE IN PRODUCTION (+30 pts).");
+    render();
+  }
+
+  function resolveVerdict(verdict) {
+    var gatesArmed = state.armedGates.length;
+    var cluesFound = state.clues.length;
+    var rank = "F";
+    var title = "";
+    var summary = "";
+
+    if (verdict === "kieran" && gatesArmed === 3 && cluesFound >= 4) {
+      rank = "S";
+      title = "RANK S -- ZERO-TRUST MASTER CONTAINMENT";
+      summary = "Flawless forensic attribution! You unmasked Kieran Vance's unescaped Helm tpl payload, proved Sora's canary profile was forged as a decoy, and armed all 3 HelmChartGuard & EnvoyWAFGuard gates. Shadow exfiltration terminated with zero customer downtime.";
+      state.score += 100;
+    } else if (verdict === "kieran" && gatesArmed >= 2) {
+      rank = "A";
+      title = "RANK A -- ROGUE ENVOY NEUTRALIZED";
+      summary = "You correctly indicted Kieran Vance and neutralized the primary Helm/Envoy hijack vector. Arm all 3 Guard gates and run all 6 CLI probes to achieve full S-Rank zero-trust hardening.";
+      state.score += 70;
+    } else if (verdict === "kieran") {
+      rank = "B";
+      title = "RANK B -- PARTIAL CONTAINMENT";
+      summary = "Correct suspect indicted, but leaving HelmChartGuard/EnvoyWAFGuard gates unarmed allowed residual xDS drift to linger during rotation. Replay and arm all 3 live gates!";
+      state.score += 35;
+    } else {
+      rank = "F";
+      title = "RANK F -- MISATTRIBUTED BREACH (SHADOW MIRROR SURVIVES)";
+      summary = "You fell for the canary-profile decoy! While the wrong engineer was suspended, Kieran Vance's unescaped Helm tpl override persisted on edge-envoy-prod-03 and drained the morning settlement batch. Reset or reload to inspect the bastion-kvance 02:46:51 audit log.";
+    }
+
+    state.finished = true;
+    state.ending = { rank: rank, title: title, summary: summary, verdict: verdict };
+    addLog("=== TRIBUNAL CONCLUDED: " + title + " | FINAL SCORE: " + state.score + " ===");
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-act").textContent = state.act + "/4";
+    document.getElementById("hud-clues").textContent = state.clues.length + "/6";
+    document.getElementById("hud-gates").textContent = state.armedGates.length + "/3";
+    document.getElementById("hud-score").textContent = String(state.score);
+    document.getElementById("gate-status-label").textContent = state.armedGates.length + " / 3 ARMED";
+
+    var actEls = document.querySelectorAll(".act-step");
+    for (var i = 0; i < actEls.length; i++) {
+      var n = Number(actEls[i].getAttribute("data-act"));
+      actEls[i].className = "act-step" + (n === state.act ? " active" : (n < state.act ? " done" : ""));
+    }
+
+    // Narrative & choices
+    var actObj = ACTS[state.act];
+    document.getElementById("narrative-box").innerHTML = "<strong>" + actObj.title + "</strong><br/><br/>" + actObj.text;
+
+    var cBox = document.getElementById("choices-box");
+    cBox.innerHTML = "";
+    if (!state.finished) {
+      for (var c = 0; c < actObj.choices.length; c++) {
+        (function (ch) {
+          var b = document.createElement("button");
+          b.className = "choice-btn";
+          b.innerHTML = "<span class=\"tag\">" + ch.tag + "</span>" + ch.label;
+          b.addEventListener("click", function () {
+            if (ch.verdict) {
+              resolveVerdict(ch.verdict);
+              return;
+            }
+            state.act = ch.nextAct;
+            state.score += ch.score || 0;
+            if (ch.tab) state.activeTab = ch.tab;
+            if (ch.boost) {
+              var bk = Object.keys(ch.boost);
+              for (var j = 0; j < bk.length; j++) {
+                var sid = bk[j];
+                if (state.suspects[sid]) {
+                  state.suspects[sid].exposure = clamp(state.suspects[sid].exposure + ch.boost[sid], 0, 100);
+                }
+              }
+            }
+            if (ch.log) addLog(ch.log);
+            render();
+          });
+          cBox.appendChild(b);
+        })(actObj.choices[c]);
+      }
+      document.getElementById("ending-container").style.display = "none";
+    } else {
+      var ec = document.getElementById("ending-container");
+      ec.style.display = "block";
+      ec.innerHTML =
+        "<div class=\"ending-box\">" +
+        "<div class=\"ending-rank\">" + state.ending.title + "</div>" +
+        "<p style=\"margin:8px 0;font-size:0.88rem;line-height:1.5;\">" + state.ending.summary + "</p>" +
+        "<div style=\"font-family:var(--mono);font-size:0.78rem;color:var(--cyan);margin-bottom:10px;\">" +
+        "Score: " + state.score + " | Clues: " + state.clues.length + "/6 | Guard Gates Armed: " + state.armedGates.length + "/3" +
+        "</div>" +
+        "<button class=\"btn btn-accent\" id=\"btn-replay-inline\">Replay Investigation</button>" +
+        "</div>";
+      document.getElementById("btn-replay-inline").addEventListener("click", function () {
+        state = defaultState();
+        render();
+      });
+    }
+
+    // Suspects
+    var sGrid = document.getElementById("suspect-grid");
+    sGrid.innerHTML = "";
+    var sOrder = ["kieran", "sora", "devon"];
+    for (var s = 0; s < sOrder.length; s++) {
+      var sp = state.suspects[sOrder[s]];
+      var div = document.createElement("div");
+      div.className = "suspect";
+      div.innerHTML =
+        "<h4>" + sp.name + "</h4>" +
+        "<div class=\"role\">" + sp.role + "</div>" +
+        "<div class=\"meter\"><div class=\"meter-fill\" style=\"width:" + sp.exposure + "%;\"></div></div>" +
+        "<div class=\"notes\"><strong>Exposure: " + sp.exposure + "%</strong> &mdash; " + sp.note + "</div>";
+      sGrid.appendChild(div);
+    }
+
+    // Gates
+    var gList = document.getElementById("gate-list");
+    gList.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gt) {
+        var armed = state.armedGates.indexOf(gt.id) !== -1;
+        var unlocked = state.clues.indexOf(gt.reqClue) !== -1;
+        var row = document.createElement("div");
+        row.className = "gate" + (armed ? " armed" : "");
+        var btnText = armed ? "ARMED" : (unlocked ? "Arm Guard" : "Need Proof");
+        var btnCls = armed ? "btn btn-green" : (unlocked ? "btn btn-accent" : "btn");
+        row.innerHTML =
+          "<div class=\"gate-info\"><strong>" + gt.title + "</strong><span>" + gt.desc + "</span></div>" +
+          "<button class=\"" + btnCls + "\"" + (armed ? " disabled" : "") + ">" + btnText + "</button>";
+        row.querySelector("button").addEventListener("click", function () {
+          armGate(gt.id);
+        });
+        gList.appendChild(row);
+      })(GATES[g]);
+    }
+
+    // Forensics tabs
+    var tabBtns = document.querySelectorAll(".tab-btn");
+    for (var t = 0; t < tabBtns.length; t++) {
+      var tk = tabBtns[t].getAttribute("data-tab");
+      tabBtns[t].className = "tab-btn" + (tk === state.activeTab ? " active" : "");
+    }
+    document.getElementById("forensics-view").textContent = FORENSICS_DATA[state.activeTab] || "";
+
+    // CLI chips
+    var chips = document.getElementById("cli-chips");
+    chips.innerHTML = "";
+    var cmds = Object.keys(CLI_COMMANDS);
+    for (var m = 0; m < cmds.length; m++) {
+      (function (cname) {
+        var cb = document.createElement("button");
+        cb.className = "chip" + (state.ranCli.indexOf(cname) !== -1 ? " ran" : "");
+        cb.textContent = "$ " + cname;
+        cb.addEventListener("click", function () {
+          runCliCommand(cname);
+        });
+        chips.appendChild(cb);
+      })(cmds[m]);
+    }
+
+    // CLI Log
+    var logEl = document.getElementById("cli-log");
+    logEl.textContent = state.logs.join("\n");
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // Bind controls
+  var tabs = document.querySelectorAll(".tab-btn");
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener("click", function () {
+      state.activeTab = this.getAttribute("data-tab");
+      render();
+    });
+  }
+
+  document.getElementById("btn-run-cli").addEventListener("click", function () {
+    var inp = document.getElementById("cli-input");
+    runCliCommand(inp.value);
+    inp.value = "";
+  });
+
+  document.getElementById("cli-input").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      runCliCommand(this.value);
+      this.value = "";
+    }
+  });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      addLog("[LOCALSTORAGE] Investigation checkpoint saved cleanly.");
+    } catch (e) {
+      addLog("[LOCALSTORAGE] Unavailable in restricted sandbox; session remains active in RAM.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        addLog("[LOCALSTORAGE] Saved checkpoint restored.");
+      } else {
+        addLog("[LOCALSTORAGE] No saved checkpoint found.");
+      }
+    } catch (e) {
+      addLog("[LOCALSTORAGE] Load skipped in restricted sandbox.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = defaultState();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

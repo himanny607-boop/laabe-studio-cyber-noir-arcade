@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGNAL ZERO // Transbay Tube Outage</title>
+<style>
+  :root {
+    --bg: #070c14;
+    --bg-panel: #0c1422;
+    --bg-card: #101c2e;
+    --border: #1e3350;
+    --border-bright: #2dd4bf;
+    --cyan: #2dd4bf;
+    --sky: #38bdf8;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --green: #4ade80;
+    --text: #e2e8f0;
+    --muted: #8ca0b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 18% 12%, #0e1d34 0%, var(--bg) 58%, #04070d 100%);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+  }
+  .scanline {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(45, 212, 191, 0.025) 0px,
+      rgba(45, 212, 191, 0.025) 1px,
+      transparent 2px,
+      transparent 4px
+    );
+    z-index: 99;
+  }
+  .app-shell {
+    display: grid;
+    grid-template-rows: 54px 1fr 34px;
+    height: 100vh;
+    width: 100vw;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pulse-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan);
+  }
+  .brand-title {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 1.5px;
+    color: #f8fafc;
+  }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    background: rgba(45, 212, 191, 0.12);
+    border: 1px solid rgba(45, 212, 191, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+  }
+  .tab-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--sky); }
+  .tab-btn.active {
+    color: #06131c;
+    background: var(--cyan);
+    border-color: var(--cyan);
+  }
+  .controls-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .stat-pill {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--amber);
+  }
+  .mini-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  main.workspace {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 10px;
+    min-height: 0;
+  }
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 14px;
+    background: rgba(16, 28, 46, 0.85);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.8px;
+    color: var(--sky);
+  }
+  .view-container {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .view-container.active { display: flex; }
+
+  /* Terminal View */
+  .log-stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.62;
+  }
+  .log-entry {
+    margin-bottom: 11px;
+    padding-left: 10px;
+    border-left: 2px solid var(--border);
+  }
+  .log-entry.sys { border-left-color: var(--sky); color: #cbd5e1; }
+  .log-entry.clue { border-left-color: var(--cyan); color: #ccfbf1; background: rgba(45, 212, 191, 0.06); padding: 8px 10px; border-radius: 0 6px 6px 0; }
+  .log-entry.warn { border-left-color: var(--amber); color: #fef3c7; }
+  .log-entry.alert { border-left-color: var(--red); color: #fee2e2; }
+  .log-entry.cmd { border-left-color: #64748b; color: #94a3b8; }
+  .log-tag {
+    font-weight: 700;
+    margin-right: 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .choices-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    background: rgba(10, 18, 30, 0.9);
+  }
+  .choice-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #e2e8f0;
+    background: #13233b;
+    border: 1px solid #28466e;
+    padding: 8px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: left;
+  }
+  .choice-btn:hover {
+    background: #1a3152;
+    border-color: var(--cyan);
+    color: #ffffff;
+  }
+  .choice-btn.primary {
+    border-color: var(--amber);
+    color: #fef3c7;
+    background: rgba(251, 191, 36, 0.12);
+  }
+  .cli-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--border);
+    background: #080f1a;
+  }
+  .cli-prompt {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  .cli-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* Spectrum View */
+  .spectrum-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+    gap: 10px;
+    min-height: 0;
+  }
+  .channel-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chan-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .chan-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(45, 212, 191, 0.12); }
+  .chan-btn.locked { border-color: var(--green); color: var(--green); }
+  canvas#spectrumCanvas {
+    width: 100%;
+    height: 245px;
+    background: #050a12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .tuner-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .slider-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-family: var(--mono);
+  }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .slider-label strong { color: var(--sky); }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  .snr-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .snr-bar-bg {
+    flex: 1;
+    height: 12px;
+    background: #060d17;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #1e3350;
+  }
+  .snr-bar-fill {
+    height: 100%;
+    width: 20%;
+    background: linear-gradient(90deg, var(--amber), var(--cyan));
+    transition: width 0.12s ease;
+  }
+  .lock-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 7px;
+    border: 1px solid var(--cyan);
+    background: rgba(45, 212, 191, 0.15);
+    color: var(--cyan);
+    cursor: pointer;
+  }
+  .lock-btn:hover { background: var(--cyan); color: #05131c; }
+
+  /* Evidence Graph View */
+  .graph-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px;
+    gap: 8px;
+    min-height: 0;
+  }
+  canvas#graphCanvas {
+    width: 100%;
+    flex: 1;
+    min-height: 290px;
+    background: #060b14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    display: block;
+  }
+  .node-detail {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* Right Sidebar: Case File & Telemetry */
+  .side-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .telemetry-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 0.7px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .kv-item {
+    background: #0a1220;
+    border: 1px solid #172740;
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .kv-item span { display: block; color: var(--muted); font-size: 10px; }
+  .kv-item strong { color: #f8fafc; font-size: 12px; }
+  .clue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .clue-item {
+    background: #0a1220;
+    border: 1px solid #1b304d;
+    border-left: 3px solid var(--cyan);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .clue-item:hover { border-color: var(--sky); }
+  .clue-item .ct { color: #f8fafc; font-weight: 700; margin-bottom: 2px; }
+  .clue-item .cd { color: var(--muted); line-height: 1.4; }
+  .ending-banner {
+    background: linear-gradient(135deg, rgba(45, 212, 191, 0.16), rgba(56, 189, 248, 0.1));
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .ending-banner h3 { color: var(--amber); font-size: 14px; margin-bottom: 6px; }
+  footer.statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .status-ok { color: var(--green); }
+  .status-warn { color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="pulse-dot"></div>
+      <div class="brand-title">SIGNAL ZERO // TRANSBAY TUBE</div>
+      <div class="brand-sub">CASE #BART-0214-SF</div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-view="terminal">01 TERMINAL</button>
+      <button class="tab-btn" data-view="spectrum">02 SPECTRUM LAB</button>
+      <button class="tab-btn" data-view="graph">03 EVIDENCE GRAPH</button>
+    </nav>
+    <div class="controls-right">
+      <div class="stat-pill" id="clueCounter">CLUES: 0 / 7</div>
+      <div class="stat-pill" id="endingCounter">ENDINGS: 0 / 3</div>
+      <button class="mini-btn" id="soundToggle">AUDIO: ON</button>
+      <button class="mini-btn" id="resetBtn">RESET</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel">
+      <div class="panel-header">
+        <span id="leftPanelTitle">SUBSEA FORENSIC TERMINAL // EMBARCADERO TO WEST OAKLAND</span>
+        <span id="clockTag">UTC-8 // 02:14:09 PT</span>
+      </div>
+
+      <!-- View 1: Terminal -->
+      <div class="view-container active" id="view-terminal">
+        <div class="log-stream" id="logStream"></div>
+        <div class="choices-bar" id="choicesBar"></div>
+        <div class="cli-bar">
+          <span class="cli-prompt">sf-tube@forensics:~$</span>
+          <input class="cli-input" id="cliInput" type="text" placeholder="Type command: help, scan, logs, tune, graph, accuse..." autocomplete="off">
+        </div>
+      </div>
+
+      <!-- View 2: Spectrum Analyzer Minigame -->
+      <div class="view-container" id="view-spectrum">
+        <div class="spectrum-wrap">
+          <div class="channel-bar">
+            <div style="display:flex;gap:8px;">
+              <button class="chan-btn active" id="chanAlphaBtn" data-chan="alpha">CH-ALPHA: VENT SHAFT 04</button>
+              <button class="chan-btn" id="chanBetaBtn" data-chan="beta">CH-BETA: TRUNK 11B SUBSEA</button>
+            </div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--amber);" id="chanHint">MATCH GREEN REFERENCE CARRIER &gt;= 92% SNR</div>
+          </div>
+          <canvas id="spectrumCanvas" width="760" height="245"></canvas>
+          <div class="tuner-grid">
+            <div class="slider-box">
+              <div class="slider-label"><span>CARRIER FREQ</span><strong id="freqVal">142.0 MHz</strong></div>
+              <input type="range" id="freqSlider" min="100" max="240" step="1" value="142">
+            </div>
+            <div class="slider-box">
+              <div class="slider-label"><span>PHASE OFFSET</span><strong id="phaseVal">30 deg</strong></div>
+              <input type="range" id="phaseSlider" min="0" max="180" step="2" value="30">
+            </div>
+            <div class="slider-box">
+              <div class="slider-label"><span>NOTCH FILTER Q</span><strong id="filterVal">4.0 Q</strong></div>
+              <input type="range" id="filterSlider" min="1" max="10" step="0.5" value="4">
+            </div>
+          </div>
+          <div class="snr-row">
+            <span>LOCK SNR: <strong id="snrVal" style="color:var(--cyan);">41%</strong></span>
+            <div class="snr-bar-bg"><div class="snr-bar-fill" id="snrBar"></div></div>
+            <button class="lock-btn" id="lockCarrierBtn">LOCK CARRIER</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 3: Evidence Graph -->
+      <div class="view-container" id="view-graph">
+        <div class="graph-wrap">
+          <canvas id="graphCanvas" width="760" height="360"></canvas>
+          <div class="node-detail" id="nodeDetail">
+            Click any unlocked node in the Transbay Evidence Graph to inspect timestamps, checksums, and cross-node links.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Dossier Panel -->
+    <aside class="panel">
+      <div class="panel-header">
+        <span>INVESTIGATION DOSSIER &amp; TUBE TELEMETRY</span>
+        <span id="phaseBadge">PHASE: INITIAL TRIAGE</span>
+      </div>
+      <div class="side-scroll">
+        <div class="telemetry-card">
+          <div class="card-title"><span>TRANSBAY TUBE LIVE STATUS</span><span style="color:var(--red);">LINK DOWN</span></div>
+          <div class="kv-grid">
+            <div class="kv-item"><span>DEPTH BELOW BAY</span><strong>-41.2 METERS</strong></div>
+            <div class="kv-item"><span>PRIMARY FIBER</span><strong id="fiberStatus">0.00 Gbps</strong></div>
+            <div class="kv-item"><span>CH-ALPHA LOCK</span><strong id="alphaStatus" style="color:var(--amber);">UNDECIPHERED</strong></div>
+            <div class="kv-item"><span>CH-BETA LOCK</span><strong id="betaStatus" style="color:var(--amber);">UNDECIPHERED</strong></div>
+          </div>
+        </div>
+
+        <div id="endingBox" style="display:none;" class="ending-banner"></div>
+
+        <div class="telemetry-card" style="flex:1;">
+          <div class="card-title"><span>VERIFIED EVIDENCE LOG</span><span id="cluePct">0%</span></div>
+          <div class="clue-list" id="clueList"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <div>LAABE STUDIO INTERACTIVE NOIR // OFFLINE HTML5 ENGINE // ZERO EXTERNAL DEPENDENCIES</div>
+    <div>SAVE STATE: <span class="status-ok" id="saveStatus">AUTO-SYNCED</span></div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "laabe_itch11_signal_zero_v1";
+
+  const EVIDENCE_DB = {
+    outage: {
+      id: "outage",
+      title: "02:14:00 Zero-Carrier Drop",
+      short: "02:14 Outage",
+      x: 120, y: 180,
+      links: ["vent04", "badge449"],
+      summary: "All 4 Transbay Tube telemetry rings dropped simultaneously for 14.2 seconds at 02:14:00 PT -- zero seismic sensor activity recorded."
+    },
+    vent04: {
+      id: "vent04",
+      title: "Vent Shaft 04 Repeater Spike",
+      short: "Vent Shaft 04",
+      x: 285, y: 85,
+      links: ["outage", "splice11b", "whistle"],
+      summary: "Optical attenuation spiked +18.4 dB at Vent Shaft 04 (San Francisco shoreline) 90 milliseconds before the citywide transit alarm."
+    },
+    badge449: {
+      id: "badge449",
+      title: "Maintenance Badge #449 Alibi",
+      short: "Badge #449",
+      x: 285, y: 275,
+      links: ["outage", "bypass"],
+      summary: "Technician Nora Vance's badge logged entry at West Oakland yard at 02:11 PT -- physically impossible to reach SF Vent Shaft 04 in 3 minutes. Badge ID was cloned."
+    },
+    splice11b: {
+      id: "splice11b",
+      title: "Submerged Trunk 11B Optical Tap",
+      short: "Trunk 11B Tap",
+      x: 475, y: 95,
+      links: ["vent04", "darkpool"],
+      summary: "Decoded via Spectrum CH-ALPHA: an unauthorized passive optical splitter diverted 8% laser power on Trunk 11B to an unlisted shoreline relay."
+    },
+    bypass: {
+      id: "bypass",
+      title: "Emergency Bypass Order #99-C",
+      short: "Bypass #99-C",
+      x: 475, y: 265,
+      links: ["badge449", "darkpool", "whistle"],
+      summary: "Municipal Director Arthur Hale pre-signed an automated watchdog suppression script disabling alert escalation during the 02:14 maintenance window."
+    },
+    darkpool: {
+      id: "darkpool",
+      title: "Sub-Millisecond Arbitrage Burst",
+      short: "Arbitrage Burst",
+      x: 650, y: 135,
+      links: ["splice11b", "bypass", "whistle"],
+      summary: "Decoded via Spectrum CH-BETA: 412 microseconds shaved off SF-to-Oakland clearing traffic via the subsea BART right-of-way netted $14.8M in overnight derivatives."
+    },
+    whistle: {
+      id: "whistle",
+      title: "Signed Checksum Dossier (Packet Zero)",
+      short: "Packet Zero",
+      x: 650, y: 255,
+      links: ["vent04", "bypass", "darkpool"],
+      summary: "Cryptographic audit hash tying Director Hale's bypass order directly to Pacific Clearing Syndicate's unauthorized Trunk 11B optical shunt."
+    }
+  };
+
+  const CHANNELS = {
+    alpha: {
+      name: "CH-ALPHA: VENT SHAFT 04",
+      targetFreq: 184,
+      targetPhase: 112,
+      targetFilter: 7.5,
+      unlockClue: "splice11b",
+      message: "CH-ALPHA CARRIER LOCKED! Decoded optical power trace from Vent Shaft 04: unauthorized passive splitter confirmed on Trunk 11B."
+    },
+    beta: {
+      name: "CH-BETA: TRUNK 11B SUBSEA",
+      targetFreq: 216,
+      targetPhase: 56,
+      targetFilter: 8.5,
+      unlockClue: "darkpool",
+      message: "CH-BETA CARRIER LOCKED! Extracted hidden microwave-to-fiber arbitrage burst routing $14.8M across Pacific Clearing Syndicate nodes."
+    }
+  };
+
+  const ENDINGS = {
+    architect: {
+      id: "architect",
+      code: "ENDING A // THE ARCHITECT'S LEDGER",
+      summary: "You cross-verified both subsea carrier locks with Packet Zero and transmitted the complete signed checksum dossier to Federal Transit Oversight and the Bay Area press. Pacific Clearing Syndicate's covert optical tap was dismantled by dawn, Nora Vance was cleared of the cloned-badge frame-up, and BART restored full encrypted routing before the 05:30 commuter surge."
+    },
+    containment: {
+      id: "containment",
+      code: "ENDING B // CONTROLLED CONTAINMENT",
+      summary: "You executed the municipal containment protocol with Director Hale's office. Trunk 11B switched cleanly to backup dark fiber and morning trains ran on schedule without public panic -- yet the arbitrage shunt records were sealed under municipal confidentiality, leaving the true architects untouched behind closed doors."
+    },
+    ghost: {
+      id: "ghost",
+      code: "ENDING C // GHOST IN THE TUBE",
+      summary: "You authorized a blind cold-reboot of the Transbay fiber rings without isolating both phantom carriers. Signal telemetry returned green on the dashboard, but an unlogged passive optical echo still hums 41 meters beneath San Francisco Bay every midnight at 02:14."
+    }
+  };
+
+  let state = {
+    step: "intro",
+    clues: ["outage"],
+    lockedChannels: [],
+    endingsUnlocked: [],
+    activeEnding: null,
+    selectedNode: "outage",
+    soundOn: true,
+    activeView: "terminal",
+    activeChannel: "alpha",
+    tuner: { freq: 142, phase: 30, filter: 4.0 },
+    logs: []
+  };
+
+  // Safe Web Audio Synthesizer
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(function () {});
+      }
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function playTone(freq, dur, type, vol) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(vol || 0.05, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function playChord(freqs) {
+    freqs.forEach(function (f, i) {
+      setTimeout(function () { playTone(f, 0.24, "triangle", 0.045); }, i * 70);
+    });
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const el = document.getElementById("saveStatus");
+      if (el) el.textContent = "AUTO-SYNCED";
+    } catch (e) {
+      const el = document.getElementById("saveStatus");
+      if (el) el.textContent = "SESSION MEMORY";
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.clues)) {
+          state = Object.assign(state, parsed);
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function addLog(kind, tag, text) {
+    state.logs.push({ kind: kind, tag: tag, text: text });
+    if (state.logs.length > 60) state.logs = state.logs.slice(-60);
+  }
+
+  function unlockClue(clueId) {
+    if (!EVIDENCE_DB[clueId]) return false;
+    if (state.clues.indexOf(clueId) === -1) {
+      state.clues.push(clueId);
+      addLog("clue", "EVIDENCE LOGGED", EVIDENCE_DB[clueId].title + " -- " + EVIDENCE_DB[clueId].summary);
+      playChord([432, 540, 648]);
+      saveState();
+      return true;
+    }
+    return false;
+  }
+
+  function checkPacketZeroUnlock() {
+    if (
+      state.clues.indexOf("splice11b") !== -1 &&
+      state.clues.indexOf("darkpool") !== -1 &&
+      state.clues.indexOf("bypass") !== -1 &&
+      state.clues.indexOf("whistle") === -1
+    ) {
+      unlockClue("whistle");
+      addLog("warn", "CROSS-LINK VERIFIED", "All three forensic vectors converged. Packet Zero (Signed Checksum Dossier) is now assembled. Open FINAL DECISION to resolve the Transbay blackout.");
+    }
+  }
+
+  function triggerEnding(endKey) {
+    const endObj = ENDINGS[endKey];
+    if (!endObj) return;
+    state.activeEnding = endKey;
+    if (state.endingsUnlocked.indexOf(endKey) === -1) {
+      state.endingsUnlocked.push(endKey);
+    }
+    state.step = "resolved";
+    addLog("alert", endObj.code, endObj.summary);
+    playChord(endKey === "architect" ? [432, 540, 648, 864] : [320, 290, 240]);
+    saveState();
+    renderAll();
+  }
+
+  function seedIntro() {
+    state.logs = [];
+    addLog("sys", "02:14:09 PT", "EMERGENCY DISPATCH // Transbay Tube optical telemetry between Embarcadero and West Oakland hit SIGNAL ZERO at 02:14:00 PT.");
+    addLog("sys", "BRIEFING", "You are Lead Network Forensics Officer on midnight watch. Four subsea fiber rings flatlined for 14.2 seconds with zero seismic alert. Reconstruct what happened before the 05:30 commuter fleet enters the tube.");
+    addLog("clue", "INITIAL RECORD", EVIDENCE_DB.outage.title + " -- " + EVIDENCE_DB.outage.summary);
+    addLog("warn", "DIRECTIVE", "Inspect sensor logs, tune the Spectrum Lab to lock phantom carriers, inspect the Evidence Graph, or type 'help' in the terminal.");
+  }
+
+  function getChoices() {
+    const out = [];
+    if (state.clues.indexOf("vent04") === -1) {
+      out.push({
+        label: "[1] Scan SF Shoreline Vent Shaft 04 Optical Logs",
+        action: function () {
+          addLog("cmd", "EXEC", "scan --sector vent-shaft-04 --window 02:13:55..02:14:15");
+          unlockClue("vent04");
+          addLog("sys", "ANALYST NOTE", "Anomalies point to a residual harmonic carrier leaking near 184 MHz. Switch to 02 SPECTRUM LAB to lock CH-ALPHA.");
+          renderAll();
+        }
+      });
+    }
+    if (state.clues.indexOf("badge449") === -1) {
+      out.push({
+        label: "[2] Audit Maintenance Badge #449 Access Gate",
+        action: function () {
+          addLog("cmd", "EXEC", "audit --badge 449 --yards west-oakland,sf-shore");
+          unlockClue("badge449");
+          addLog("sys", "ANALYST NOTE", "Someone spoofed Nora Vance's badge while suppressing automated alerts. Check municipal dispatch overrides.");
+          renderAll();
+        }
+      });
+    }
+    if (state.clues.indexOf("badge449") !== -1 && state.clues.indexOf("bypass") === -1) {
+      out.push({
+        label: "[3] Pull Municipal Watchdog Override #99-C",
+        action: function () {
+          addLog("cmd", "EXEC", "pull-order --ref bypass-99c --verify-sig");
+          unlockClue("bypass");
+          checkPacketZeroUnlock();
+          renderAll();
+        }
+      });
+    }
+    if (state.lockedChannels.length < 2) {
+      out.push({
+        label: "[SPECTRUM] Open Subsea Signal Analyzer (" + state.lockedChannels.length + "/2 Locked)",
+        primary: true,
+        action: function () {
+          switchView("spectrum");
+        }
+      });
+    }
+    out.push({
+      label: "[GRAPH] Inspect Evidence Graph (" + state.clues.length + "/7 Clues)",
+      action: function () {
+        switchView("graph");
+      }
+    });
+
+    // Resolution choices
+    if (state.clues.indexOf("whistle") !== -1) {
+      out.push({
+        label: "[FINAL A] Broadcast Decrypted Ledger to Federal Oversight",
+        primary: true,
+        action: function () { triggerEnding("architect"); }
+      });
+    }
+    if (state.clues.length >= 4) {
+      out.push({
+        label: "[FINAL B] Sign Municipal Containment Seal & Switch Backup Fiber",
+        action: function () { triggerEnding("containment"); }
+      });
+    }
+    if (state.clues.length >= 2) {
+      out.push({
+        label: "[FINAL C] Force Cold-Reboot Tube Rings Now (Skip Deep Trace)",
+        action: function () { triggerEnding("ghost"); }
+      });
+    }
+    return out;
+  }
+
+  function handleCliCommand(raw) {
+    const cmd = raw.trim().toLowerCase();
+    if (!cmd) return;
+    addLog("cmd", "USER", "$ " + raw.trim());
+    playTone(520, 0.04, "square", 0.02);
+
+    if (cmd === "help") {
+      addLog("sys", "COMMANDS", "Available: help | scan | badge | bypass | tune | graph | status | accuse | reset");
+    } else if (cmd === "scan" || cmd === "logs") {
+      if (!unlockClue("vent04")) addLog("sys", "SCAN", "Vent Shaft 04 attenuation spike (+18.4 dB) already archived.");
+    } else if (cmd === "badge") {
+      if (!unlockClue("badge449")) addLog("sys", "AUDIT", "Badge #449 cloned-alibi proof already archived.");
+    } else if (cmd === "bypass") {
+      if (!unlockClue("bypass")) addLog("sys", "ORDER", "Emergency Bypass Order #99-C already archived.");
+      checkPacketZeroUnlock();
+    } else if (cmd === "tune" || cmd === "spectrum") {
+      switchView("spectrum");
+      return;
+    } else if (cmd === "graph" || cmd === "clues") {
+      switchView("graph");
+      return;
+    } else if (cmd === "status") {
+      addLog("sys", "STATUS", "Clues: " + state.clues.length + "/7 | Locked Carriers: " + state.lockedChannels.length + "/2 | Endings Found: " + state.endingsUnlocked.length + "/3.");
+    } else if (cmd === "accuse") {
+      if (state.clues.indexOf("whistle") !== -1) {
+        triggerEnding("architect");
+        return;
+      } else if (state.clues.length >= 4) {
+        triggerEnding("containment");
+        return;
+      } else {
+        triggerEnding("ghost");
+        return;
+      }
+    } else if (cmd === "reset") {
+      resetCase();
+      return;
+    } else {
+      addLog("warn", "UNKNOWN", "Unrecognized command '" + cmd + "'. Type 'help' to list forensic commands.");
+    }
+    saveState();
+    renderAll();
+  }
+
+  function computeSNR() {
+    const ch = CHANNELS[state.activeChannel];
+    const df = Math.abs(state.tuner.freq - ch.targetFreq) / 60.0;
+    const dp = Math.abs(state.tuner.phase - ch.targetPhase) / 90.0;
+    const dq = Math.abs(state.tuner.filter - ch.targetFilter) / 5.0;
+    const dist = Math.sqrt(df * df * 1.4 + dp * dp * 1.1 + dq * dq * 0.9);
+    const snr = Math.max(8, Math.min(100, Math.round(100 * Math.exp(-dist * 1.85))));
+    return snr;
+  }
+
+  function attemptCarrierLock() {
+    const chKey = state.activeChannel;
+    const ch = CHANNELS[chKey];
+    const snr = computeSNR();
+    if (snr >= 92) {
+      if (state.lockedChannels.indexOf(chKey) === -1) {
+        state.lockedChannels.push(chKey);
+        addLog("clue", "SPECTRUM LOCK", ch.message);
+        unlockClue(ch.unlockClue);
+        checkPacketZeroUnlock();
+        playChord([528, 660, 792, 1056]);
+        saveState();
+        renderAll();
+      } else {
+        playTone(660, 0.12, "sine", 0.04);
+      }
+    } else {
+      playTone(180, 0.18, "sawtooth", 0.04);
+      document.getElementById("chanHint").textContent = "LOCK FAILED (" + snr + "% SNR) -- ALIGN WAVEFORM TO GREEN TARGET (>= 92%)";
+    }
+  }
+
+  // Spectrum Canvas animation
+  let animPhase = 0;
+  function drawSpectrumFrame() {
+    const canvas = document.getElementById("spectrumCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Background grid
+    ctx.fillStyle = "#050b14";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(30, 51, 80, 0.65)";
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx <= w; gx += 38) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for (let gy = 0; gy <= h; gy += 35) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+
+    const ch = CHANNELS[state.activeChannel];
+    const snr = computeSNR();
+    const locked = state.lockedChannels.indexOf(state.activeChannel) !== -1;
+
+    // Bottom 28-bar FFT Spectrum
+    const bars = 28;
+    const barW = (w - 40) / bars;
+    for (let i = 0; i < bars; i++) {
+      const center = (ch.targetFreq - 100) / 140 * bars;
+      const dist = Math.abs(i - center);
+      const userCenter = (state.tuner.freq - 100) / 140 * bars;
+      const uDist = Math.abs(i - userCenter);
+      const peak = Math.exp(-dist * dist * 0.25) * 78 + Math.exp(-uDist * uDist * 0.35) * 44;
+      const jitter = Math.sin(animPhase * 2.1 + i * 0.9) * (locked ? 3 : 10);
+      const bh = Math.max(8, Math.min(95, peak + jitter));
+      ctx.fillStyle = locked ? "rgba(74, 222, 128, 0.45)" : "rgba(56, 189, 248, 0.32)";
+      ctx.fillRect(20 + i * barW + 3, h - bh - 8, barW - 6, bh);
+    }
+
+    // Target reference waveform (Green dashed)
+    const midY = 104;
+    ctx.strokeStyle = "rgba(74, 222, 128, 0.85)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 3) {
+      const t = x / w * Math.PI * 6;
+      const fRatio = ch.targetFreq / 140;
+      const ph = ch.targetPhase * Math.PI / 180;
+      const amp = 34 + (ch.targetFilter * 2.2);
+      const y = midY + Math.sin(t * fRatio + ph + animPhase) * amp * Math.cos(t * 0.35);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Player tuned waveform (Cyan solid)
+    ctx.strokeStyle = snr >= 92 ? "#4ade80" : "#2dd4bf";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 3) {
+      const t = x / w * Math.PI * 6;
+      const fRatio = state.tuner.freq / 140;
+      const ph = state.tuner.phase * Math.PI / 180;
+      const amp = 34 + (state.tuner.filter * 2.2);
+      const noise = (100 - snr) * 0.14 * Math.sin(x * 0.7 + animPhase * 5);
+      const y = midY + Math.sin(t * fRatio + ph + animPhase) * amp * Math.cos(t * 0.35) + noise;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // HUD labels
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("TARGET REFERENCE: GREEN DASHED   |   LIVE RECEIVER: CYAN SOLID", 16, 20);
+    ctx.fillStyle = locked ? "#4ade80" : (snr >= 92 ? "#fbbf24" : "#38bdf8");
+    ctx.fillText(locked ? "STATUS: CARRIER LOCKED & DECODED" : ("LIVE SNR: " + snr + "%  (TARGET >= 92%)"), w - 255, 20);
+  }
+
+  function drawEvidenceGraph() {
+    const canvas = document.getElementById("graphCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = "#060b14";
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle radial rings
+    ctx.strokeStyle = "rgba(30, 51, 80, 0.45)";
+    ctx.lineWidth = 1;
+    for (let r = 80; r <= 340; r += 85) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const keys = Object.keys(EVIDENCE_DB);
+    // Draw edges first
+    keys.forEach(function (k) {
+      const n = EVIDENCE_DB[k];
+      const unlockedA = state.clues.indexOf(k) !== -1;
+      n.links.forEach(function (targetId) {
+        if (k > targetId) return;
+        const m = EVIDENCE_DB[targetId];
+        const unlockedB = state.clues.indexOf(targetId) !== -1;
+        ctx.beginPath();
+        ctx.moveTo(n.x, n.y);
+        ctx.lineTo(m.x, m.y);
+        if (unlockedA && unlockedB) {
+          ctx.strokeStyle = "rgba(45, 212, 191, 0.75)";
+          ctx.lineWidth = 2.2;
+        } else {
+          ctx.strokeStyle = "rgba(71, 85, 105, 0.35)";
+          ctx.lineWidth = 1.2;
+        }
+        ctx.stroke();
+      });
+    });
+
+    // Draw nodes
+    keys.forEach(function (k) {
+      const n = EVIDENCE_DB[k];
+      const unlocked = state.clues.indexOf(k) !== -1;
+      const selected = state.selectedNode === k;
+
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, selected ? 26 : 21, 0, Math.PI * 2);
+      ctx.fillStyle = unlocked ? (selected ? "#134e4a" : "#0f2942") : "#0b1220";
+      ctx.fill();
+      ctx.lineWidth = selected ? 3 : 2;
+      ctx.strokeStyle = unlocked ? (selected ? "#fbbf24" : "#2dd4bf") : "#334155";
+      ctx.stroke();
+
+      ctx.fillStyle = unlocked ? "#f8fafc" : "#475569";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(unlocked ? n.short : "LOCKED", n.x, n.y + 40);
+
+      ctx.fillStyle = unlocked ? "#2dd4bf" : "#475569";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(unlocked ? "OK" : "?", n.x, n.y + 4);
+    });
+    ctx.textAlign = "left";
+
+    // Update node detail box
+    const detail = document.getElementById("nodeDetail");
+    const sel = EVIDENCE_DB[state.selectedNode];
+    if (sel && state.clues.indexOf(sel.id) !== -1) {
+      detail.innerHTML = "<strong style='color:#fbbf24;'>" + sel.title + "</strong><br>" + sel.summary;
+    } else {
+      detail.textContent = "Locked forensic node. Run terminal scans and lock both Spectrum Lab carriers to reveal this connection.";
+    }
+  }
+
+  function switchView(viewName) {
+    state.activeView = viewName;
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
+    });
+    document.querySelectorAll(".view-container").forEach(function (vc) {
+      vc.classList.toggle("active", vc.id === "view-" + viewName);
+    });
+    playTone(440, 0.04, "sine", 0.025);
+    renderAll();
+  }
+
+  function renderAll() {
+    // Counters
+    document.getElementById("clueCounter").textContent = "CLUES: " + state.clues.length + " / 7";
+    document.getElementById("endingCounter").textContent = "ENDINGS: " + state.endingsUnlocked.length + " / 3";
+    document.getElementById("cluePct").textContent = Math.round(state.clues.length / 7 * 100) + "%";
+    document.getElementById("soundToggle").textContent = "AUDIO: " + (state.soundOn ? "ON" : "OFF");
+
+    // Telemetry status
+    const aLocked = state.lockedChannels.indexOf("alpha") !== -1;
+    const bLocked = state.lockedChannels.indexOf("beta") !== -1;
+    const aEl = document.getElementById("alphaStatus");
+    const bEl = document.getElementById("betaStatus");
+    aEl.textContent = aLocked ? "DECODED" : "UNDECIPHERED";
+    aEl.style.color = aLocked ? "#4ade80" : "#fbbf24";
+    bEl.textContent = bLocked ? "DECODED" : "UNDECIPHERED";
+    bEl.style.color = bLocked ? "#4ade80" : "#fbbf24";
+
+    document.getElementById("fiberStatus").textContent = state.activeEnding ? "400 Gbps RESTORED" : "0.00 Gbps";
+    document.getElementById("phaseBadge").textContent = state.activeEnding
+      ? "CASE CLOSED"
+      : (state.clues.indexOf("whistle") !== -1 ? "PHASE: FINAL VERDICT" : "PHASE: ACTIVE TRACE");
+
+    // Terminal logs
+    const stream = document.getElementById("logStream");
+    stream.innerHTML = "";
+    state.logs.forEach(function (entry) {
+      const div = document.createElement("div");
+      div.className = "log-entry " + entry.kind;
+      div.innerHTML = "<span class='log-tag'>[" + entry.tag + "]</span>" + entry.text;
+      stream.appendChild(div);
+    });
+    stream.scrollTop = stream.scrollHeight;
+
+    // Choices bar
+    const cbar = document.getElementById("choicesBar");
+    cbar.innerHTML = "";
+    getChoices().forEach(function (ch) {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn" + (ch.primary ? " primary" : "");
+      btn.textContent = ch.label;
+      btn.addEventListener("click", ch.action);
+      cbar.appendChild(btn);
+    });
+
+    // Spectrum controls
+    document.getElementById("freqSlider").value = state.tuner.freq;
+    document.getElementById("phaseSlider").value = state.tuner.phase;
+    document.getElementById("filterSlider").value = state.tuner.filter;
+    document.getElementById("freqVal").textContent = state.tuner.freq + ".0 MHz";
+    document.getElementById("phaseVal").textContent = state.tuner.phase + " deg";
+    document.getElementById("filterVal").textContent = state.tuner.filter.toFixed(1) + " Q";
+    const snr = computeSNR();
+    document.getElementById("snrVal").textContent = snr + "%";
+    document.getElementById("snrBar").style.width = snr + "%";
+
+    document.getElementById("chanAlphaBtn").className = "chan-btn" + (state.activeChannel === "alpha" ? " active" : "") + (aLocked ? " locked" : "");
+    document.getElementById("chanBetaBtn").className = "chan-btn" + (state.activeChannel === "beta" ? " active" : "") + (bLocked ? " locked" : "");
+
+    // Right sidebar clues
+    const clist = document.getElementById("clueList");
+    clist.innerHTML = "";
+    state.clues.forEach(function (cid) {
+      const c = EVIDENCE_DB[cid];
+      if (!c) return;
+      const item = document.createElement("div");
+      item.className = "clue-item";
+      item.innerHTML = "<div class='ct'>" + c.title + "</div><div class='cd'>" + c.summary + "</div>";
+      item.addEventListener("click", function () {
+        state.selectedNode = cid;
+        switchView("graph");
+      });
+      clist.appendChild(item);
+    });
+
+    // Ending banner
+    const ebox = document.getElementById("endingBox");
+    if (state.activeEnding && ENDINGS[state.activeEnding]) {
+      const eo = ENDINGS[state.activeEnding];
+      ebox.style.display = "block";
+      ebox.innerHTML = "<h3>" + eo.code + "</h3><div>" + eo.summary + "</div>";
+    } else {
+      ebox.style.display = "none";
+    }
+
+    drawSpectrumFrame();
+    drawEvidenceGraph();
+  }
+
+  function resetCase() {
+    state.step = "intro";
+    state.clues = ["outage"];
+    state.lockedChannels = [];
+    state.activeEnding = null;
+    state.selectedNode = "outage";
+    state.tuner = { freq: 142, phase: 30, filter: 4.0 };
+    seedIntro();
+    saveState();
+    switchView("terminal");
+  }
+
+  function applyDemoModeIfRequested() {
+    const params = new URLSearchParams(window.location.search);
+    const demo = params.get("demo");
+    if (!demo) return false;
+    if (demo === "terminal") {
+      state.clues = ["outage", "vent04", "badge449"];
+      state.lockedChannels = [];
+      state.activeEnding = null;
+      seedIntro();
+      addLog("cmd", "EXEC", "scan --sector vent-shaft-04 --window 02:13:55..02:14:15");
+      addLog("clue", "EVIDENCE LOGGED", EVIDENCE_DB.vent04.title + " -- " + EVIDENCE_DB.vent04.summary);
+      addLog("cmd", "EXEC", "audit --badge 449 --yards west-oakland,sf-shore");
+      addLog("clue", "EVIDENCE LOGGED", EVIDENCE_DB.badge449.title + " -- " + EVIDENCE_DB.badge449.summary);
+      switchView("terminal");
+      return true;
+    }
+    if (demo === "spectrum") {
+      state.clues = ["outage", "vent04", "badge449", "splice11b"];
+      state.lockedChannels = ["alpha"];
+      state.activeChannel = "beta";
+      state.tuner = { freq: 214, phase: 58, filter: 8.5 };
+      state.activeEnding = null;
+      seedIntro();
+      switchView("spectrum");
+      return true;
+    }
+    if (demo === "graph") {
+      state.clues = ["outage", "vent04", "badge449", "splice11b", "bypass", "darkpool", "whistle"];
+      state.lockedChannels = ["alpha", "beta"];
+      state.endingsUnlocked = ["architect"];
+      state.activeEnding = "architect";
+      state.selectedNode = "whistle";
+      seedIntro();
+      switchView("graph");
+      return true;
+    }
+    return false;
+  }
+
+  // Event bindings
+  document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      switchView(btn.getAttribute("data-view"));
+    });
+  });
+
+  document.getElementById("soundToggle").addEventListener("click", function () {
+    state.soundOn = !state.soundOn;
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", resetCase);
+
+  document.getElementById("cliInput").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      handleCliCommand(ev.target.value);
+      ev.target.value = "";
+    }
+  });
+
+  ["freqSlider", "phaseSlider", "filterSlider"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () {
+      state.tuner.freq = parseInt(document.getElementById("freqSlider").value, 10);
+      state.tuner.phase = parseInt(document.getElementById("phaseSlider").value, 10);
+      state.tuner.filter = parseFloat(document.getElementById("filterSlider").value);
+      playTone(220 + computeSNR() * 3, 0.03, "sine", 0.015);
+      renderAll();
+    });
+  });
+
+  document.getElementById("chanAlphaBtn").addEventListener("click", function () {
+    state.activeChannel = "alpha";
+    renderAll();
+  });
+
+  document.getElementById("chanBetaBtn").addEventListener("click", function () {
+    state.activeChannel = "beta";
+    renderAll();
+  });
+
+  document.getElementById("lockCarrierBtn").addEventListener("click", attemptCarrierLock);
+
+  document.getElementById("graphCanvas").addEventListener("click", function (ev) {
+    const canvas = ev.target;
+    const rect = canvas.getBoundingClientRect();
+    const sx = (ev.clientX - rect.left) * (canvas.width / rect.width);
+    const sy = (ev.clientY - rect.top) * (canvas.height / rect.height);
+    Object.keys(EVIDENCE_DB).forEach(function (k) {
+      const n = EVIDENCE_DB[k];
+      const d = Math.hypot(sx - n.x, sy - n.y);
+      if (d <= 28) {
+        state.selectedNode = k;
+        playTone(480, 0.05, "triangle", 0.03);
+        renderAll();
+      }
+    });
+  });
+
+  // Boot
+  if (!applyDemoModeIfRequested()) {
+    if (!loadState() || state.logs.length === 0) {
+      seedIntro();
+      saveState();
+    }
+    renderAll();
+  }
+
+  // Smooth animation loop
+  setInterval(function () {
+    animPhase += 0.14;
+    if (state.activeView === "spectrum") {
+      drawSpectrumFrame();
+    }
+  }, 60);
+})();
+</script>
+</body>
+</html>

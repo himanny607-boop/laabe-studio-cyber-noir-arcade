@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Embarcadero Node 250: The Final Audit</title>
+<style>
+:root {
+  --bg: #070b14;
+  --panel: #0d1525;
+  --panel2: #121e33;
+  --border: #223454;
+  --text: #e2ecf8;
+  --muted: #8aa2c2;
+  --gold: #f5b942;
+  --teal: #34e0c4;
+  --red: #ff5b6e;
+  --blue: #58a6ff;
+  --ok: #38d37f;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: radial-gradient(circle at 18% 0%, #13223c 0%, var(--bg) 52%);
+  color: var(--text);
+  min-height: 100vh;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: rgba(9, 15, 28, 0.94);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.brand p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pill {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--text);
+}
+.pill strong { color: var(--teal); }
+.btn {
+  background: #172844;
+  color: var(--text);
+  border: 1px solid #2e4a77;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.btn:hover { background: #1f3559; border-color: var(--teal); }
+.btn:active { transform: translateY(1px); }
+.btn-gold {
+  background: linear-gradient(135deg, #c98c1e, #f5b942);
+  color: #09111f;
+  border-color: #ffd370;
+}
+.btn-gold:hover { background: linear-gradient(135deg, #dda02a, #ffca5c); }
+.btn-danger {
+  background: #3a1520;
+  border-color: #a63448;
+  color: #ffd5dc;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(11, 18, 33, 0.72);
+}
+.tab {
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tab.active {
+  background: var(--panel);
+  color: var(--gold);
+  border-color: var(--border);
+}
+main {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 18px 20px 36px;
+}
+.view { display: none; }
+.view.active { display: block; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 960px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--teal);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+canvas {
+  width: 100%;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid #1e3150;
+  background: #050a12;
+}
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+.diff-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 820px) {
+  .diff-box { grid-template-columns: 1fr; }
+}
+.code-pane {
+  background: #060c17;
+  border: 1px solid #1d2f4d;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.code-pane h3 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.diff-line {
+  padding: 4px 6px;
+  border-radius: 4px;
+  margin: 3px 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.diff-ok { color: #b7d0ec; }
+.diff-bad {
+  background: rgba(255, 91, 110, 0.13);
+  border-left: 3px solid var(--red);
+  color: #ffc5cc;
+  cursor: pointer;
+}
+.diff-bad:hover { background: rgba(255, 91, 110, 0.25); }
+.diff-bad.flagged {
+  background: rgba(56, 211, 127, 0.16);
+  border-left-color: var(--ok);
+  color: #c2ffd9;
+}
+.sql-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sql-bar input {
+  flex: 1;
+  background: #060c17;
+  border: 1px solid #284169;
+  border-radius: 8px;
+  color: var(--teal);
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #1b2c49;
+}
+th {
+  background: #101d34;
+  color: var(--gold);
+  font-weight: 600;
+}
+tr.suspicious td { background: rgba(255, 91, 110, 0.1); }
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.b-red { background: rgba(255, 91, 110, 0.2); color: #ff8e9b; border: 1px solid #ff5b6e; }
+.b-ok { background: rgba(56, 211, 127, 0.2); color: #7ef2af; border: 1px solid #38d37f; }
+.b-gold { background: rgba(245, 185, 66, 0.2); color: #ffd67a; border: 1px solid #f5b942; }
+.evidence-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.ev-item {
+  background: #0a1222;
+  border: 1px solid #1f3354;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.ev-item.unlocked {
+  border-color: var(--teal);
+  background: #0d1d2d;
+}
+.ev-item h4 {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  color: var(--gold);
+}
+.ev-item p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.node-detail {
+  background: #08101e;
+  border: 1px solid #233b61;
+  border-radius: 10px;
+  padding: 14px;
+  min-height: 220px;
+}
+.verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+@media (max-width: 860px) {
+  .verdict-grid { grid-template-columns: 1fr; }
+}
+.select-box {
+  background: #08101e;
+  border: 1px solid #243c63;
+  border-radius: 10px;
+  padding: 12px;
+}
+.select-box label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.select-box select {
+  width: 100%;
+  background: #101d34;
+  color: var(--text);
+  border: 1px solid #304f80;
+  border-radius: 6px;
+  padding: 9px;
+  font-size: 13px;
+}
+.ending-banner {
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 16px;
+  border: 2px solid var(--border);
+  background: #091324;
+  display: none;
+}
+.ending-banner.show { display: block; }
+.toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  background: #10243d;
+  border: 1px solid var(--teal);
+  color: #e9fffb;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+  z-index: 40;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+footer {
+  text-align: center;
+  padding: 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+  border-top: 1px solid #17253e;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>EMBARCADERO NODE 250: THE FINAL AUDIT</h1>
+    <p>San Francisco Pier 14 Cable Landing Station &bull; Quarter-Thousand Forensic Noir Detective</p>
+  </div>
+  <div class="hud">
+    <div class="pill">Evidence: <strong id="hud-ev">0 / 8</strong></div>
+    <div class="pill">Tamper Flags: <strong id="hud-diff">0 / 4</strong></div>
+    <div class="pill">Endings: <strong id="hud-end">0 / 3</strong></div>
+    <button class="btn" id="btn-audio" type="button">Audio: OFF</button>
+    <button class="btn btn-danger" id="btn-reset" type="button">Reset Case</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="scope" type="button">1. Fiber Oscilloscope &amp; Tamper Diff</button>
+  <button class="tab" data-tab="sql" type="button">2. SQLite 4-Table Audit Terminal</button>
+  <button class="tab" data-tab="graph" type="button">3. 8-Node Causal Graph</button>
+  <button class="tab" data-tab="verdict" type="button">4. Final Audit Verdict (3 Endings)</button>
+</nav>
+
+<main>
+  <!-- VIEW 1: OSCILLOSCOPE + SITEMAP TAMPER DIFF -->
+  <section id="view-scope" class="view active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Trans-Pacific Fiber Latency Oscilloscope (Pier 14 Node 250)</span>
+          <span class="badge b-gold mono" id="scope-status">LIVE 60 FPS</span>
+        </h2>
+        <p class="sub">
+          Inspect live optical RTT waveforms from San Francisco Embarcadero to Tokyo &amp; Singapore. Switch to the
+          <strong>SFO-250-B (Subsea Trunk)</strong> channel, wait for the anomalous <strong>+18.4ms Ghost Relay spike</strong>,
+          and click <strong>Freeze &amp; Capture Anomaly</strong> to lock forensic packet telemetry.
+        </p>
+        <canvas id="scopeCanvas" width="760" height="270"></canvas>
+        <div class="controls-row">
+          <button class="btn" id="ch-a" type="button">CH-A: SFO-TYO Primary (104.2ms)</button>
+          <button class="btn btn-gold" id="ch-b" type="button">CH-B: SFO-250-B Trunk (ANOMALY)</button>
+          <button class="btn" id="ch-c" type="button">CH-C: SFO-SGP Backup (168.1ms)</button>
+          <button class="btn" id="btn-freeze" type="button">Freeze &amp; Capture Anomaly</button>
+        </div>
+        <div class="sub mono" id="scope-readout" style="margin-top:10px;color:#8ad8ff;">
+          Channel: SFO-250-B | Baseline RTT: 104.0 ms | Current Peak: scanning...
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Case Briefing &amp; Evidence Locker</span>
+          <span class="badge b-ok mono" id="save-state">AUTOSAVED</span>
+        </h2>
+        <p class="sub">
+          At 23:20 PT, forty minutes before Laabe Studio seals the 250-SKU quarterly ledger, automated checksum monitors at
+          Embarcadero Node 250 detected silent drift. Static edge routing, <span class="mono">sitemap.xml</span>, and
+          JSON-LD publisher entities were altered without a release ticket. Gather evidence across all three consoles before
+          submitting your Final Audit Verdict.
+        </p>
+        <div class="evidence-list" id="evidence-locker"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Static Edge &amp; Sitemap Tamper Diff Workbench</span>
+        <span class="badge b-red mono">CLICK ALL 4 TAMPERED LINES ON RIGHT</span>
+      </h2>
+      <p class="sub">
+        Compare the cryptographically signed Golden Snapshot (left) against the live Edge Deployment at Pier 14 Node 250 (right).
+        Click each highlighted red line on the right pane to log all four tampering vectors.
+      </p>
+      <div class="diff-box mono">
+        <div class="code-pane">
+          <h3>Signed Golden Baseline (SHA-256 Verified)</h3>
+          <div class="diff-line diff-ok">&lt;link rel=&quot;canonical&quot; href=&quot;https://laabe-studio.pages.dev/vault-250/&quot;&gt;</div>
+          <div class="diff-line diff-ok">"@id": "https://laabe-studio.pages.dev/#organization"</div>
+          <div class="diff-line diff-ok">&lt;loc&gt;https://laabe-studio.pages.dev/tools/&lt;/loc&gt;&lt;lastmod&gt;2027-05-01&lt;/lastmod&gt;</div>
+          <div class="diff-line diff-ok">/checkout/team-vault  https://quantong4.gumroad.com/l/vault250  302</div>
+        </div>
+        <div class="code-pane">
+          <h3>Live Edge Node 250 Payload (Drift Detected)</h3>
+          <div class="diff-line diff-bad" data-diff="D1">&lt;link rel=&quot;canonical&quot; href=&quot;https://mirror-250-relay.invalid/vault-250/&quot;&gt;  [TAMPER: CANONICAL HIJACK]</div>
+          <div class="diff-line diff-bad" data-diff="D2">"@id": "https://shadow-syndicate.invalid/#org"  [TAMPER: JSON-LD ENTITY SPOOF]</div>
+          <div class="diff-line diff-bad" data-diff="D3">&lt;loc&gt;https://laabe-studio.pages.dev/tools/&lt;/loc&gt;&lt;lastmod&gt;2027-05-14T23:19Z&lt;/lastmod&gt;  [TAMPER: SITEMAP POISON]</div>
+          <div class="diff-line diff-bad" data-diff="D4">/checkout/team-vault  https://ghost-pay-node250.invalid/skim  302  [TAMPER: CHECKOUT SKIM]</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: SQLITE 4-TABLE AUDIT TERMINAL -->
+  <section id="view-sql" class="view">
+    <div class="card">
+      <h2>
+        <span>4-Table Forensic SQLite Audit Terminal</span>
+        <span class="badge b-gold mono">TABLES: edge_deployments | cable_telemetry | sitemap_revisions | settlement_ledgers</span>
+      </h2>
+      <p class="sub">
+        Run read-only SQL queries against the Node 250 forensic snapshot. Use quick presets or type your own
+        <span class="mono">SELECT ... FROM &lt;table&gt; [WHERE col = 'val'] [ORDER BY col DESC]</span> query.
+        Uncovering anomalous rows automatically records forensic evidence into your locker.
+      </p>
+      <div class="sql-bar">
+        <input id="sql-input" class="mono" type="text" value="SELECT * FROM edge_deployments WHERE sig_status = 'UNSIGNED'" aria-label="SQL query input">
+        <button class="btn btn-gold" id="btn-run-sql" type="button">Execute SQL</button>
+      </div>
+      <div class="preset-row">
+        <button class="btn" data-sql="SELECT * FROM edge_deployments ORDER BY deployed_at DESC" type="button">All Edge Deployments</button>
+        <button class="btn" data-sql="SELECT * FROM edge_deployments WHERE sig_status = 'UNSIGNED'" type="button">Unsigned Deploys</button>
+        <button class="btn" data-sql="SELECT * FROM cable_telemetry WHERE rtt_ms > 118" type="button">Fiber Spikes (&gt;118ms)</button>
+        <button class="btn" data-sql="SELECT * FROM sitemap_revisions WHERE approved_ticket = 'NONE'" type="button">Unapproved Sitemap Edits</button>
+        <button class="btn" data-sql="SELECT * FROM settlement_ledgers WHERE status = 'DIVERTED'" type="button">Diverted Vault Payouts</button>
+      </div>
+      <div id="sql-meta" class="sub mono" style="color:var(--teal);">Ready. 4 forensic tables mounted in local read-only memory.</div>
+      <div style="overflow-x:auto;">
+        <table id="sql-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: 8-NODE CAUSAL GRAPH -->
+  <section id="view-graph" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>8-Node Causal Evidence Graph</span>
+          <span class="badge b-gold mono">CLICK ANY NODE TO INSPECT</span>
+        </h2>
+        <p class="sub">
+          Nodes illuminate automatically as you capture fiber telemetry, flag tampered static routes, and query the four
+          SQLite audit tables. Click any node to examine its exact causal role in the Pier 14 Node 250 breach.
+        </p>
+        <canvas id="graphCanvas" width="760" height="440"></canvas>
+      </div>
+      <div class="card">
+        <h2><span>Selected Node Forensic Dossier</span></h2>
+        <div class="node-detail" id="node-detail">
+          <h3 style="margin-top:0;color:var(--gold);">Select a node on the causal canvas</h3>
+          <p class="sub">
+            Eight interconnected nodes form the complete attack chain across Pier 14, Edge CDN deployments, Sitemap/JSON-LD
+            manipulation, Ghost Relay interception, and human operator badges.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: FINAL VERDICT (3 ENDINGS) -->
+  <section id="view-verdict" class="view">
+    <div class="card">
+      <h2>
+        <span>Final Audit Verdict Desk &mdash; Embarcadero Node 250 Seal</span>
+        <span class="badge b-gold mono">3 POSSIBLE ENDINGS</span>
+      </h2>
+      <p class="sub">
+        Select the responsible insider, the primary technical vector, and the containment protocol before the 00:00 PT
+        quarter-thousand ledger lock. Your accuracy and collected evidence determine which of the 3 endings you unlock.
+      </p>
+      <div class="verdict-grid">
+        <div class="select-box">
+          <label for="sel-suspect">1. Primary Insider Responsible</label>
+          <select id="sel-suspect">
+            <option value="">-- Choose Operator --</option>
+            <option value="marcus">Marcus Chen (Badge MC-250, Infra Edge Lead)</option>
+            <option value="evelyn">Evelyn Vance (Badge EV-104, Finance Director)</option>
+            <option value="tariq">Tariq Al-Mansoor (Badge TA-088, Subsea Ops)</option>
+            <option value="external">External Automated Botnet Only</option>
+          </select>
+        </div>
+        <div class="select-box">
+          <label for="sel-vector">2. Core Compromise Vector</label>
+          <select id="sel-vector">
+            <option value="">-- Choose Technical Vector --</option>
+            <option value="combo">Unsigned Edge Push + Sitemap/JSON-LD Hijack + 18.4ms Ghost Relay</option>
+            <option value="dns">Public Registrar DNS Expiration</option>
+            <option value="hardware">Subsea Fiber Anchor Cut Near Tokyo</option>
+          </select>
+        </div>
+        <div class="select-box">
+          <label for="sel-action">3. Containment &amp; Seal Protocol</label>
+          <select id="sel-action">
+            <option value="">-- Choose Action --</option>
+            <option value="rollback">Revoke Badge MC-250, Pin Golden SHA-256 Snapshot &amp; Isolate Pier 14 Ghost Tap</option>
+            <option value="freeze">Hard-Freeze All 9 Global Storefronts for 6 Hours Pending Review</option>
+            <option value="approve">Sign Off Ledger As-Is &amp; Patch Next Sprint</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls-row">
+        <button class="btn btn-gold" id="btn-submit-verdict" type="button">Submit Final Audit Verdict</button>
+        <span class="sub mono" id="verdict-hint" style="margin:0;">Tip: Collect at least 6/8 evidence items for S-Rank True Audit.</span>
+      </div>
+      <div class="ending-banner" id="ending-banner"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Embarcadero Node 250: The Final Audit &bull; Laabe Studio (QuanTong Master Inc) &bull; 100% Offline Single-File HTML5 Noir Game &bull; Zero External Assets
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch16_embarcadero_node250_v1";
+
+  var EVIDENCE_DEFS = [
+    { id: "EV1", title: "EV-01: +18.4ms Ghost Relay Spike", desc: "Captured optical tap anomaly on SFO-250-B trunk (122.4ms vs 104.0ms baseline)." },
+    { id: "EV2", title: "EV-02: Canonical Route Hijack", desc: "Flagged canonical URL redirect toward mirror-250-relay.invalid." },
+    { id: "EV3", title: "EV-03: JSON-LD Entity Spoof", desc: "Flagged Organization @id rewrite pointing to shadow-syndicate.invalid." },
+    { id: "EV4", title: "EV-04: Sitemap & Checkout Skim", desc: "Flagged poisoned lastmod & /checkout/team-vault 302 skim redirect." },
+    { id: "EV5", title: "EV-05: Unsigned Deploy by MC-250", desc: "SQLite edge_deployments confirms Marcus Chen pushed deploy #D-2509 unsigned." },
+    { id: "EV6", title: "EV-06: Pier 14 Optical Tap Telemetry", desc: "SQLite cable_telemetry links extra hop RELAY-P14X directly to 122.4ms spike." },
+    { id: "EV7", title: "EV-07: Unapproved Sitemap Revision", desc: "SQLite sitemap_revisions proves MC-250 edited sitemap.xml without ticket." },
+    { id: "EV8", title: "EV-08: Diverted $249 Vault Payouts", desc: "SQLite settlement_ledgers reveals 14 Team Vault orders diverted to offshore acct." }
+  ];
+
+  var DB = {
+    edge_deployments: [
+      { deploy_id: "D-2506", operator_badge: "EV-104", operator_name: "Evelyn Vance", target_node: "SFO-250-A", deployed_at: "2027-05-14 18:10 PT", sig_status: "SIGNED_OK", sha_prefix: "9a4f2c10" },
+      { deploy_id: "D-2507", operator_badge: "TA-088", operator_name: "Tariq Al-Mansoor", target_node: "SFO-250-A", deployed_at: "2027-05-14 20:45 PT", sig_status: "SIGNED_OK", sha_prefix: "7c11be84" },
+      { deploy_id: "D-2508", operator_badge: "MC-250", operator_name: "Marcus Chen", target_node: "SFO-250-B", deployed_at: "2027-05-14 23:14 PT", sig_status: "UNSIGNED", sha_prefix: "dead250a" },
+      { deploy_id: "D-2509", operator_badge: "MC-250", operator_name: "Marcus Chen", target_node: "SFO-250-B", deployed_at: "2027-05-14 23:19 PT", sig_status: "UNSIGNED", sha_prefix: "dead250f" }
+    ],
+    cable_telemetry: [
+      { frame_id: "F-9901", channel: "SFO-TYO-A", rtt_ms: 104.2, extra_hop: "NONE", checksum: "VALID", recorded_at: "23:15:00" },
+      { frame_id: "F-9902", channel: "SFO-250-B", rtt_ms: 104.0, extra_hop: "NONE", checksum: "VALID", recorded_at: "23:18:12" },
+      { frame_id: "F-9903", channel: "SFO-250-B", rtt_ms: 122.4, extra_hop: "RELAY-P14X", checksum: "DRIFT_WARN", recorded_at: "23:19:44" },
+      { frame_id: "F-9904", channel: "SFO-250-B", rtt_ms: 122.6, extra_hop: "RELAY-P14X", checksum: "DRIFT_WARN", recorded_at: "23:20:05" },
+      { frame_id: "F-9905", channel: "SFO-SGP-C", rtt_ms: 168.1, extra_hop: "NONE", checksum: "VALID", recorded_at: "23:20:10" }
+    ],
+    sitemap_revisions: [
+      { rev_id: "REV-81", operator_badge: "TA-088", file_path: "sitemap.xml", approved_ticket: "OPS-410", canonical_host: "laabe-studio.pages.dev", edited_at: "2027-05-01 09:00 PT" },
+      { rev_id: "REV-82", operator_badge: "EV-104", file_path: "tools/index.html", approved_ticket: "OPS-418", canonical_host: "laabe-studio.pages.dev", edited_at: "2027-05-10 14:22 PT" },
+      { rev_id: "REV-83", operator_badge: "MC-250", file_path: "sitemap.xml", approved_ticket: "NONE", canonical_host: "mirror-250-relay.invalid", edited_at: "2027-05-14 23:19 PT" },
+      { rev_id: "REV-84", operator_badge: "MC-250", file_path: "_redirects", approved_ticket: "NONE", canonical_host: "ghost-pay-node250.invalid", edited_at: "2027-05-14 23:19 PT" }
+    ],
+    settlement_ledgers: [
+      { batch_id: "SKU-247", product_tier: "Solo Playbook ($29)", orders: 42, usd_total: 1218, destination: "QUAN_MASTER_TREASURY", status: "CLEARED" },
+      { batch_id: "SKU-248", product_tier: "Domain Suite ($79)", orders: 19, usd_total: 1501, destination: "QUAN_MASTER_TREASURY", status: "CLEARED" },
+      { batch_id: "SKU-249", product_tier: "36-Tools Kit ($49)", orders: 28, usd_total: 1372, destination: "QUAN_MASTER_TREASURY", status: "CLEARED" },
+      { batch_id: "SKU-250", product_tier: "Team & Agency Vault ($249)", orders: 14, usd_total: 3486, destination: "GHOST_ESCROW_991", status: "DIVERTED" }
+    ]
+  };
+
+  var NODES = [
+    { id: "N1", x: 110, y: 95, label: "Pier 14 Tap", ev: "EV1", role: "Physical Optical Splice", detail: "Subsea fiber landing rack at Embarcadero Pier 14 shows an unauthorized passive splitter adding +18.4ms delay on SFO-250-B." },
+    { id: "N2", x: 320, y: 80, label: "Ghost Relay", ev: "EV6", role: "Packet Injection Proxy", detail: "Hop RELAY-P14X intercepts unsigned edge sync packets and injects custom headers during the 23:19 PT window." },
+    { id: "N3", x: 560, y: 95, label: "Unsigned Push", ev: "EV5", role: "Edge Deploy Pipeline", detail: "Deploys D-2508 and D-2509 bypassed CI cryptographic signing using local override privileges tied to Badge MC-250." },
+    { id: "N4", x: 130, y: 240, label: "Canonical Hijack", ev: "EV2", role: "Static HTML Meta", detail: "Canonical tags on /vault-250/ were rewritten to mirror-250-relay.invalid to bleed organic search equity." },
+    { id: "N5", x: 350, y: 220, label: "JSON-LD Spoof", ev: "EV3", role: "Entity Graph Poison", detail: "Organization @id reference swapped to shadow-syndicate.invalid, severing authority from Laabe Studio." },
+    { id: "N6", x: 590, y: 235, label: "Sitemap & 302", ev: "EV4", role: "Checkout Redirect", detail: "REV-83 and REV-84 injected a 302 redirect on /checkout/team-vault forwarding buyers to a skimming endpoint." },
+    { id: "N7", x: 220, y: 365, label: "Diverted Vaults", ev: "EV8", role: "Financial Impact", detail: "14 orders of the $249 Team & Agency Vault ($3,486) in Batch SKU-250 were diverted to GHOST_ESCROW_991." },
+    { id: "N8", x: 510, y: 365, label: "Marcus Chen", ev: "EV7", role: "Primary Suspect (MC-250)", detail: "Infra Edge Lead Marcus Chen holds Pier 14 physical rack clearance and authored both unapproved revisions REV-83 and REV-84." }
+  ];
+
+  var EDGES = [
+    ["N1", "N2"], ["N2", "N3"], ["N3", "N4"], ["N3", "N5"],
+    ["N3", "N6"], ["N6", "N7"], ["N8", "N1"], ["N8", "N3"], ["N8", "N6"]
+  ];
+
+  var state = {
+    evidence: {},
+    diffs: {},
+    endings: {},
+    channel: "B",
+    frozen: false,
+    selectedNode: "N1",
+    audioOn: false
+  };
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          state.evidence = parsed.evidence || {};
+          state.diffs = parsed.diffs || {};
+          state.endings = parsed.endings || {};
+        }
+      }
+    } catch (e) {
+      // Ignore storage restrictions
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        evidence: state.evidence,
+        diffs: state.diffs,
+        endings: state.endings
+      }));
+    } catch (e) {
+      // Ignore storage restrictions
+    }
+    var badge = document.getElementById("save-state");
+    if (badge) {
+      badge.textContent = "SAVED " + new Date().toTimeString().slice(0, 8);
+    }
+  }
+
+  // Web Audio Synthesizer (zero external audio files)
+  var audioCtx = null;
+  var humOsc = null;
+  var humGain = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) { audioCtx = new Ctx(); }
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, dur, type, vol) {
+    if (!state.audioOn) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + (dur || 0.16));
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + (dur || 0.16));
+  }
+
+  function toggleAudio() {
+    state.audioOn = !state.audioOn;
+    var btn = document.getElementById("btn-audio");
+    btn.textContent = state.audioOn ? "Audio: ON" : "Audio: OFF";
+    if (state.audioOn) {
+      ensureAudio();
+      if (audioCtx && !humOsc) {
+        humOsc = audioCtx.createOscillator();
+        humGain = audioCtx.createGain();
+        humOsc.type = "triangle";
+        humOsc.frequency.value = 54;
+        humGain.gain.value = 0.015;
+        humOsc.connect(humGain);
+        humGain.connect(audioCtx.destination);
+        humOsc.start();
+      } else if (humGain) {
+        humGain.gain.value = 0.015;
+      }
+      playTone(432, 0.18, "sine", 0.07);
+    } else if (humGain) {
+      humGain.gain.value = 0.0;
+    }
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { el.classList.remove("show"); }, 2800);
+  }
+
+  function unlockEvidence(evId) {
+    if (state.evidence[evId]) return;
+    state.evidence[evId] = true;
+    saveState();
+    renderHUD();
+    renderEvidenceLocker();
+    drawGraph();
+    playTone(540, 0.12, "triangle", 0.07);
+    setTimeout(function() { playTone(720, 0.18, "sine", 0.06); }, 95);
+    var found = EVIDENCE_DEFS.filter(function(x) { return x.id === evId; })[0];
+    showToast("Evidence Logged: " + (found ? found.title : evId));
+  }
+
+  function renderHUD() {
+    var evCount = Object.keys(state.evidence).length;
+    var diffCount = Object.keys(state.diffs).length;
+    var endCount = Object.keys(state.endings).length;
+    document.getElementById("hud-ev").textContent = evCount + " / 8";
+    document.getElementById("hud-diff").textContent = diffCount + " / 4";
+    document.getElementById("hud-end").textContent = endCount + " / 3";
+  }
+
+  function renderEvidenceLocker() {
+    var wrap = document.getElementById("evidence-locker");
+    wrap.innerHTML = "";
+    EVIDENCE_DEFS.forEach(function(item) {
+      var div = document.createElement("div");
+      var isOn = !!state.evidence[item.id];
+      div.className = "ev-item" + (isOn ? " unlocked" : "");
+      div.innerHTML = "<h4>" + (isOn ? "[LOCKED IN] " : "[UNCOLLECTED] ") + item.title + "</h4>" +
+        "<p>" + (isOn ? item.desc : "Investigate oscilloscope, tamper diff, or SQLite tables to uncover.") + "</p>";
+      wrap.appendChild(div);
+    });
+  }
+
+  // Tab navigation
+  document.querySelectorAll(".tab").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      playTone(320, 0.06, "square", 0.03);
+      var target = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab").forEach(function(b) { b.classList.remove("active"); });
+      document.querySelectorAll(".view").forEach(function(v) { v.classList.remove("active"); });
+      btn.classList.add("active");
+      document.getElementById("view-" + target).classList.add("active");
+      if (target === "graph") { drawGraph(); }
+    });
+  });
+
+  // Diff Workbench interaction
+  function syncDiffUI() {
+    document.querySelectorAll(".diff-bad").forEach(function(line) {
+      var id = line.getAttribute("data-diff");
+      if (state.diffs[id]) { line.classList.add("flagged"); }
+      else { line.classList.remove("flagged"); }
+    });
+  }
+
+  document.querySelectorAll(".diff-bad").forEach(function(line) {
+    line.addEventListener("click", function() {
+      var id = line.getAttribute("data-diff");
+      state.diffs[id] = true;
+      syncDiffUI();
+      saveState();
+      renderHUD();
+      if (id === "D1") unlockEvidence("EV2");
+      if (id === "D2") unlockEvidence("EV3");
+      if (state.diffs.D3 && state.diffs.D4) unlockEvidence("EV4");
+      else if (id === "D3" || id === "D4") {
+        playTone(460, 0.08, "sine", 0.05);
+        showToast("Flagged " + id + ". Flag both Sitemap & 302 Redirect lines to seal EV-04.");
+      }
+    });
+  });
+
+  // Oscilloscope Canvas Animation
+  var scopeCanvas = document.getElementById("scopeCanvas");
+  var sctx = scopeCanvas.getContext("2d");
+  var phase = 0;
+  var spikeActive = false;
+
+  function drawScope() {
+    var W = scopeCanvas.width;
+    var H = scopeCanvas.height;
+    sctx.fillStyle = "#050b15";
+    sctx.fillRect(0, 0, W, H);
+
+    // Grid
+    sctx.strokeStyle = "#12243f";
+    sctx.lineWidth = 1;
+    for (var gx = 0; gx <= W; gx += 40) {
+      sctx.beginPath(); sctx.moveTo(gx, 0); sctx.lineTo(gx, H); sctx.stroke();
+    }
+    for (var gy = 0; gy <= H; gy += 34) {
+      sctx.beginPath(); sctx.moveTo(0, gy); sctx.lineTo(W, gy); sctx.stroke();
+    }
+
+    // Threshold line
+    sctx.strokeStyle = "rgba(255, 91, 110, 0.45)";
+    sctx.setLineDash([6, 6]);
+    sctx.beginPath();
+    sctx.moveTo(0, 82);
+    sctx.lineTo(W, 82);
+    sctx.stroke();
+    sctx.setLineDash([]);
+    sctx.fillStyle = "#ff8594";
+    sctx.font = "11px monospace";
+    sctx.fillText("ANOMALY THRESHOLD (118.0 ms)", 12, 74);
+
+    // Waveform
+    var baseColor = state.channel === "B" ? "#f5b942" : (state.channel === "A" ? "#34e0c4" : "#58a6ff");
+    sctx.strokeStyle = baseColor;
+    sctx.lineWidth = 2.4;
+    sctx.beginPath();
+
+    var maxMs = state.channel === "C" ? 168.1 : 104.2;
+    spikeActive = false;
+    for (var x = 0; x < W; x += 2) {
+      var t = (x * 0.028) + phase;
+      var y = H * 0.62 + Math.sin(t) * 14 + Math.sin(t * 2.7) * 5;
+      if (state.channel === "B") {
+        var pulsePos = ((x + Math.floor(phase * 38)) % 340);
+        if (pulsePos > 140 && pulsePos < 192) {
+          var env = Math.sin(((pulsePos - 140) / 52) * Math.PI);
+          y -= env * 112;
+          maxMs = 122.4;
+          spikeActive = true;
+        }
+      }
+      if (x === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+
+    // Label
+    sctx.fillStyle = "#d8ebff";
+    sctx.font = "bold 12px monospace";
+    var chName = state.channel === "B" ? "SFO-250-B SUBSEA TRUNK" : (state.channel === "A" ? "SFO-TYO PRIMARY" : "SFO-SGP BACKUP");
+    sctx.fillText("CH: " + chName + " | PEAK RTT: " + maxMs.toFixed(1) + " ms", 12, 22);
+
+    var ro = document.getElementById("scope-readout");
+    ro.textContent = "Channel: " + chName + " | Baseline RTT: " + (state.channel === "C" ? "168.0" : "104.0") +
+      " ms | Current Peak: " + maxMs.toFixed(1) + " ms" + (spikeActive ? "  [+18.4ms GHOST RELAY PULSE DETECTED]" : "  [NOMINAL]");
+
+    if (!state.frozen) {
+      phase += 0.075;
+      requestAnimationFrame(drawScope);
+    }
+  }
+
+  document.getElementById("ch-a").addEventListener("click", function() { state.channel = "A"; playTone(380, 0.06, "sine", 0.04); if (state.frozen) drawScope(); });
+  document.getElementById("ch-b").addEventListener("click", function() { state.channel = "B"; playTone(480, 0.06, "sine", 0.04); if (state.frozen) drawScope(); });
+  document.getElementById("ch-c").addEventListener("click", function() { state.channel = "C"; playTone(340, 0.06, "sine", 0.04); if (state.frozen) drawScope(); });
+  document.getElementById("btn-freeze").addEventListener("click", function() {
+    state.frozen = !state.frozen;
+    document.getElementById("scope-status").textContent = state.frozen ? "FROZEN FRAME" : "LIVE 60 FPS";
+    if (state.frozen) {
+      drawScope();
+      if (state.channel === "B") {
+        unlockEvidence("EV1");
+      } else {
+        playTone(220, 0.14, "sawtooth", 0.04);
+        showToast("Channel is clean. Switch to CH-B (SFO-250-B Trunk) to capture the +18.4ms spike.");
+      }
+    } else {
+      requestAnimationFrame(drawScope);
+    }
+  });
+
+  // SQLite 4-Table Query Engine
+  function executeSQL(queryText) {
+    var q = queryText.trim().replace(/;+$/, "");
+    var m = q.match(/^SELECT\s+(.+?)\s+FROM\s+([a-z_]+)(?:\s+WHERE\s+([a-z_]+)\s*(=|>|<|!=)\s*('([^']*)'|([0-9.]+)))?(?:\s+ORDER\s+BY\s+([a-z_]+)(?:\s+(ASC|DESC))?)?$/i);
+    var meta = document.getElementById("sql-meta");
+    var thead = document.querySelector("#sql-table thead");
+    var tbody = document.querySelector("#sql-table tbody");
+
+    if (!m) {
+      meta.textContent = "Syntax hint: SELECT * FROM <table> [WHERE col = 'val' | col > 118] [ORDER BY col DESC]";
+      meta.style.color = "#ff8594";
+      playTone(190, 0.14, "sawtooth", 0.04);
+      return;
+    }
+
+    var colsExpr = m[1].trim();
+    var tblName = m[2].toLowerCase();
+    var wCol = m[3];
+    var wOp = m[4];
+    var wStr = m[6];
+    var wNum = m[7];
+    var ordCol = m[8];
+    var ordDir = (m[9] || "ASC").toUpperCase();
+
+    if (!DB[tblName]) {
+      meta.textContent = "Unknown table: " + tblName + ". Available: edge_deployments, cable_telemetry, sitemap_revisions, settlement_ledgers";
+      meta.style.color = "#ff8594";
+      return;
+    }
+
+    var rows = DB[tblName].slice();
+    if (wCol) {
+      var targetVal = (wNum !== undefined) ? parseFloat(wNum) : wStr;
+      rows = rows.filter(function(r) {
+        var v = r[wCol];
+        if (wOp === "=") return String(v).toUpperCase() === String(targetVal).toUpperCase();
+        if (wOp === "!=") return String(v).toUpperCase() !== String(targetVal).toUpperCase();
+        if (wOp === ">") return Number(v) > Number(targetVal);
+        if (wOp === "<") return Number(v) < Number(targetVal);
+        return true;
+      });
+    }
+    if (ordCol) {
+      rows.sort(function(a, b) {
+        var av = a[ordCol], bv = b[ordCol];
+        if (av < bv) return ordDir === "ASC" ? -1 : 1;
+        if (av > bv) return ordDir === "ASC" ? 1 : -1;
+        return 0;
+      });
+    }
+
+    var allCols = Object.keys(DB[tblName][0]);
+    var cols = colsExpr === "*" ? allCols : colsExpr.split(",").map(function(s) { return s.trim(); });
+
+    thead.innerHTML = "<tr>" + cols.map(function(c) { return "<th>" + c + "</th>"; }).join("") + "</tr>";
+    tbody.innerHTML = "";
+
+    rows.forEach(function(r) {
+      var isSusp = (r.sig_status === "UNSIGNED" || r.extra_hop === "RELAY-P14X" || r.approved_ticket === "NONE" || r.status === "DIVERTED");
+      var tr = document.createElement("tr");
+      if (isSusp) tr.className = "suspicious";
+      tr.innerHTML = cols.map(function(c) { return "<td class='mono'>" + (r[c] !== undefined ? r[c] : "") + "</td>"; }).join("");
+      tbody.appendChild(tr);
+
+      if (tblName === "edge_deployments" && r.sig_status === "UNSIGNED") unlockEvidence("EV5");
+      if (tblName === "cable_telemetry" && r.extra_hop === "RELAY-P14X") unlockEvidence("EV6");
+      if (tblName === "sitemap_revisions" && r.approved_ticket === "NONE") unlockEvidence("EV7");
+      if (tblName === "settlement_ledgers" && r.status === "DIVERTED") unlockEvidence("EV8");
+    });
+
+    meta.style.color = "var(--teal)";
+    meta.textContent = "Query OK on '" + tblName + "' -- returned " + rows.length + " row(s). Suspicious forensic entries highlighted in red.";
+    playTone(440, 0.07, "sine", 0.04);
+  }
+
+  document.getElementById("btn-run-sql").addEventListener("click", function() {
+    executeSQL(document.getElementById("sql-input").value);
+  });
+  document.getElementById("sql-input").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") executeSQL(this.value);
+  });
+  document.querySelectorAll("[data-sql]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var q = btn.getAttribute("data-sql");
+      document.getElementById("sql-input").value = q;
+      executeSQL(q);
+    });
+  });
+
+  // 8-Node Causal Graph Canvas
+  var graphCanvas = document.getElementById("graphCanvas");
+  var gctx = graphCanvas.getContext("2d");
+
+  function drawGraph() {
+    var W = graphCanvas.width;
+    var H = graphCanvas.height;
+    gctx.fillStyle = "#060c18";
+    gctx.fillRect(0, 0, W, H);
+
+    // Subtle radial backdrop
+    for (var gx = 0; gx <= W; gx += 48) {
+      gctx.strokeStyle = "#0f1e36";
+      gctx.beginPath(); gctx.moveTo(gx, 0); gctx.lineTo(gx, H); gctx.stroke();
+    }
+    for (var gy = 0; gy <= H; gy += 48) {
+      gctx.strokeStyle = "#0f1e36";
+      gctx.beginPath(); gctx.moveTo(0, gy); gctx.lineTo(W, gy); gctx.stroke();
+    }
+
+    var byId = {};
+    NODES.forEach(function(n) { byId[n.id] = n; });
+
+    // Edges
+    EDGES.forEach(function(pair) {
+      var a = byId[pair[0]], b = byId[pair[1]];
+      var active = !!state.evidence[a.ev] && !!state.evidence[b.ev];
+      gctx.strokeStyle = active ? "#f5b942" : "#223759";
+      gctx.lineWidth = active ? 2.6 : 1.5;
+      gctx.beginPath();
+      gctx.moveTo(a.x, a.y);
+      gctx.lineTo(b.x, b.y);
+      gctx.stroke();
+    });
+
+    // Nodes
+    NODES.forEach(function(n) {
+      var unlocked = !!state.evidence[n.ev];
+      var selected = state.selectedNode === n.id;
+      gctx.beginPath();
+      gctx.arc(n.x, n.y, selected ? 33 : 28, 0, Math.PI * 2);
+      gctx.fillStyle = unlocked ? "#112b3d" : "#0e1729";
+      gctx.fill();
+      gctx.lineWidth = selected ? 3.5 : 2;
+      gctx.strokeStyle = selected ? "#f5b942" : (unlocked ? "#34e0c4" : "#3a537a");
+      gctx.stroke();
+
+      gctx.fillStyle = unlocked ? "#e9fffb" : "#8aa2c2";
+      gctx.font = "bold 11px monospace";
+      gctx.textAlign = "center";
+      gctx.fillText(n.id, n.x, n.y - 3);
+      gctx.font = "11px sans-serif";
+      gctx.fillText(n.label, n.x, n.y + 13);
+    });
+    gctx.textAlign = "left";
+  }
+
+  function showNodeDetail(nodeId) {
+    var n = NODES.filter(function(x) { return x.id === nodeId; })[0];
+    if (!n) return;
+    state.selectedNode = nodeId;
+    drawGraph();
+    var unlocked = !!state.evidence[n.ev];
+    var box = document.getElementById("node-detail");
+    box.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+      "<h3 style='margin:0;color:var(--gold);'>" + n.id + " &mdash; " + n.label + "</h3>" +
+      "<span class='badge " + (unlocked ? "b-ok" : "b-red") + "'>" + (unlocked ? "VERIFIED (" + n.ev + ")" : "PENDING " + n.ev) + "</span></div>" +
+      "<p class='mono' style='color:var(--teal);font-size:12px;margin:8px 0;'>Role: " + n.role + "</p>" +
+      "<p style='color:var(--text);font-size:13.5px;line-height:1.6;'>" +
+      (unlocked ? n.detail : "Locked causal link. Capture evidence " + n.ev + " in the Oscilloscope, Tamper Diff, or SQLite Terminal to reveal full forensic dossier.") +
+      "</p>";
+  }
+
+  graphCanvas.addEventListener("click", function(e) {
+    var rect = graphCanvas.getBoundingClientRect();
+    var sx = (e.clientX - rect.left) * (graphCanvas.width / rect.width);
+    var sy = (e.clientY - rect.top) * (graphCanvas.height / rect.height);
+    for (var i = 0; i < NODES.length; i++) {
+      var n = NODES[i];
+      var dist = Math.hypot(sx - n.x, sy - n.y);
+      if (dist <= 36) {
+        playTone(420, 0.06, "triangle", 0.05);
+        showNodeDetail(n.id);
+        break;
+      }
+    }
+  });
+
+  // Final Verdict & 3 Endings
+  document.getElementById("btn-submit-verdict").addEventListener("click", function() {
+    var suspect = document.getElementById("sel-suspect").value;
+    var vector = document.getElementById("sel-vector").value;
+    var action = document.getElementById("sel-action").value;
+    if (!suspect || !vector || !action) {
+      showToast("Please select all three verdict fields before submitting.");
+      playTone(200, 0.14, "sawtooth", 0.05);
+      return;
+    }
+
+    var evCount = Object.keys(state.evidence).length;
+    var banner = document.getElementById("ending-banner");
+    var endingKey, rank, title, color, body;
+
+    if (suspect === "marcus" && vector === "combo" && action === "rollback" && evCount >= 6) {
+      endingKey = "END_A";
+      rank = "S-RANK // ENDING A OF 3";
+      title = "TRUE AUDIT: ZERO-DRIFT CONTAINMENT";
+      color = "#38d37f";
+      body = "With " + evCount + "/8 verified forensic artifacts on record, Pier 14 security revokes Badge MC-250 at 23:54 PT. " +
+        "The golden SHA-256 static snapshot is pinned across all 300+ edge nodes, RELAY-P14X is physically disconnected, and all 14 diverted " +
+        "$249 Team Vault settlements ($3,486) are clawed back before clearing. Laabe Studio crosses the 250 / 250 Quarter-Thousand milestone with 100% ledger parity.";
+      playTone(528, 0.18, "sine", 0.07);
+      setTimeout(function() { playTone(660, 0.22, "sine", 0.07); }, 140);
+      setTimeout(function() { playTone(864, 0.32, "triangle", 0.07); }, 280);
+    } else if (suspect === "marcus" && (vector === "combo" || action === "freeze")) {
+      endingKey = "END_B";
+      rank = "B-RANK // ENDING B OF 3";
+      title = "PARTIAL QUARANTINE: COLLATERAL FREEZE";
+      color = "#f5b942";
+      body = "You identified Marcus Chen, but either lacked sufficient evidence (" + evCount + "/8) or triggered a blanket 6-hour freeze across all 9 storefronts. " +
+        "The skimming redirect is halted, yet legitimate Q2 launch checkouts stall until dawn. Collect at least 6/8 evidence items and select surgical SHA-256 rollback for S-Rank.";
+      playTone(392, 0.18, "triangle", 0.06);
+      setTimeout(function() { playTone(330, 0.28, "triangle", 0.06); }, 160);
+    } else {
+      endingKey = "END_C";
+      rank = "C-RANK // ENDING C OF 3";
+      title = "COMPROMISED LEDGER: SILENT DRIFT";
+      color = "#ff5b6e";
+      body = "Your audit missed the true Pier 14 compromise chain. Midnight strikes and the 250-SKU ledger seals with unsigned deploy D-2509 still live on SFO-250-B. " +
+        "By morning, organic canonical authority and Team Vault checkouts have bled into shadow-syndicate.invalid. Re-open the SQLite terminal and Tamper Diff workbench to uncover the real culprit.";
+      playTone(220, 0.22, "sawtooth", 0.05);
+      setTimeout(function() { playTone(174, 0.35, "sawtooth", 0.05); }, 180);
+    }
+
+    state.endings[endingKey] = true;
+    saveState();
+    renderHUD();
+
+    banner.style.borderColor = color;
+    banner.innerHTML = "<div class='mono' style='color:" + color + ";font-size:12px;font-weight:700;'>" + rank + "</div>" +
+      "<h3 style='margin:6px 0 8px;color:#fff;font-size:19px;'>" + title + "</h3>" +
+      "<p style='margin:0;color:#cfe0f5;line-height:1.6;font-size:14px;'>" + body + "</p>";
+    banner.classList.add("show");
+  });
+
+  document.getElementById("btn-audio").addEventListener("click", toggleAudio);
+  document.getElementById("btn-reset").addEventListener("click", function() {
+    state.evidence = {};
+    state.diffs = {};
+    state.endings = {};
+    state.frozen = false;
+    state.channel = "B";
+    saveState();
+    syncDiffUI();
+    renderHUD();
+    renderEvidenceLocker();
+    drawGraph();
+    document.getElementById("ending-banner").classList.remove("show");
+    document.getElementById("scope-status").textContent = "LIVE 60 FPS";
+    showToast("Case reset. All forensic logs cleared.");
+    requestAnimationFrame(drawScope);
+  });
+
+  // Boot
+  loadState();
+  syncDiffUI();
+  renderHUD();
+  renderEvidenceLocker();
+  showNodeDetail("N1");
+  executeSQL("SELECT * FROM edge_deployments ORDER BY deployed_at DESC");
+  requestAnimationFrame(drawScope);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenant Zero: The Ghost Query -- Postgres RLS, AWS SCP &amp; OTel PII Cyber-Noir</title>
+<style>
+  :root {
+    --bg: #060a11;
+    --panel: #0d1522;
+    --panel2: #121e31;
+    --border: #223855;
+    --accent: #38d9a9;
+    --warn: #f59f00;
+    --danger: #ff5c77;
+    --cyan: #4dabf7;
+    --violet: #b197fc;
+    --text: #dce7f5;
+    --muted: #849bb8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px;
+    background: radial-gradient(circle at 18% 12%, #11223a 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    line-height: 1.5;
+  }
+  .shell { max-width: 1220px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    padding: 14px 18px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 14px;
+  }
+  .brand h1 { margin: 0; font-size: 20px; color: var(--accent); letter-spacing: 0.6px; }
+  .brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    padding: 5px 10px; border-radius: 5px; font-size: 12px;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .pill strong { color: var(--cyan); }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 14px; text-transform: uppercase;
+    color: var(--cyan); letter-spacing: 0.8px; border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .act-btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+  .act-btn.active { border-color: var(--accent); color: var(--accent); background: #0f2626; }
+  .story { font-size: 13px; color: #c7d7eb; background: #09101b; padding: 12px; border-radius: 6px; border: 1px solid #1a2c44; }
+  .cmd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .cmd {
+    background: #102033; color: var(--accent); border: 1px solid #244566;
+    padding: 8px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px; text-align: left;
+  }
+  .cmd:hover { border-color: var(--accent); background: #142c44; }
+  .cmd.done { border-color: #2b6e5b; color: #96f2d7; }
+  #terminal {
+    background: #04080e; color: #9be7c4; border: 1px solid #1b314d;
+    border-radius: 6px; padding: 12px; height: 290px; overflow-y: auto;
+    white-space: pre-wrap; font-size: 12px; margin-top: 10px;
+  }
+  .suspect {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; margin-bottom: 8px;
+  }
+  .suspect-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-bg { height: 7px; background: #09111d; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--warn), var(--danger)); transition: width 0.25s; }
+  .suspect-role { font-size: 11px; color: var(--muted); }
+  .gate {
+    display: block; width: 100%; text-align: left; margin-bottom: 8px;
+    padding: 9px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px;
+    background: #1a1622; color: #ffc9c9; border: 1px solid #592638;
+  }
+  .gate.armed { background: #0d2a22; color: #8ce99a; border-color: #2b8a3e; }
+  .tribunal-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .accuse-btn {
+    flex: 1; min-width: 140px; padding: 8px 10px; border-radius: 5px; cursor: pointer;
+    font-family: inherit; font-size: 12px; background: #261420; color: #ffa8a8;
+    border: 1px solid #6b2438;
+  }
+  .accuse-btn:hover { border-color: var(--danger); background: #36192b; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ctrl-btn {
+    padding: 6px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px;
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+  }
+  #verdict-box {
+    display: none; margin-top: 10px; padding: 12px; border-radius: 6px;
+    background: #0b2220; border: 1px solid var(--accent); font-size: 13px; color: #d3f9d8;
+  }
+  footer {
+    margin-top: 12px; padding: 12px 16px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; }
+  .links a {
+    color: var(--cyan); text-decoration: none; border: 1px solid #23466d;
+    padding: 5px 10px; border-radius: 5px; background: #0c1b2e;
+  }
+  .links a:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>TENANT ZERO: THE GHOST QUERY</h1>
+      <p>ITCH48 // Offline Multi-Tenant PostgreSQL RLS, AWS Organizations SCP &amp; OpenTelemetry PII Forensics Noir</p>
+    </div>
+    <div class="hud">
+      <div class="pill">PROBES: <strong id="hud-probes">0/6</strong></div>
+      <div class="pill">GATES: <strong id="hud-gates">0/3</strong></div>
+      <div class="pill">INTEGRITY: <strong id="hud-score">100%</strong></div>
+      <div class="controls">
+        <button class="ctrl-btn" id="btn-save">Save</button>
+        <button class="ctrl-btn" id="btn-load">Load</button>
+        <button class="ctrl-btn" id="btn-reset">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Case File Navigation (4 Acts)</h2>
+        <div class="acts" id="acts-bar"></div>
+        <div class="story" id="story-box"></div>
+        <div class="cmd-grid" id="cmd-box"></div>
+        <div id="terminal"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Suspect Exposure Matrix</h2>
+        <div id="suspects-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>TenantGuard Containment Gates (3)</h2>
+        <div id="gates-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>Act IV Tribunal -- Deliver Final Indictment</h2>
+        <p style="margin:0 0 8px;font-size:12px;color:var(--muted);">
+          Identify the primary chain architect (or indict the full 3-stage cross-tenant kill chain) after gathering evidence and arming all 3 TenantGuard gates for Rank S.
+        </p>
+        <div class="tribunal-row" id="tribunal-box"></div>
+        <div id="verdict-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Laabe Studio (QuanTong Master Inc) // 100% Offline Zero-CDN Build // No Telemetry</span>
+    <div class="links">
+      <a href="https://laabe-studio.pages.dev/tools/tool_229/" target="_blank" rel="noopener noreferrer">Free Postgres RLS &amp; AWS SCP Auditor (tool_229)</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-110/" target="_blank" rel="noopener noreferrer">TenantGuard Multi-Tenant Pro CLI (LS-110)</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-171/" target="_blank" rel="noopener noreferrer">Substack Issue #171 Deep Dive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const STORAGE_KEY = "laabe_itch48_tenant_zero_v1";
+
+  const ACTS = [
+    {
+      id: 1,
+      label: "Act I: Ghost Query",
+      text: "03:07 UTC. SaaS ledger cluster aurora-pg-prod-01 served 41,200 invoice rows belonging to Tenant #0001 (Sovereign Bank) inside a GraphQL call authenticated as Tenant #8842. Connection pooler logs show SET LOCAL app.tenant_id = '8842' was executed, yet Row-Level Security returned cross-tenant rows without raising a permission error. Inspect Postgres RLS policies and privileged roles."
+    },
+    {
+      id: 2,
+      label: "Act II: SCP Hole",
+      text: "03:19 UTC. Minutes after the Ghost Query, CloudTrail flagged sts:AssumeRole from an unapproved Analytics-Sandbox OU into Production-Data-Lake in us-east-1. Security leadership believed an AWS Organizations Service Control Policy blocked all cross-OU role assumptions. Audit the effective SCP hierarchy and IAM trust policies."
+    },
+    {
+      id: 3,
+      label: "Act III: Leaking OTel",
+      text: "03:31 UTC. Even after revoking the leaked DB session, sensitive SSNs, JWT Bearer tokens, and full parameterized SQL statements continued streaming out of the cluster through otel-collector-gateway to an external vendor trace sink. Dump the OpenTelemetry Collector pipeline and scan live trace spans for unredacted PII."
+    },
+    {
+      id: 4,
+      label: "Act IV: Tribunal",
+      text: "03:48 UTC. The board demands a root-cause indictment before morning markets open. Synthesize all 6 forensic CLI artifacts, lock all 3 TenantGuard containment gates (Postgres FORCE RLS + AWS SCP PrincipalOrgID + OTel Redaction), and deliver your final verdict below."
+    }
+  ];
+
+  const PROBES = [
+    {
+      id: "pg-rls-audit",
+      label: "$ pg-rls-audit --schema billing",
+      suspects: { novak: 35, mercer: 0, ramanathan: 5 },
+      output: "[pg-rls-audit] Table billing.invoices: relrowsecurity=true, relforcerowsecurity=FALSE!\n" +
+              "[pg-rls-audit] View billing.v_invoice_rollup: security_invoker=FALSE (runs as view owner 'rpt_owner').\n" +
+              "[pg-rls-audit] Policy tenant_iso uses current_setting('app.tenant_id', true) with NULL fallback -> silent empty-string bypass when view owner holds BYPASSRLS."
+    },
+    {
+      id: "pg-role-inspect",
+      label: "$ pg-role-inspect --rolbypassrls",
+      suspects: { novak: 45, mercer: 5, ramanathan: 0 },
+      output: "[pg-role-inspect] Role 'rpt_owner' (created by Daria Novak in PR #4412): rolbypassrls=TRUE, rolsuper=FALSE.\n" +
+              "[pg-role-inspect] Because billing.v_invoice_rollup runs with default SECURITY DEFINER semantics and relforcerowsecurity=FALSE, any caller querying the view inherits BYPASSRLS and dumps all 41,200 Tenant #0001 rows!"
+    },
+    {
+      id: "aws-scp-sim",
+      label: "$ aws-scp-sim --ou ou-analytics-09",
+      suspects: { novak: 0, mercer: 40, ramanathan: 5 },
+      output: "[aws-scp-sim] SCP 'DenyCrossOrgAssumeRole' attached ONLY to OU-Core-Prod; OU-Analytics-Sandbox (edited by Callum Mercer) is EXEMPT.\n" +
+              "[aws-scp-sim] Management account 000011112222 also holds an unscoped automation role -- SCPs NEVER restrict management account principals!"
+    },
+    {
+      id: "iam-trust-trace",
+      label: "$ iam-trust-trace --role DataLakeReader",
+      suspects: { novak: 5, mercer: 45, ramanathan: 0 },
+      output: "[iam-trust-trace] Role arn:aws:iam::998877665544:role/DataLakeReader trust policy allows Principal AWS: '*' with weak StringLike condition missing aws:PrincipalOrgID and sts:ExternalId.\n" +
+              "[iam-trust-trace] Confused-deputy pivot succeeded from compromised sandbox runner directly into Prod S3 exports."
+    },
+    {
+      id: "otel-pipeline-dump",
+      label: "$ otel-pipeline-dump --config /etc/otel/config.yaml",
+      suspects: { novak: 0, mercer: 5, ramanathan: 40 },
+      output: "[otel-pipeline-dump] Pipeline traces: receivers=[otlp] -> processors=[batch] -> exporters=[otlp/vendor_external].\n" +
+              "[otel-pipeline-dump] MISSING processors: redaction and transform! Configured by Priya Ramanathan during debug hotfix #918."
+    },
+    {
+      id: "span-pii-scan",
+      label: "$ span-pii-scan --window 15m",
+      suspects: { novak: 10, mercer: 5, ramanathan: 45 },
+      output: "[span-pii-scan] CRITICAL LEAK DETECTED across 1,842 exported spans: \n" +
+              "  - db.statement: SELECT * FROM billing.invoices WHERE tax_id='TX-991428810' ...\n" +
+              "  - http.request.header.authorization: Bearer eyJhbGciOiJSUzI1NiIs...\n" +
+              "  - enduser.id & tenant.id mismatched across shared traceparent context."
+    }
+  ];
+
+  const SUSPECTS = [
+    { id: "novak", name: "Daria Novak", role: "Principal DB Platform Architect (BYPASSRLS / SECURITY DEFINER View)" },
+    { id: "mercer", name: "Callum Mercer", role: "Cloud Landing Zone Lead (Exempt Analytics OU / Missing PrincipalOrgID)" },
+    { id: "ramanathan", name: "Priya Ramanathan", role: "Observability SRE (Unredacted OTel db.statement & Bearer PII Export)" }
+  ];
+
+  const GATES = [
+    { id: "gate_rls", label: "Gate 1: ALTER TABLE FORCE ROW LEVEL SECURITY + Revoke BYPASSRLS + security_invoker=true" },
+    { id: "gate_scp", label: "Gate 2: Attach Root-Level AWS SCP + Enforce aws:PrincipalOrgID & ExternalId on Trust Policy" },
+    { id: "gate_otel", label: "Gate 3: Enable OTel redaction/transform Processors Scrubbing db.statement, SSN & Auth Headers" }
+  ];
+
+  const VERDICT_OPTIONS = [
+    { id: "full_chain", label: "Indict Full 3-Stage Chain (RLS + SCP + OTel)" },
+    { id: "novak_only", label: "Indict Only Daria Novak (Postgres RLS)" },
+    { id: "mercer_only", label: "Indict Only Callum Mercer (AWS SCP)" }
+  ];
+
+  let state = {
+    act: 1,
+    probes: [],
+    gates: [],
+    verdict: null,
+    log: [
+      "=== TENANT ZERO: THE GHOST QUERY // OFFLINE FORENSICS CONSOLE ===",
+      "Run all 6 CLI probes across Acts I-III, arm all 3 TenantGuard gates, and deliver your Act IV verdict."
+    ]
+  };
+
+  function calcExposure() {
+    const exp = { novak: 10, mercer: 10, ramanathan: 10 };
+    state.probes.forEach(function (pid) {
+      const p = PROBES.find(function (x) { return x.id === pid; });
+      if (p) {
+        exp.novak = Math.min(100, exp.novak + p.suspects.novak);
+        exp.mercer = Math.min(100, exp.mercer + p.suspects.mercer);
+        exp.ramanathan = Math.min(100, exp.ramanathan + p.suspects.ramanathan);
+      }
+    });
+    return exp;
+  }
+
+  function runProbe(pid) {
+    const p = PROBES.find(function (x) { return x.id === pid; });
+    if (!p) return;
+    if (state.probes.indexOf(pid) === -1) {
+      state.probes.push(pid);
+    }
+    state.log.push(p.label + "\n" + p.output);
+    render();
+  }
+
+  function toggleGate(gid) {
+    const idx = state.gates.indexOf(gid);
+    if (idx === -1) {
+      state.gates.push(gid);
+      state.log.push("[TenantGuard] ARMED -> " + gid);
+    } else {
+      state.gates.splice(idx, 1);
+      state.log.push("[TenantGuard] DISARMED -> " + gid);
+    }
+    render();
+  }
+
+  function deliverVerdict(choiceId) {
+    const pCount = state.probes.length;
+    const gCount = state.gates.length;
+    let rank = "F";
+    let summary = "";
+
+    if (choiceId === "full_chain" && pCount === 6 && gCount === 3) {
+      rank = "S";
+      summary = "PERFECT CONTAINMENT! You proved all three linked failures -- Postgres BYPASSRLS view escalation, AWS OU SCP exemption without PrincipalOrgID, and unredacted OTel PII telemetry -- and armed all 3 TenantGuard gates. Sovereign Bank's 41,200 records are sealed.";
+    } else if (choiceId === "full_chain" && pCount >= 4 && gCount >= 2) {
+      rank = "A";
+      summary = "STRONG INDICTMENT. You correctly identified the multi-layer blast radius, though " + (6 - pCount) + " forensic probe(s) and " + (3 - gCount) + " containment gate(s) remain incomplete.";
+    } else if (choiceId === "novak_only" || choiceId === "mercer_only") {
+      rank = "B";
+      summary = "PARTIAL CONTAINMENT. Blaming a single layer left the remaining cross-account SCP and OpenTelemetry PII exfiltration paths open. Re-examine all 6 CLI probes and arm every gate.";
+    } else {
+      rank = "F";
+      summary = "PREMATURE VERDICT. Insufficient forensic evidence (" + pCount + "/6 probes) or unarmed TenantGuard gates (" + gCount + "/3). Cross-tenant leakage continues.";
+    }
+
+    state.verdict = { rank: rank, summary: summary };
+    state.log.push("=== TRIBUNAL VERDICT: RANK " + rank + " ===\n" + summary);
+    render();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      state.log.push("[SYSTEM] Investigation state saved to localStorage.");
+      render();
+    } catch (e) {
+      state.log.push("[SYSTEM] Save skipped: localStorage unavailable.");
+      render();
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        state.log.push("[SYSTEM] Investigation state restored from localStorage.");
+      } else {
+        state.log.push("[SYSTEM] No saved investigation snapshot found.");
+      }
+      render();
+    } catch (e) {
+      state.log.push("[SYSTEM] Load failed: localStorage unavailable.");
+      render();
+    }
+  }
+
+  function resetState() {
+    state = {
+      act: 1,
+      probes: [],
+      gates: [],
+      verdict: null,
+      log: [
+        "=== TENANT ZERO: THE GHOST QUERY // CONSOLE RESET ===",
+        "All probes and TenantGuard gates cleared. Begin forensic triage."
+      ]
+    };
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-probes").textContent = state.probes.length + "/6";
+    document.getElementById("hud-gates").textContent = state.gates.length + "/3";
+    const integrity = Math.min(100, 40 + state.probes.length * 5 + state.gates.length * 10);
+    document.getElementById("hud-score").textContent = integrity + "%";
+
+    const actsBar = document.getElementById("acts-bar");
+    actsBar.innerHTML = "";
+    ACTS.forEach(function (a) {
+      const b = document.createElement("button");
+      b.className = "act-btn" + (state.act === a.id ? " active" : "");
+      b.textContent = a.label;
+      b.onclick = function () { state.act = a.id; render(); };
+      actsBar.appendChild(b);
+    });
+
+    const curAct = ACTS.find(function (a) { return a.id === state.act; }) || ACTS[0];
+    document.getElementById("story-box").textContent = curAct.text;
+
+    const cmdBox = document.getElementById("cmd-box");
+    cmdBox.innerHTML = "";
+    PROBES.forEach(function (p) {
+      const done = state.probes.indexOf(p.id) !== -1;
+      const b = document.createElement("button");
+      b.className = "cmd" + (done ? " done" : "");
+      b.textContent = (done ? "[OK] " : "") + p.label;
+      b.onclick = function () { runProbe(p.id); };
+      cmdBox.appendChild(b);
+    });
+
+    const exp = calcExposure();
+    const sBox = document.getElementById("suspects-box");
+    sBox.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      const val = exp[s.id];
+      const div = document.createElement("div");
+      div.className = "suspect";
+      div.innerHTML =
+        "<div class='suspect-top'><strong>" + s.name + "</strong><span>Exposure " + val + "%</span></div>" +
+        "<div class='bar-bg'><div class='bar-fill' style='width:" + val + "%'></div></div>" +
+        "<div class='suspect-role'>" + s.role + "</div>";
+      sBox.appendChild(div);
+    });
+
+    const gBox = document.getElementById("gates-box");
+    gBox.innerHTML = "";
+    GATES.forEach(function (g) {
+      const armed = state.gates.indexOf(g.id) !== -1;
+      const btn = document.createElement("button");
+      btn.className = "gate" + (armed ? " armed" : "");
+      btn.textContent = (armed ? "[ARMED] " : "[UNARMED] ") + g.label;
+      btn.onclick = function () { toggleGate(g.id); };
+      gBox.appendChild(btn);
+    });
+
+    const tBox = document.getElementById("tribunal-box");
+    tBox.innerHTML = "";
+    VERDICT_OPTIONS.forEach(function (v) {
+      const btn = document.createElement("button");
+      btn.className = "accuse-btn";
+      btn.textContent = v.label;
+      btn.onclick = function () { deliverVerdict(v.id); };
+      tBox.appendChild(btn);
+    });
+
+    const vBox = document.getElementById("verdict-box");
+    if (state.verdict) {
+      vBox.style.display = "block";
+      vBox.innerHTML = "<strong>ENDING RANK " + state.verdict.rank + "</strong><br>" + state.verdict.summary;
+    } else {
+      vBox.style.display = "none";
+    }
+
+    const term = document.getElementById("terminal");
+    term.textContent = state.log.join("\n\n");
+    term.scrollTop = term.scrollHeight;
+  }
+
+  document.getElementById("btn-save").onclick = saveState;
+  document.getElementById("btn-load").onclick = loadState;
+  document.getElementById("btn-reset").onclick = resetState;
+  render();
+})();
+</script>
+</body>
+</html>

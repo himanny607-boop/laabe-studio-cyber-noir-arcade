@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOLDEN GATE FREQUENCY — Noir Radio Detective</title>
+<style>
+  :root {
+    --bg: #080c12;
+    --panel: #101722;
+    --panel2: #151f2e;
+    --border: #26364d;
+    --amber: #f0b24a;
+    --amber-dim: #9c6f26;
+    --phos: #4be39b;
+    --phos-dim: #1d6b47;
+    --crimson: #e05252;
+    --fog: #94a8c4;
+    --text: #e6eef8;
+    --muted: #7b8fa8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: radial-gradient(circle at 20% 0%, #152132 0%, #080c12 65%);
+    color: var(--text);
+    font-family: "SF Mono", "Menlo", "Consolas", "Courier New", monospace;
+    overflow: hidden;
+    user-select: none;
+  }
+  .app {
+    width: 1280px;
+    height: 720px;
+    max-width: 100vw;
+    max-height: 100vh;
+    margin: 0 auto;
+    display: grid;
+    grid-template-rows: 52px 1fr 34px;
+    border: 1px solid var(--border);
+    background: rgba(8, 12, 18, 0.94);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: linear-gradient(90deg, #0d1420, #131e2e 55%, #0d1420);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .lamp {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber), 0 0 20px rgba(240, 178, 74, 0.5);
+  }
+  .brand h1 {
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    font-weight: 700;
+  }
+  .brand span {
+    font-size: 11px;
+    color: var(--fog);
+    letter-spacing: 1px;
+    border-left: 1px solid var(--border);
+    padding-left: 10px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+  }
+  .tab-btn {
+    background: #0d1522;
+    color: var(--fog);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { border-color: var(--amber); color: var(--text); }
+  .tab-btn.active {
+    background: rgba(240, 178, 74, 0.16);
+    border-color: var(--amber);
+    color: var(--amber);
+    box-shadow: inset 0 0 10px rgba(240, 178, 74, 0.18);
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--fog);
+  }
+  .btn-sm {
+    background: #131d2d;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-sm:hover { border-color: var(--amber); color: var(--amber); }
+  .btn-sm.on { border-color: var(--phos); color: var(--phos); }
+  .btn-danger:hover { border-color: var(--crimson); color: var(--crimson); }
+  input[type="range"].vol {
+    width: 68px; accent-color: var(--amber); cursor: pointer;
+  }
+
+  main {
+    position: relative;
+    overflow: hidden;
+    padding: 14px 16px;
+  }
+  .view {
+    display: none;
+    width: 100%;
+    height: 100%;
+  }
+  .view.active { display: grid; }
+
+  /* VIEW 1: RADIO TUNER & MORSE DECODER */
+  #view-tuner {
+    grid-template-columns: 790px 1fr;
+    gap: 14px;
+  }
+  .card {
+    background: linear-gradient(180deg, var(--panel), #0c121b);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .card-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1e2c40;
+    padding-bottom: 7px;
+  }
+  .card-title {
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    color: var(--amber);
+    font-weight: 700;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: #182538;
+    border: 1px solid var(--border);
+    color: var(--fog);
+  }
+  .badge.locked {
+    background: rgba(75, 227, 155, 0.14);
+    border-color: var(--phos);
+    color: var(--phos);
+  }
+  .badge.warn {
+    background: rgba(240, 178, 74, 0.15);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  #tunerCanvas {
+    width: 100%;
+    height: 256px;
+    background: #060a10;
+    border: 1px solid #243449;
+    border-radius: 5px;
+    cursor: ew-resize;
+    display: block;
+  }
+  .tuner-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #0b111a;
+    border: 1px solid #1f2e42;
+    border-radius: 5px;
+    padding: 9px 12px;
+  }
+  .freq-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .freq-num {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--amber);
+    text-shadow: 0 0 12px rgba(240, 178, 74, 0.4);
+    min-width: 108px;
+  }
+  .freq-unit { font-size: 12px; color: var(--muted); }
+  .tune-btns { display: flex; gap: 6px; align-items: center; }
+  .tune-btn {
+    background: #152133;
+    border: 1px solid #2c405c;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .tune-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .preset-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .preset-chip {
+    font-size: 11px;
+    padding: 4px 8px;
+    background: #111b2a;
+    border: 1px solid #26364d;
+    color: var(--fog);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .preset-chip.found {
+    border-color: var(--phos-dim);
+    color: var(--phos);
+    background: rgba(75, 227, 155, 0.08);
+  }
+  .morse-box {
+    flex: 1;
+    background: #070b11;
+    border: 1px solid #233348;
+    border-radius: 5px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .morse-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .cw-lamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--phos);
+    font-weight: 700;
+  }
+  .cw-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #1b3328;
+    border: 1px solid #2c5b44;
+  }
+  .cw-dot.lit {
+    background: var(--phos);
+    box-shadow: 0 0 10px var(--phos);
+  }
+  .morse-raw {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    background: #0c131d;
+    border: 1px solid #1d2b3e;
+    padding: 6px 9px;
+    border-radius: 4px;
+    min-height: 29px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .morse-decoded {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--phos);
+    flex: 1;
+    overflow-y: auto;
+  }
+  .morse-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #f0b24a, #c98926);
+    color: #090d14;
+    border: none;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 0.6px;
+  }
+  .btn-primary:disabled {
+    background: #1e2a3a;
+    color: #55667e;
+    cursor: not-allowed;
+  }
+  .case-log {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .dossier-brief {
+    background: #0b111a;
+    border-left: 3px solid var(--amber);
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #c8d6e8;
+  }
+  .log-entry {
+    background: #0d1522;
+    border: 1px solid #1f2e44;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .log-entry .tag {
+    color: var(--amber);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .log-entry.new { border-color: var(--phos-dim); }
+  .station-hints {
+    background: #0b121c;
+    border: 1px solid #1e2d42;
+    border-radius: 4px;
+    padding: 9px 10px;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--fog);
+  }
+  .station-hints b { color: var(--amber); }
+
+  /* VIEW 2: 8-NODE CLUE BOARD */
+  #view-board {
+    grid-template-columns: 830px 1fr;
+    gap: 14px;
+  }
+  .board-wrap {
+    position: relative;
+    flex: 1;
+    background: radial-gradient(circle at 50% 45%, #161d29 0%, #090e15 80%);
+    border: 1px solid #26364d;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  #boardLines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .clue-node {
+    position: absolute;
+    width: 172px;
+    padding: 8px 9px;
+    border-radius: 5px;
+    background: #101927;
+    border: 1px solid #2c405c;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .clue-node:hover { transform: translateY(-2px); border-color: var(--amber); }
+  .clue-node.locked {
+    background: #0a0f17;
+    border: 1px dashed #243347;
+    color: #4f6178;
+    cursor: default;
+  }
+  .clue-node.selected {
+    border-color: var(--amber);
+    box-shadow: 0 0 14px rgba(240, 178, 74, 0.35);
+    background: #182334;
+  }
+  .clue-node.derived { border-color: var(--crimson); }
+  .clue-node.derived.unlocked {
+    background: #1e1319;
+    box-shadow: 0 0 12px rgba(224, 82, 82, 0.25);
+  }
+  .node-code {
+    font-size: 10px;
+    color: var(--amber);
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .clue-node.derived.unlocked .node-code { color: #ff7b7b; }
+  .clue-node.locked .node-code { color: #4f6178; }
+  .node-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    margin-top: 3px;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .clue-node.locked .node-title { color: #54667d; }
+  .node-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .detail-panel {
+    flex: 1;
+    background: #0a1019;
+    border: 1px solid #1e2d42;
+    border-radius: 5px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .xref-box {
+    background: #111a28;
+    border: 1px solid #2b3e58;
+    border-radius: 5px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .xref-slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .slot {
+    background: #080d14;
+    border: 1px dashed #314764;
+    padding: 7px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--fog);
+    min-height: 44px;
+  }
+  .slot.filled { border-style: solid; border-color: var(--amber); color: var(--amber); }
+  .xref-msg {
+    font-size: 11.5px;
+    min-height: 34px;
+    line-height: 1.4;
+    color: var(--fog);
+  }
+  .xref-msg.ok { color: var(--phos); }
+  .xref-msg.err { color: var(--crimson); }
+
+  /* VIEW 3: FINAL VERDICT & 3 ENDINGS */
+  #view-verdict {
+    grid-template-columns: 620px 1fr;
+    gap: 14px;
+  }
+  .suspect-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .choice-card {
+    background: #0d1522;
+    border: 1px solid #25364e;
+    border-radius: 5px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .choice-card:hover { border-color: var(--amber); }
+  .choice-card.chosen {
+    border-color: var(--amber);
+    background: rgba(240, 178, 74, 0.12);
+  }
+  .choice-card h3 { font-size: 13px; color: var(--amber); margin-bottom: 3px; }
+  .choice-card p { font-size: 11.5px; color: var(--fog); line-height: 1.45; }
+  .verdict-result {
+    flex: 1;
+    background: #070b11;
+    border: 1px solid #25364e;
+    border-radius: 5px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .ending-banner {
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: #101926;
+  }
+  .ending-banner.true { border-color: var(--phos); background: rgba(75, 227, 155, 0.1); }
+  .ending-banner.partial { border-color: var(--amber); background: rgba(240, 178, 74, 0.1); }
+  .ending-banner.bad { border-color: var(--crimson); background: rgba(224, 82, 82, 0.12); }
+  .ending-title { font-size: 16px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+  .ending-body { font-size: 12.5px; line-height: 1.6; color: #d5e2f2; }
+  .ending-pills {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+  }
+  .pill {
+    flex: 1;
+    text-align: center;
+    padding: 7px 6px;
+    border-radius: 4px;
+    border: 1px solid #223247;
+    background: #0c131e;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .pill.unlocked {
+    border-color: var(--phos);
+    color: var(--phos);
+    background: rgba(75, 227, 155, 0.08);
+  }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 18px;
+    font-size: 11px;
+    color: var(--muted);
+    background: #0b111a;
+    border-top: 1px solid var(--border);
+  }
+  .status-accent { color: var(--phos); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="lamp" id="powerLamp"></div>
+      <h1>GOLDEN GATE FREQUENCY</h1>
+      <span>MARIN HEADLANDS STATION 04 // 01:42 PT</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tuner">1. RADIO TUNER</button>
+      <button class="tab-btn" data-tab="board">2. CLUE BOARD (<span id="clueCount">0</span>/8)</button>
+      <button class="tab-btn" data-tab="verdict">3. FINAL VERDICT</button>
+    </nav>
+    <div class="controls">
+      <button class="btn-sm" id="audioToggle">AUDIO: OFF</button>
+      <input type="range" class="vol" id="volSlider" min="0" max="100" value="45" title="Master Volume">
+      <button class="btn-sm btn-danger" id="resetBtn">RESET CASE</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: RADIO TUNER & MORSE DECODER -->
+    <section id="view-tuner" class="view active">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">ANALOG FM RECEIVER // 88.0 - 108.0 MHz</span>
+          <span class="badge" id="lockBadge">SEARCHING STATIC</span>
+        </div>
+        <canvas id="tunerCanvas" width="760" height="256"></canvas>
+        <div class="tuner-bar">
+          <div class="freq-readout">
+            <span class="freq-num" id="freqDisplay">90.0</span>
+            <span class="freq-unit">MHz FM</span>
+          </div>
+          <div class="tune-btns">
+            <button class="tune-btn" data-delta="-1.0">-1.0</button>
+            <button class="tune-btn" data-delta="-0.1">-0.1</button>
+            <button class="tune-btn" data-delta="0.1">+0.1</button>
+            <button class="tune-btn" data-delta="1.0">+1.0</button>
+          </div>
+          <div style="font-size:11px;color:var(--fog);">
+            S-METER: <b id="signalPct" style="color:var(--amber);">0%</b>
+          </div>
+        </div>
+        <div class="preset-row" id="presetRow">
+          <span style="font-size:11px;color:var(--muted);">LOGGED BANDS:</span>
+        </div>
+        <div class="morse-box">
+          <div class="morse-top">
+            <span>AUTO-ASSIST CW MORSE DECODER</span>
+            <span class="cw-lamp"><span class="cw-dot" id="cwDot"></span><span id="cwState">NO CARRIER</span></span>
+          </div>
+          <div class="morse-raw" id="morseRaw">--- TUNE RECEIVER TO INTERCEPT ENCRYPTED STRAIT TRANSMISSIONS ---</div>
+          <div class="morse-decoded" id="morseDecoded">Drag the glowing dial or use Arrow Keys (Shift+Arrow for fine 0.1 MHz steps) to lock onto clandestine transmissions drifting across the Golden Gate fog.</div>
+          <div class="morse-actions">
+            <span id="decodeMeta" style="font-size:11px;color:var(--muted);">Tip: Watch the oscilloscope spike and S-Meter peak.</span>
+            <button class="btn-primary" id="logClueBtn" disabled>LOG INTERCEPT TO BOARD</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">CASE DOSSIER // STERLING FALL</span>
+          <span class="badge warn" id="progressBadge">0 / 5 BANDS</span>
+        </div>
+        <div class="dossier-brief">
+          <b>01:42 PT, November Fog.</b> Shipping magnate <b>Victor Sterling</b> fell 67 meters from the South Tower catwalk during a Coast Guard radio blackout. Moments later, an unauthorized CW beacon began pulsing across five FM frequencies in the Golden Gate Strait. Intercept all 5 broadcasts, cross-reference contradictions on the Clue Board, and air the true culprit before dawn.
+        </div>
+        <div class="station-hints">
+          <b>SCANNER LEADS (MARIN LISTEN POST):</b><br>
+          - Band A (Low 91 MHz): Coast Guard dispatch tape<br>
+          - Band B (Mid 95 MHz): Pier 27 tugboat relay<br>
+          - Band C (Upper 99 MHz): Marin Lighthouse log<br>
+          - Band D (High 103 MHz): Harbor Commission memo<br>
+          - Band E (Edge 107 MHz): Phantom Buoy #7 beacon
+        </div>
+        <div class="case-log" id="caseLog"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 8-NODE CLUE BOARD -->
+    <section id="view-board" class="view">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">8-NODE INTERACTIVE EVIDENCE BOARD</span>
+          <span class="badge" id="boardStatus">SELECT 2 NODES TO CROSS-REFERENCE</span>
+        </div>
+        <div class="board-wrap" id="boardWrap">
+          <svg id="boardLines" viewBox="0 0 800 540" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">EVIDENCE INSPECTOR &amp; CROSS-LINK</span>
+          <span class="badge warn" id="derivedCount">0 / 3 DEDUCTIONS</span>
+        </div>
+        <div class="detail-panel" id="nodeDetail">
+          <div style="font-size:12px;color:var(--amber);font-weight:700;">INSPECTING: NONE</div>
+          <div style="font-size:12px;color:var(--fog);line-height:1.55;">
+            Click any unlocked node on the corkboard to read its full transcript and forensic metadata. Select two nodes and click <b>CROSS-REFERENCE</b> to expose hidden contradictions and unlock Nodes C6, C7, and C8.
+          </div>
+        </div>
+        <div class="xref-box">
+          <div style="font-size:11px;color:var(--amber);letter-spacing:1px;font-weight:700;">CONTRADICTION ENGINE</div>
+          <div class="xref-slots">
+            <div class="slot" id="slotA">Slot A: Empty</div>
+            <div class="slot" id="slotB">Slot B: Empty</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-primary" id="xrefBtn" style="flex:1;" disabled>CROSS-REFERENCE PAIR</button>
+            <button class="btn-sm" id="clearXrefBtn">CLEAR</button>
+          </div>
+          <div class="xref-msg" id="xrefMsg">Match radio intercepts whose timestamps, frequencies, or motives contradict one another.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FINAL VERDICT & 3 ENDINGS -->
+    <section id="view-verdict" class="view">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">EMERGENCY BROADCAST ACCUSATION CONSOLE</span>
+          <span class="badge warn" id="readinessBadge">GATHER CLUES FIRST</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--fog);line-height:1.5;">
+          Choose the <b>Primary Culprit(s)</b> and the <b>Forensic Motive &amp; Method</b> to transmit on Channel 16 to San Francisco Homicide and Coast Guard HQ.
+        </div>
+        <div style="font-size:11px;color:var(--amber);font-weight:700;margin-top:2px;">STEP 1: IDENTIFY THE CULPRIT</div>
+        <div class="suspect-list" id="suspectList"></div>
+        <div style="font-size:11px;color:var(--amber);font-weight:700;margin-top:2px;">STEP 2: SELECT SUPPORTING PROOF</div>
+        <div class="suspect-list" id="motiveList"></div>
+        <button class="btn-primary" id="broadcastVerdictBtn" style="margin-top:auto;padding:10px;">TRANSMIT FINAL VERDICT ON AIR</button>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">CASE RESOLUTION &amp; ARCHIVE</span>
+          <span class="badge" id="endingsCountBadge">ENDINGS: 0 / 3</span>
+        </div>
+        <div class="verdict-result" id="verdictResult">
+          <div class="ending-banner">
+            <div class="ending-title" style="color:var(--amber);">AWAITING TRANSMISSION</div>
+            <div class="ending-body">
+              The Golden Gate fog thickens toward dawn. Unlock the 5 encrypted radio intercepts and synthesize all 3 deep deductions on the Clue Board before locking in your accusation — or broadcast early and live with the fallout.
+            </div>
+          </div>
+          <div class="ending-body" style="color:var(--muted);font-size:11.5px;">
+            <b>3 Unlockable Noir Endings:</b><br>
+            1. <i>The Foghorn Conspiracy</i> (True Ending — Full Conspiracy Exposed)<br>
+            2. <i>The Scapegoat Broadcast</i> (Partial Ending — Accomplice Caught, Mastermind Escapes)<br>
+            3. <i>Static Over The Strait</i> (Bad Ending — Innocent Keeper Framed)
+          </div>
+          <div class="ending-pills" id="endingPills">
+            <div class="pill" data-end="true">TRUE ENDING</div>
+            <div class="pill" data-end="partial">PARTIAL ENDING</div>
+            <div class="pill" data-end="bad">NOIR BAD ENDING</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>CONTROLS: DRAG DIAL OR ARROW KEYS (SHIFT = 0.1 MHz) // AUTOSAVE ACTIVE (<span class="status-accent" id="saveStatus">READY</span>)</div>
+    <div>GOLDEN GATE FREQUENCY // LAABE STUDIO NOIR ENGINE // ZERO-EXTERNAL-ASSET BUILD</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "ggf_noir_detective_v1";
+
+  const MORSE_MAP = {
+    A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.",
+    G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..",
+    M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.",
+    S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-",
+    Y: "-.--", Z: "--..",
+    "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-",
+    "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----.",
+    ".": ".-.-.-", "-": "-....-", "/": "-..-."
+  };
+
+  const STATIONS = [
+    {
+      id: "C1",
+      freq: 91.3,
+      code: "USCG-DISPATCH",
+      title: "Blackout Window 01:36-01:44",
+      morseText: "SOUTH TOWER CAMERAS CUT 0136 MANUAL BREAKER BYPASS",
+      transcript: "Coast Guard relay confirms South Tower perimeter lamps and emergency VHF dropped at 01:36 PT -- six minutes before Victor Sterling's watch shattered on the rocks at 01:42 PT. The cut was not weather damage; it was a keyed maintenance breaker.",
+      source: "91.3 MHz // USCG Channel B Relay",
+      pos: { x: 26, y: 24 }
+    },
+    {
+      id: "C2",
+      freq: 95.8,
+      code: "PIER27-TUG",
+      title: "Tugboat Radar Ghost",
+      morseText: "HARBOR LAUNCH SEVEN IDLE UNDER SOUTH PIER 0138 NO LIGHTS",
+      transcript: "Night pilot aboard Tug Pacific Star logged Harbor Launch #7 running dark beneath the South Tower pilings at 01:38 PT. Launch #7 is assigned exclusively to Harbor Commissioner Marcus Vance's executive pier inspections.",
+      source: "95.8 MHz // Pier 27 Marine Repeat",
+      pos: { x: 224, y: 24 }
+    },
+    {
+      id: "C3",
+      freq: 99.4,
+      code: "POINT-BONITA",
+      title: "Lighthouse Keeper's Alibi",
+      morseText: "KEEPER CROSS LOCKED IN GENERATOR ROOM 0120 TO 0205 LOG SIGNED",
+      transcript: "Point Bonita lighthouse log countersigned by Coast Guard mechanic Alvarez proves Evelyn Cross was repairing a seized diesel governor inside the Marin bluff bunker from 01:20 to 02:05 PT -- three nautical miles from the bridge.",
+      source: "99.4 MHz // Marin Lighthouse Burst",
+      pos: { x: 422, y: 24 }
+    },
+    {
+      id: "C4",
+      freq: 103.7,
+      code: "HARBOR-MEMO",
+      title: "Pier 39 Kickback Audit",
+      morseText: "STERLING AUDIT EXPOSES VANCE BOND FRAUD FILING 0900 MONDAY",
+      transcript: "Coded clerical dispatch from Sterling Maritime reveals Victor Sterling carried a sealed ledger proving Commissioner Marcus Vance siphoned $4.2M from municipal port dredging bonds -- scheduled for Federal Grand Jury delivery at 09:00 Monday.",
+      source: "103.7 MHz // Harbor Commission Backchannel",
+      pos: { x: 618, y: 24 }
+    },
+    {
+      id: "C5",
+      freq: 107.4,
+      code: "BUOY-07-PHANTOM",
+      title: "Spoofed Beacon 107.4 MHz",
+      morseText: "KOWALSKI CALIBRATOR ACTIVE ON TOWER CATWALK SPOOFING FOGHORN",
+      transcript: "Decommissioned Buoy #7 echoed a directional carrier originating from a portable Signal Engineer calibrator registered to Arthur Kowalski. The carrier masked footsteps on the catwalk and jammed marine distress calls during Sterling's fall.",
+      source: "107.4 MHz // Phantom Buoy #7",
+      pos: { x: 324, y: 204 }
+    }
+  ];
+
+  const DERIVED_NODES = [
+    {
+      id: "C6",
+      pair: ["C1", "C5"],
+      code: "DEDUCTION-01",
+      title: "Inside Signal Sabotage",
+      transcript: "CROSS-LINK CONFIRMED (C1 + C5): Only Bridge Radio Engineer Arthur Kowalski possessed both the South Tower maintenance breaker key (01:36 blackout) and the portable 107.4 MHz calibrator used to mask distress calls.",
+      source: "Synthesized: C1 + C5",
+      pos: { x: 88, y: 378 }
+    },
+    {
+      id: "C7",
+      pair: ["C2", "C4"],
+      code: "DEDUCTION-02",
+      title: "Commissioner's Ledger Retrieval",
+      transcript: "CROSS-LINK CONFIRMED (C2 + C4): Commissioner Marcus Vance's private Launch #7 waited dark beneath the South Tower at 01:38 PT to retrieve Sterling's waterproofed bond-fraud ledger immediately after the staged fall.",
+      source: "Synthesized: C2 + C4",
+      pos: { x: 316, y: 378 }
+    },
+    {
+      id: "C8",
+      pair: ["C3", "C5"],
+      code: "DEDUCTION-03",
+      title: "Framed Lighthouse Fall-Guy",
+      transcript: "CROSS-LINK CONFIRMED (C3 + C5): The phantom 107.4 MHz echo was deliberately bounced off Buoy #7 toward Point Bonita to frame Keeper Evelyn Cross, whose ironclad generator-room alibi destroys the planted trail.",
+      source: "Synthesized: C3 + C5",
+      pos: { x: 544, y: 378 }
+    }
+  ];
+
+  const ALL_NODES = [...STATIONS, ...DERIVED_NODES];
+
+  const SUSPECTS = [
+    {
+      id: "conspiracy",
+      name: "Commissioner Marcus Vance & Engineer Arthur Kowalski",
+      desc: "Joint conspiracy: Vance ordered the hit to silence the $4.2M bond audit and recover the ledger via Launch #7; Kowalski cut the tower breaker and jammed distress bands."
+    },
+    {
+      id: "kowalski",
+      name: "Arthur Kowalski (Bridge Radio Engineer, Acting Alone)",
+      desc: "Lone technical saboteur who cut the South Tower breaker and ran the 107.4 MHz jammer over a personal labor dispute with Sterling Maritime."
+    },
+    {
+      id: "cross",
+      name: "Evelyn Cross (Point Bonita Lighthouse Keeper)",
+      desc: "Operated the 107.4 MHz Buoy #7 beacon from the Marin shore to lure Sterling onto the catwalk during the midnight fog."
+    }
+  ];
+
+  const MOTIVES = [
+    {
+      id: "audit_jam",
+      name: "Silencing the $4.2M Port Bond Audit + Staged Tower Blackout",
+      desc: "Backed by Harbor Launch #7 radar ghost (C2), Bond Audit Memo (C4), and Breaker/Jammer overlap (C6, C7)."
+    },
+    {
+      id: "signal_only",
+      name: "Isolated Bridge Signal Sabotage (No Waterfront Accomplice)",
+      desc: "Backed solely by the 01:36 breaker bypass (C1) and 107.4 MHz portable calibrator signature (C5)."
+    },
+    {
+      id: "buoy_revenge",
+      name: "Marin Lighthouse Beacon Tampering & Navigational Grudge",
+      desc: "Relies on the unverified Buoy #7 echo bearing without checking the Point Bonita generator log."
+    }
+  ];
+
+  const ENDINGS = {
+    true: {
+      cls: "true",
+      title: "TRUE ENDING // THE FOGHORN CONSPIRACY",
+      summary: "04:18 PT. Your Channel 16 broadcast hits Coast Guard cutters before Harbor Launch #7 clears Alcatraz. Divers recover Victor Sterling's oilskin ledger from Vance's locker, while forensic techs match Kowalski's 107.4 MHz calibrator to the South Tower breaker box. Evelyn Cross is cleared before sunrise. As the morning fog lifts off the Golden Gate, the strait finally runs clean."
+    },
+    partial: {
+      cls: "partial",
+      title: "PARTIAL ENDING // THE SCAPEGOAT BROADCAST",
+      summary: "04:30 PT. Federal marshals arrest Arthur Kowalski at the bridge substation with his portable calibrator still warm. Kowalski takes the fall in silence. Without linking Launch #7 and the $4.2M bond audit, Commissioner Marcus Vance burns the recovered ledger aboard his yacht and chairs Monday's Harbor Board meeting untouched. Half a truth is still a victory for the shadows."
+    },
+    bad: {
+      cls: "bad",
+      title: "NOIR ENDING // STATIC OVER THE STRAIT",
+      summary: "04:45 PT. Patrol boats haul Keeper Evelyn Cross off Point Bonita under false arrest. By noon her generator log dismantles your broadcast in front of the press, the Golden Gate frequency goes permanently dead, and the real conspirators vanish into San Francisco's political machine. All that remains on the dial is cold Pacific static."
+    }
+  };
+
+  let state = {
+    freq: 90.0,
+    unlocked: [],
+    logs: [],
+    selectedSuspect: "conspiracy",
+    selectedMotive: "audit_jam",
+    endingsUnlocked: [],
+    lastEnding: null
+  };
+
+  let activeTab = "tuner";
+  let selectedNodeId = null;
+  let xrefPair = [];
+  let audioEnabled = false;
+  let audioCtx = null;
+  let staticGain = null;
+  let hornGain = null;
+  let cwOsc = null;
+  let cwGain = null;
+  let masterGain = null;
+  let volume = 0.45;
+  let decodeProgress = 0;
+  let lastStationId = null;
+  let animTime = 0;
+  let cwBlink = false;
+  let isDraggingDial = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      $("saveStatus").textContent = "SAVED " + new Date().toTimeString().slice(0, 8);
+    } catch (e) {
+      $("saveStatus").textContent = "LOCAL MEM";
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.unlocked)) {
+          state = Object.assign(state, parsed);
+        }
+      }
+    } catch (e) {
+      // Ignore corrupt storage
+    }
+  }
+
+  function encodeMorse(text) {
+    return text.toUpperCase().split("").map((ch) => {
+      if (ch === " ") return "/";
+      return MORSE_MAP[ch] || "";
+    }).join(" ");
+  }
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = audioEnabled ? volume : 0;
+    masterGain.connect(audioCtx.destination);
+
+    // Filtered radio static noise buffer
+    const bufSize = audioCtx.sampleRate * 2;
+    const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufSize; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.08 * white) / 1.08;
+      data[i] = white * 0.45 + lastOut * 0.55;
+    }
+    const noiseSrc = audioCtx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    noiseSrc.loop = true;
+
+    const bandFilter = audioCtx.createBiquadFilter();
+    bandFilter.type = "bandpass";
+    bandFilter.frequency.value = 1450;
+    bandFilter.Q.value = 0.8;
+
+    staticGain = audioCtx.createGain();
+    staticGain.gain.value = 0.16;
+    noiseSrc.connect(bandFilter);
+    bandFilter.connect(staticGain);
+    staticGain.connect(masterGain);
+    noiseSrc.start();
+
+    // Distant Golden Gate foghorn drone
+    const hornOsc1 = audioCtx.createOscillator();
+    const hornOsc2 = audioCtx.createOscillator();
+    hornOsc1.type = "sawtooth";
+    hornOsc2.type = "triangle";
+    hornOsc1.frequency.value = 82.4;
+    hornOsc2.frequency.value = 123.6;
+
+    const hornFilter = audioCtx.createBiquadFilter();
+    hornFilter.type = "lowpass";
+    hornFilter.frequency.value = 210;
+
+    hornGain = audioCtx.createGain();
+    hornGain.gain.value = 0.05;
+    hornOsc1.connect(hornFilter);
+    hornOsc2.connect(hornFilter);
+    hornFilter.connect(hornGain);
+    hornGain.connect(masterGain);
+    hornOsc1.start();
+    hornOsc2.start();
+
+    // CW Morse oscillator (720 Hz)
+    cwOsc = audioCtx.createOscillator();
+    cwOsc.type = "sine";
+    cwOsc.frequency.value = 720;
+    cwGain = audioCtx.createGain();
+    cwGain.gain.value = 0;
+    cwOsc.connect(cwGain);
+    cwGain.connect(masterGain);
+    cwOsc.start();
+  }
+
+  function playClick(freqHz) {
+    if (!audioEnabled) return;
+    initAudio();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freqHz || 520;
+    g.gain.setValueAtTime(0.08 * volume, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.055);
+  }
+
+  function getNearestStation(freq) {
+    let best = null;
+    let minDiff = 999;
+    for (const s of STATIONS) {
+      const d = Math.abs(freq - s.freq);
+      if (d < minDiff) {
+        minDiff = d;
+        best = s;
+      }
+    }
+    const strength = Math.max(0, Math.min(1, 1 - minDiff / 0.85));
+    const locked = minDiff <= 0.12;
+    return { station: best, diff: minDiff, strength, locked };
+  }
+
+  function setFreq(val) {
+    const clamped = Math.max(88.0, Math.min(108.0, Math.round(val * 10) / 10));
+    if (clamped !== state.freq) {
+      state.freq = clamped;
+      playClick(360 + (clamped - 88) * 18);
+      saveState();
+    }
+    updateTunerUI();
+  }
+
+  function updateTunerUI() {
+    $("freqDisplay").textContent = state.freq.toFixed(1);
+    const { station, strength, locked } = getNearestStation(state.freq);
+    const pct = Math.round(strength * 100);
+    $("signalPct").textContent = pct + "%";
+
+    const badge = $("lockBadge");
+    const logBtn = $("logClueBtn");
+
+    if (locked && station) {
+      badge.textContent = "LOCKED: " + station.code;
+      badge.className = "badge locked";
+      if (lastStationId !== station.id) {
+        lastStationId = station.id;
+        decodeProgress = state.unlocked.includes(station.id) ? station.morseText.length : 1;
+      }
+      const already = state.unlocked.includes(station.id);
+      logBtn.disabled = already;
+      logBtn.textContent = already ? "LOGGED ON CLUE BOARD" : "LOG INTERCEPT TO BOARD";
+      $("cwState").textContent = "RX " + station.freq.toFixed(1) + " MHz";
+      $("decodeMeta").textContent = already
+        ? "Verified intercept stored on Clue Board (" + station.id + ")."
+        : "Carrier locked! Auto-decoder active -- log intercept to your board.";
+    } else {
+      lastStationId = null;
+      decodeProgress = 0;
+      badge.textContent = pct > 35 ? "SIGNAL NEARBY" : "SEARCHING STATIC";
+      badge.className = pct > 35 ? "badge warn" : "badge";
+      logBtn.disabled = true;
+      logBtn.textContent = "LOG INTERCEPT TO BOARD";
+      $("cwState").textContent = "NO CARRIER";
+      $("morseRaw").textContent = "--- STATIC ONLY // SWEEP DIAL FOR ENCRYPTED BEACONS ---";
+      $("morseDecoded").textContent = pct > 35
+        ? "Faint CW carrier detected nearby! Use +0.1 / -0.1 fine tuning to peak the S-Meter."
+        : "Drag the glowing dial or use Arrow Keys (Shift+Arrow for 0.1 MHz fine steps) to lock onto clandestine broadcasts.";
+      $("decodeMeta").textContent = "Tip: Watch the oscilloscope spike and S-Meter peak.";
+    }
+
+    if (staticGain && audioCtx) {
+      const staticLvl = locked ? 0.035 : (0.18 - strength * 0.09);
+      staticGain.gain.setTargetAtTime(staticLvl, audioCtx.currentTime, 0.08);
+    }
+
+    renderPresets();
+  }
+
+  function renderPresets() {
+    const row = $("presetRow");
+    row.innerHTML = '<span style="font-size:11px;color:var(--muted);">LOGGED BANDS:</span>';
+    STATIONS.forEach((s) => {
+      const found = state.unlocked.includes(s.id);
+      const chip = document.createElement("button");
+      chip.className = "preset-chip" + (found ? " found" : "");
+      chip.textContent = found ? (s.id + " " + s.freq.toFixed(1)) : (s.id + " ???.? MHz");
+      chip.title = found ? ("Jump to " + s.freq.toFixed(1) + " MHz") : "Intercept not yet logged";
+      if (found) {
+        chip.addEventListener("click", () => setFreq(s.freq));
+      }
+      row.appendChild(chip);
+    });
+  }
+
+  function renderCaseLog() {
+    const box = $("caseLog");
+    box.innerHTML = "";
+    const stationsFound = STATIONS.filter((s) => state.unlocked.includes(s.id)).length;
+    $("progressBadge").textContent = stationsFound + " / 5 BANDS";
+    $("clueCount").textContent = String(state.unlocked.length);
+    const derivedFound = DERIVED_NODES.filter((d) => state.unlocked.includes(d.id)).length;
+    $("derivedCount").textContent = derivedFound + " / 3 DEDUCTIONS";
+
+    if (state.logs.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "log-entry";
+      empty.innerHTML = '<span class="tag">[01:42]</span> Listening post active. Sweep FM 88.0 - 108.0 MHz to capture the 5 encrypted strait broadcasts.';
+      box.appendChild(empty);
+      return;
+    }
+    state.logs.slice().reverse().forEach((entry, idx) => {
+      const div = document.createElement("div");
+      div.className = "log-entry" + (idx === 0 ? " new" : "");
+      div.innerHTML = '<span class="tag">[' + entry.code + ']</span> ' + entry.text;
+      box.appendChild(div);
+    });
+  }
+
+  function logCurrentStation() {
+    const { station, locked } = getNearestStation(state.freq);
+    if (!locked || !station) return;
+    if (!state.unlocked.includes(station.id)) {
+      state.unlocked.push(station.id);
+      state.logs.push({
+        code: station.id + " @ " + station.freq.toFixed(1),
+        text: station.title + " — " + station.transcript
+      });
+      playClick(880);
+      saveState();
+      updateTunerUI();
+      renderCaseLog();
+      renderBoard();
+      renderVerdictReadiness();
+    }
+  }
+
+  function renderBoard() {
+    const wrap = $("boardWrap");
+    const svg = $("boardLines");
+    // Remove old node elements
+    wrap.querySelectorAll(".clue-node").forEach((el) => el.remove());
+
+    // Draw connecting red yarn lines for unlocked derived nodes
+    let svgHtml = "";
+    const nodeMap = {};
+    ALL_NODES.forEach((n) => { nodeMap[n.id] = n; });
+
+    DERIVED_NODES.forEach((d) => {
+      const unlocked = state.unlocked.includes(d.id);
+      const x2 = d.pos.x + 86;
+      const y2 = d.pos.y + 38;
+      d.pair.forEach((pid) => {
+        const p = nodeMap[pid];
+        const x1 = p.pos.x + 86;
+        const y1 = p.pos.y + 42;
+        if (unlocked) {
+          svgHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e05252" stroke-width="2.4" stroke-opacity="0.88" />`;
+          svgHtml += `<circle cx="${x1}" cy="${y1}" r="4" fill="#f0b24a" />`;
+          svgHtml += `<circle cx="${x2}" cy="${y2}" r="4" fill="#e05252" />`;
+        } else {
+          svgHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#293b54" stroke-width="1.2" stroke-dasharray="5,5" />`;
+        }
+      });
+    });
+    svg.innerHTML = svgHtml;
+
+    ALL_NODES.forEach((n) => {
+      const isUnlocked = state.unlocked.includes(n.id);
+      const isDerived = Boolean(n.pair);
+      const isSelected = selectedNodeId === n.id || xrefPair.includes(n.id);
+      const el = document.createElement("div");
+      el.className = "clue-node" +
+        (isUnlocked ? " unlocked" : " locked") +
+        (isDerived ? " derived" : "") +
+        (isSelected ? " selected" : "");
+      el.style.left = n.pos.x + "px";
+      el.style.top = n.pos.y + "px";
+
+      el.innerHTML = `
+        <div class="node-code">
+          <span>${n.id} // ${isDerived ? "DEDUCTION" : "INTERCEPT"}</span>
+          <span>${isUnlocked ? "OPEN" : "LOCKED"}</span>
+        </div>
+        <div class="node-title">${isUnlocked ? n.title : (isDerived ? "Cross-Reference Required" : "Unlogged Frequency")}</div>
+        <div class="node-sub">${isUnlocked ? n.source : (isDerived ? "Match 2 conflicting clues" : "Scan FM dial to unlock")}</div>
+      `;
+
+      if (isUnlocked) {
+        el.addEventListener("click", () => handleNodeClick(n));
+      }
+      wrap.appendChild(el);
+    });
+    updateXrefSlots();
+  }
+
+  function handleNodeClick(node) {
+    selectedNodeId = node.id;
+    playClick(640);
+    $("nodeDetail").innerHTML = `
+      <div style="font-size:11px;color:var(--amber);letter-spacing:1px;font-weight:700;">${node.id} // ${node.code}</div>
+      <div style="font-size:15px;color:var(--text);font-weight:700;">${node.title}</div>
+      <div style="font-size:11px;color:var(--phos);">${node.source}</div>
+      <div style="font-size:12px;color:#d2dfef;line-height:1.58;">${node.transcript}</div>
+      ${node.morseText ? `<div style="font-size:11px;color:var(--amber);background:#0c1420;padding:7px;border:1px solid #1f2f45;border-radius:4px;">CW TEXT: ${node.morseText}</div>` : ""}
+    `;
+
+    // Add to cross-reference pair (only base station clues C1..C5 or any node)
+    if (!xrefPair.includes(node.id)) {
+      if (xrefPair.length >= 2) xrefPair.shift();
+      xrefPair.push(node.id);
+    }
+    renderBoard();
+  }
+
+  function updateXrefSlots() {
+    const nodeMap = {};
+    ALL_NODES.forEach((n) => { nodeMap[n.id] = n; });
+    const sA = $("slotA");
+    const sB = $("slotB");
+    if (xrefPair[0]) {
+      sA.className = "slot filled";
+      sA.textContent = xrefPair[0] + ": " + nodeMap[xrefPair[0]].title;
+    } else {
+      sA.className = "slot";
+      sA.textContent = "Slot A: Empty";
+    }
+    if (xrefPair[1]) {
+      sB.className = "slot filled";
+      sB.textContent = xrefPair[1] + ": " + nodeMap[xrefPair[1]].title;
+    } else {
+      sB.className = "slot";
+      sB.textContent = "Slot B: Empty";
+    }
+    $("xrefBtn").disabled = xrefPair.length !== 2;
+  }
+
+  function runCrossReference() {
+    if (xrefPair.length !== 2) return;
+    const sorted = xrefPair.slice().sort().join("+");
+    const match = DERIVED_NODES.find((d) => d.pair.slice().sort().join("+") === sorted);
+    const msg = $("xrefMsg");
+    if (match) {
+      if (!state.unlocked.includes(match.id)) {
+        state.unlocked.push(match.id);
+        state.logs.push({ code: match.id, text: match.transcript });
+        saveState();
+        playClick(960);
+        msg.className = "xref-msg ok";
+        msg.textContent = "MATCH VERIFIED! Unlocked " + match.id + " (" + match.title + ").";
+      } else {
+        msg.className = "xref-msg ok";
+        msg.textContent = match.id + " (" + match.title + ") is already linked on the board.";
+      }
+      xrefPair = [];
+      renderCaseLog();
+      renderBoard();
+      renderVerdictReadiness();
+    } else {
+      playClick(210);
+      msg.className = "xref-msg err";
+      msg.textContent = "No direct contradiction between " + xrefPair[0] + " and " + xrefPair[1] + ". Compare timestamps, motives, and hardware bearings.";
+    }
+  }
+
+  function renderVerdictChoices() {
+    const sList = $("suspectList");
+    sList.innerHTML = "";
+    SUSPECTS.forEach((s) => {
+      const card = document.createElement("div");
+      card.className = "choice-card" + (state.selectedSuspect === s.id ? " chosen" : "");
+      card.innerHTML = `<h3>${s.name}</h3><p>${s.desc}</p>`;
+      card.addEventListener("click", () => {
+        state.selectedSuspect = s.id;
+        playClick(540);
+        renderVerdictChoices();
+      });
+      sList.appendChild(card);
+    });
+
+    const mList = $("motiveList");
+    mList.innerHTML = "";
+    MOTIVES.forEach((m) => {
+      const card = document.createElement("div");
+      card.className = "choice-card" + (state.selectedMotive === m.id ? " chosen" : "");
+      card.innerHTML = `<h3>${m.name}</h3><p>${m.desc}</p>`;
+      card.addEventListener("click", () => {
+        state.selectedMotive = m.id;
+        playClick(540);
+        renderVerdictChoices();
+      });
+      mList.appendChild(card);
+    });
+  }
+
+  function renderVerdictReadiness() {
+    const badge = $("readinessBadge");
+    const count = state.unlocked.length;
+    if (count >= 8) {
+      badge.textContent = "ALL 8 NODES READY";
+      badge.className = "badge locked";
+    } else if (count >= 5) {
+      badge.textContent = count + "/8 CLUES (DEDUCTIONS OPEN)";
+      badge.className = "badge warn";
+    } else {
+      badge.textContent = count + "/8 CLUES LOGGED";
+      badge.className = "badge";
+    }
+    $("endingsCountBadge").textContent = "ENDINGS: " + state.endingsUnlocked.length + " / 3";
+    document.querySelectorAll("#endingPills .pill").forEach((el) => {
+      const key = el.getAttribute("data-end");
+      el.className = "pill" + (state.endingsUnlocked.includes(key) ? " unlocked" : "");
+    });
+  }
+
+  function renderEndingBox(endKey) {
+    if (!endKey || !ENDINGS[endKey]) return;
+    const e = ENDINGS[endKey];
+    const res = $("verdictResult");
+    res.innerHTML = `
+      <div class="ending-banner ${e.cls}">
+        <div class="ending-title" style="color:${e.cls === "true" ? "var(--phos)" : (e.cls === "partial" ? "var(--amber)" : "var(--crimson)")};">${e.title}</div>
+        <div style="font-size:11px;color:var(--fog);">EVIDENCE SCORE: ${state.unlocked.length} / 8 NODES VERIFIED</div>
+      </div>
+      <div class="ending-body">${e.summary}</div>
+      <div class="ending-body" style="font-size:11.5px;color:var(--muted);border-top:1px solid #1e2d42;padding-top:10px;">
+        Tip: You may adjust your accusation or unlock remaining deductions on the Clue Board to experience all 3 endings.
+      </div>
+      <div class="ending-pills" id="endingPills">
+        <div class="pill ${state.endingsUnlocked.includes("true") ? "unlocked" : ""}" data-end="true">TRUE ENDING</div>
+        <div class="pill ${state.endingsUnlocked.includes("partial") ? "unlocked" : ""}" data-end="partial">PARTIAL ENDING</div>
+        <div class="pill ${state.endingsUnlocked.includes("bad") ? "unlocked" : ""}" data-end="bad">NOIR BAD ENDING</div>
+      </div>
+    `;
+  }
+
+  function transmitVerdict() {
+    let key = "bad";
+    const hasCoreDeductions = state.unlocked.includes("C6") && state.unlocked.includes("C7");
+    if (state.selectedSuspect === "conspiracy" && state.selectedMotive === "audit_jam" && hasCoreDeductions) {
+      key = "true";
+    } else if (
+      (state.selectedSuspect === "kowalski" && state.selectedMotive === "signal_only") ||
+      (state.selectedSuspect === "conspiracy" && !hasCoreDeductions)
+    ) {
+      key = "partial";
+    } else {
+      key = "bad";
+    }
+    state.lastEnding = key;
+    if (!state.endingsUnlocked.includes(key)) {
+      state.endingsUnlocked.push(key);
+    }
+    playClick(key === "true" ? 1040 : (key === "partial" ? 620 : 240));
+    saveState();
+    renderEndingBox(key);
+    renderVerdictReadiness();
+  }
+
+  function drawTunerCanvas() {
+    const canvas = $("tunerCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    animTime += 0.04;
+
+    ctx.fillStyle = "#060b11";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle oscilloscope grid
+    ctx.strokeStyle = "rgba(42, 66, 96, 0.35)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 38) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 146); ctx.stroke();
+    }
+    for (let y = 0; y <= 146; y += 29) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    const { station, strength, locked } = getNearestStation(state.freq);
+
+    // Real-time oscilloscope waveform (upper half)
+    ctx.save();
+    ctx.beginPath();
+    ctx.lineWidth = locked ? 2.4 : 1.7;
+    ctx.strokeStyle = locked ? "#4be39b" : (strength > 0.35 ? "#f0b24a" : "#6282a8");
+    ctx.shadowColor = locked ? "#4be39b" : "#f0b24a";
+    ctx.shadowBlur = locked ? 10 : 4;
+
+    const midY = 74;
+    for (let x = 0; x < W; x += 3) {
+      const nx = x / W;
+      const noise = (Math.sin(x * 0.37 + animTime * 11) * Math.cos(x * 0.19 - animTime * 7)) * (1 - strength * 0.85) * 24;
+      const carrier = Math.sin(nx * 36 + animTime * 5) * Math.cos(nx * 7 - animTime * 2) * strength * 42;
+      const pulse = locked && cwBlink ? Math.sin(nx * 72 + animTime * 12) * 14 : 0;
+      const y = midY + noise + carrier + pulse;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // S-Meter bar inside oscilloscope top-right
+    ctx.fillStyle = "rgba(10, 17, 27, 0.85)";
+    ctx.fillRect(W - 196, 12, 182, 28);
+    ctx.strokeStyle = "#2b405c";
+    ctx.strokeRect(W - 196, 12, 182, 28);
+    ctx.fillStyle = "#8aa0bc";
+    ctx.font = "10px monospace";
+    ctx.fillText("SIGNAL", W - 188, 29);
+    for (let i = 0; i < 12; i++) {
+      const lit = strength >= (i + 1) / 12;
+      ctx.fillStyle = lit ? (i >= 9 ? "#4be39b" : "#f0b24a") : "#192434";
+      ctx.fillRect(W - 140 + i * 10, 18, 7, 16);
+    }
+
+    // Dial housing (lower half y=148..256)
+    ctx.fillStyle = "#0b121c";
+    ctx.fillRect(0, 148, W, H - 148);
+    ctx.strokeStyle = "#263850";
+    ctx.beginPath(); ctx.moveTo(0, 148); ctx.lineTo(W, 148); ctx.stroke();
+
+    // Glowing dial track
+    const padX = 36;
+    const trackW = W - padX * 2;
+    ctx.fillStyle = "#06090f";
+    ctx.fillRect(padX, 168, trackW, 56);
+    ctx.strokeStyle = "#314663";
+    ctx.strokeRect(padX, 168, trackW, 56);
+
+    // Frequency ticks 88..108 MHz
+    ctx.font = "11px monospace";
+    for (let f = 88; f <= 108; f += 0.5) {
+      const ratio = (f - 88) / 20;
+      const tx = padX + ratio * trackW;
+      const major = Math.abs(f - Math.round(f)) < 0.01;
+      const even = major && (Math.round(f) % 2 === 0);
+      ctx.strokeStyle = even ? "#d9a044" : "#3a506e";
+      ctx.beginPath();
+      ctx.moveTo(tx, 168);
+      ctx.lineTo(tx, even ? 194 : (major ? 186 : 178));
+      ctx.stroke();
+      if (even) {
+        ctx.fillStyle = "#c8d5e6";
+        ctx.fillText(String(Math.round(f)), tx - 9, 214);
+      }
+    }
+
+    // Subtle golden ticks for already-logged stations
+    STATIONS.forEach((s) => {
+      const rx = padX + ((s.freq - 88) / 20) * trackW;
+      const found = state.unlocked.includes(s.id);
+      ctx.fillStyle = found ? "#4be39b" : "rgba(240, 178, 74, 0.22)";
+      ctx.fillRect(rx - 2, 226, 4, 8);
+    });
+
+    // Red/Amber tuning needle
+    const needleX = padX + ((state.freq - 88) / 20) * trackW;
+    ctx.save();
+    ctx.strokeStyle = locked ? "#4be39b" : "#e05252";
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = locked ? "#4be39b" : "#e05252";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(needleX, 156);
+    ctx.lineTo(needleX, 236);
+    ctx.stroke();
+    ctx.fillStyle = locked ? "#4be39b" : "#e05252";
+    ctx.beginPath();
+    ctx.moveTo(needleX - 6, 152);
+    ctx.lineTo(needleX + 6, 152);
+    ctx.lineTo(needleX, 162);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = "#7b8fa8";
+    ctx.font = "10px monospace";
+    ctx.fillText("DRAG DIAL TO TUNE // GOLDEN GATE STRAIT ENCRYPTED FM BAND", padX, 248);
+
+    requestAnimationFrame(drawTunerCanvas);
+  }
+
+  // CW Morse auto-decoder tick (runs every 150ms)
+  setInterval(() => {
+    const { station, locked } = getNearestStation(state.freq);
+    const dotEl = $("cwDot");
+    if (locked && station) {
+      if (decodeProgress < station.morseText.length) {
+        decodeProgress++;
+      }
+      const partial = station.morseText.slice(0, decodeProgress);
+      const rawMorse = encodeMorse(partial);
+      $("morseRaw").textContent = rawMorse;
+      $("morseDecoded").innerHTML =
+        `<b style="color:var(--amber);">[${station.code}]</b> ${partial}` +
+        (decodeProgress >= station.morseText.length
+          ? `<br><span style="color:#c4d6ea;font-size:12px;">${station.transcript}</span>`
+          : `<span style="color:var(--amber);"> _</span>`);
+
+      cwBlink = !cwBlink && (decodeProgress < station.morseText.length || Math.random() > 0.45);
+      dotEl.className = "cw-dot" + (cwBlink ? " lit" : "");
+      if (cwGain && audioCtx && audioEnabled) {
+        cwGain.gain.setTargetAtTime(cwBlink ? 0.08 : 0.0, audioCtx.currentTime, 0.015);
+      }
+    } else {
+      cwBlink = false;
+      dotEl.className = "cw-dot";
+      if (cwGain && audioCtx) {
+        cwGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.02);
+      }
+    }
+  }, 150);
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+    });
+    document.querySelectorAll(".view").forEach((v) => {
+      v.classList.toggle("active", v.id === "view-" + tab);
+    });
+    if (tab === "board") renderBoard();
+    if (tab === "verdict") {
+      renderVerdictChoices();
+      renderVerdictReadiness();
+      if (state.lastEnding) renderEndingBox(state.lastEnding);
+    }
+  }
+
+  // Event bindings
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playClick(600);
+      switchTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  document.querySelectorAll(".tune-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const d = parseFloat(btn.getAttribute("data-delta"));
+      setFreq(state.freq + d);
+    });
+  });
+
+  $("logClueBtn").addEventListener("click", logCurrentStation);
+  $("xrefBtn").addEventListener("click", runCrossReference);
+  $("clearXrefBtn").addEventListener("click", () => {
+    xrefPair = [];
+    renderBoard();
+  });
+  $("broadcastVerdictBtn").addEventListener("click", transmitVerdict);
+
+  $("audioToggle").addEventListener("click", () => {
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) {
+      initAudio();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      if (masterGain) masterGain.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.05);
+      $("audioToggle").textContent = "AUDIO: ON";
+      $("audioToggle").classList.add("on");
+    } else {
+      if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      $("audioToggle").textContent = "AUDIO: OFF";
+      $("audioToggle").classList.remove("on");
+    }
+  });
+
+  $("volSlider").addEventListener("input", (e) => {
+    volume = parseInt(e.target.value, 10) / 100;
+    if (audioEnabled && masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.04);
+    }
+  });
+
+  $("resetBtn").addEventListener("click", () => {
+    state = {
+      freq: 90.0,
+      unlocked: [],
+      logs: [],
+      selectedSuspect: "conspiracy",
+      selectedMotive: "audit_jam",
+      endingsUnlocked: [],
+      lastEnding: null
+    };
+    xrefPair = [];
+    selectedNodeId = null;
+    localStorage.removeItem(STORAGE_KEY);
+    updateTunerUI();
+    renderCaseLog();
+    renderBoard();
+    renderVerdictChoices();
+    renderVerdictReadiness();
+    $("saveStatus").textContent = "RESET";
+  });
+
+  // Canvas drag tuning
+  const canvasEl = $("tunerCanvas");
+  function freqFromPointer(ev) {
+    const rect = canvasEl.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) * (canvasEl.width / rect.width);
+    const padX = 36;
+    const trackW = canvasEl.width - padX * 2;
+    const ratio = Math.max(0, Math.min(1, (x - padX) / trackW));
+    return 88.0 + ratio * 20.0;
+  }
+  canvasEl.addEventListener("mousedown", (e) => {
+    isDraggingDial = true;
+    setFreq(freqFromPointer(e));
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (isDraggingDial) setFreq(freqFromPointer(e));
+  });
+  window.addEventListener("mouseup", () => { isDraggingDial = false; });
+
+  // Keyboard tuning
+  window.addEventListener("keydown", (e) => {
+    if (activeTab !== "tuner") return;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setFreq(state.freq + (e.shiftKey ? 0.1 : 0.5));
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setFreq(state.freq - (e.shiftKey ? 0.1 : 0.5));
+    } else if (e.key === "Enter") {
+      logCurrentStation();
+    }
+  });
+
+  // Optional deterministic demo preview mode via query parameter for screenshots
+  function applyPreviewModeIfRequested() {
+    const params = new URLSearchParams(window.location.search);
+    const demo = params.get("demo");
+    if (!demo) return;
+    if (demo === "tuner") {
+      state.unlocked = ["C1", "C2", "C3"];
+      state.logs = STATIONS.slice(0, 3).map((s) => ({ code: s.id + " @ " + s.freq.toFixed(1), text: s.title + " — " + s.transcript }));
+      state.freq = 107.4;
+      decodeProgress = STATIONS[4].morseText.length;
+      lastStationId = "C5";
+      switchTab("tuner");
+    } else if (demo === "board") {
+      state.unlocked = ["C1", "C2", "C3", "C4", "C5", "C6", "C7"];
+      state.logs = ALL_NODES.slice(0, 7).map((s) => ({ code: s.id, text: s.title }));
+      selectedNodeId = "C7";
+      xrefPair = ["C3", "C5"];
+      switchTab("board");
+      handleNodeClick(DERIVED_NODES[1]);
+      xrefPair = ["C3", "C5"];
+      renderBoard();
+    } else if (demo === "verdict") {
+      state.unlocked = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"];
+      state.selectedSuspect = "conspiracy";
+      state.selectedMotive = "audit_jam";
+      state.endingsUnlocked = ["true", "partial"];
+      state.lastEnding = "true";
+      switchTab("verdict");
+      renderEndingBox("true");
+    }
+  }
+
+  // Boot
+  loadState();
+  applyPreviewModeIfRequested();
+  updateTunerUI();
+  renderCaseLog();
+  renderBoard();
+  renderVerdictChoices();
+  renderVerdictReadiness();
+  requestAnimationFrame(drawTunerCanvas);
+})();
+</script>
+</body>
+</html>

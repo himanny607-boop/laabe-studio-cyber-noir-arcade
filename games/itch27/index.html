@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OAuth Labyrinth: The PKCE Cipher — Laabe Studio (ITCH27)</title>
+<style>
+  :root {
+    --bg: #060a13;
+    --panel: #0d1525;
+    --panel-2: #121e34;
+    --border: #233758;
+    --cyan: #38e8ff;
+    --emerald: #34f5b5;
+    --amber: #ffb84d;
+    --crimson: #ff4d6d;
+    --violet: #a78bfa;
+    --text: #e6f0ff;
+    --muted: #8ca4c8;
+    --mono: "Menlo", "Consolas", "SFMono-Regular", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 16% 12%, #132342 0%, #060a13 58%, #03060c 100%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.5;
+    padding: 14px;
+  }
+  .shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 12px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(90deg, rgba(16,28,50,0.96), rgba(9,16,32,0.96));
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    padding: 12px 18px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .brand .sub {
+    font-size: 12px;
+    color: var(--cyan);
+    font-family: var(--mono);
+  }
+  .hud {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+  .pill strong { color: var(--emerald); }
+  .pill.warn strong { color: var(--amber); }
+  .pill.danger strong { color: var(--crimson); }
+  .act-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .act-tab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .act-tab.active {
+    border-color: var(--cyan);
+    color: var(--text);
+    background: linear-gradient(180deg, #132544, #0d182d);
+    box-shadow: 0 0 0 1px rgba(56,232,255,0.25);
+  }
+  .act-tab.locked { opacity: 0.5; cursor: not-allowed; }
+  .main {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 12px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 {
+    font-size: 15px;
+    font-family: var(--mono);
+    color: var(--cyan);
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .story {
+    font-size: 14px;
+    color: #d6e4fa;
+  }
+  .story p { margin-bottom: 10px; }
+  .evidence-box {
+    background: #080f1d;
+    border: 1px solid #203455;
+    border-left: 3px solid var(--amber);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #c8dcf8;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  button.choice {
+    background: var(--panel-2);
+    border: 1px solid #2b446c;
+    border-radius: 7px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button.choice:hover {
+    border-color: var(--cyan);
+    background: #172846;
+  }
+  button.choice.selected {
+    border-color: var(--emerald);
+    background: rgba(52, 245, 181, 0.1);
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: #152745;
+    border: 1px solid #2e4c78;
+    color: var(--text);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn.primary {
+    background: linear-gradient(90deg, #0d5472, #127870);
+    border-color: var(--emerald);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .btn.danger { border-color: var(--crimson); color: #ffb3c1; }
+  .terminal {
+    background: #050912;
+    border: 1px solid #1e3252;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    height: 195px;
+    overflow-y: auto;
+    color: #b7d3f5;
+  }
+  .term-line { margin-bottom: 5px; }
+  .term-cmd { color: var(--cyan); }
+  .term-ok { color: var(--emerald); }
+  .term-warn { color: var(--amber); }
+  .term-err { color: var(--crimson); }
+  .term-input-row {
+    display: flex;
+    gap: 6px;
+  }
+  .term-input-row input {
+    flex: 1;
+    background: #070d1a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .cipher-panel {
+    background: #08101f;
+    border: 1px solid #24406b;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cipher-panel label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--amber);
+  }
+  .cipher-panel input {
+    width: 100%;
+    background: #050a14;
+    border: 1px solid #2b446c;
+    border-radius: 5px;
+    padding: 6px 8px;
+    color: var(--emerald);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .cipher-out {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #a8c7ec;
+    word-break: break-all;
+  }
+  .proof-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .proof-item {
+    background: #0a1222;
+    border: 1px solid #1e3150;
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .proof-item.found {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: rgba(52, 245, 181, 0.08);
+  }
+  .suspects {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .suspect {
+    background: #0a1222;
+    border: 1px solid #223556;
+    border-radius: 7px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .suspect .name { font-weight: 700; color: var(--text); }
+  .suspect .role { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .meter {
+    height: 6px;
+    background: #14223b;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--crimson));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .verdict-box {
+    background: linear-gradient(135deg, #0e1d36, #0a1529);
+    border: 1px solid var(--emerald);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 18px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(52, 245, 181, 0.16);
+    color: var(--emerald);
+    margin-bottom: 8px;
+  }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  footer a { color: var(--cyan); text-decoration: none; font-family: var(--mono); }
+  footer a:hover { text-decoration: underline; }
+  @media (max-width: 920px) {
+    .main { grid-template-columns: 1fr; }
+    .act-bar { grid-template-columns: repeat(2, 1fr); }
+    .suspects { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>OAUTH LABYRINTH: THE PKCE CIPHER</h1>
+      <div class="sub">LAABE STUDIO CYBER-NOIR CASE #27 // 100% OFFLINE OAUTH 2.1 FORENSICS</div>
+    </div>
+    <div class="hud">
+      <div class="pill">PROOFS: <strong id="hud-proofs">0 / 6</strong></div>
+      <div class="pill warn">SCORE: <strong id="hud-score">0</strong></div>
+      <div class="pill danger">WINDOW: <strong id="hud-timer">18 MIN TO SWEEP</strong></div>
+      <button class="btn" id="btn-save" type="button">SAVE</button>
+      <button class="btn danger" id="btn-reset" type="button">REPLAY</button>
+    </div>
+  </header>
+
+  <div class="act-bar" id="act-bar"></div>
+
+  <div class="main">
+    <section class="card">
+      <h2 id="scene-title">ACT 1 // MIDNIGHT DISCOVERY AUDIT</h2>
+      <div class="story" id="scene-story"></div>
+      <div class="evidence-box" id="scene-evidence"></div>
+      <div class="choices" id="scene-choices"></div>
+      <div id="verdict-container"></div>
+    </section>
+
+    <aside class="card">
+      <h2>OAUTH-NOIR FORENSIC CONSOLE &amp; PKCE S256 WORKBENCH</h2>
+      <div class="btn-row">
+        <button class="btn" data-cmd="audit discovery" type="button">audit discovery</button>
+        <button class="btn" data-cmd="crack pkce" type="button">crack pkce</button>
+        <button class="btn" data-cmd="trace redirect" type="button">trace redirect</button>
+        <button class="btn" data-cmd="verify iss" type="button">verify iss</button>
+        <button class="btn" data-cmd="inspect refresh" type="button">inspect refresh</button>
+        <button class="btn" data-cmd="correlate logs" type="button">correlate logs</button>
+      </div>
+      <div class="terminal" id="terminal"></div>
+      <div class="term-input-row">
+        <input id="term-input" type="text" placeholder="Type command (help, audit discovery, crack pkce...) and press Enter" />
+        <button class="btn primary" id="term-run" type="button">RUN</button>
+      </div>
+
+      <div class="cipher-panel">
+        <label for="pkce-input">LIVE PKCE S256 CIPHER DECODER (TARGET: dG4vQ29kZV9BbmRfU2FsdF8yMDI3X0xhYWJlX1ZhdWx0 -> S256)</label>
+        <input id="pkce-input" type="text" value="laabe-vault-2027-s256-proof-key-9f3c81a4b2d0e771" />
+        <div class="btn-row">
+          <button class="btn primary" id="btn-hash" type="button">COMPUTE BASE64URL(SHA256)</button>
+          <button class="btn" id="btn-fill-real" type="button">LOAD INTERCEPTED VERIFIER</button>
+        </div>
+        <div class="cipher-out" id="cipher-out">Ready. Compute S256 challenge to verify against intercepted /authorize challenge.</div>
+      </div>
+
+      <h2>CRYPTOGRAPHIC PROOF LEDGER (6/6)</h2>
+      <div class="proof-grid" id="proof-grid"></div>
+
+      <h2>SUSPECT EXPOSURE MATRIX</h2>
+      <div class="suspects" id="suspects"></div>
+    </aside>
+  </div>
+
+  <footer>
+    <div>Zero-CDN Offline HTML5 Engine | Companion: <strong>tool_73</strong> (OAuth 2.1 Auditor) &amp; <strong>LS-49 OAuthGate Pro</strong></div>
+    <div>
+      <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">80 Free Offline Tools</a> |
+      <a href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">Substack Issue #87</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch27_oauth_labyrinth_v1";
+  var ALLOWED_LINKS = ["https://laabe-studio.pages.dev/tools/", "https://laabestudio.substack.com/"];
+
+  // Pure-JS synchronous SHA-256 + Base64URL so PKCE S256 works 100% offline even on file://
+  function sha256Bytes(ascii) {
+    var rightRotate = function (value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    };
+    var mathPow = Math.pow;
+    var maxWord = mathPow(2, 32);
+    var i, j;
+    var result = [];
+    var words = [];
+    var asciiBitLength = ascii.length * 8;
+    var hash = [];
+    var k = [];
+    var primeCounter = 0;
+    var isComposite = {};
+
+    for (var candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (i = 0; i < 313; i += candidate) {
+          isComposite[i] = candidate;
+        }
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+
+    ascii += "\x80";
+    while ((ascii.length % 64) - 56) ascii += "\x00";
+    for (i = 0; i < ascii.length; i++) {
+      j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+
+    for (j = 0; j < words.length; ) {
+      var w = words.slice(j, (j += 16));
+      var oldHash = hash.slice(0);
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2];
+        var a = hash[0], e = hash[4];
+        var temp1 =
+          hash[7] +
+          (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+          ((e & hash[5]) ^ (~e & hash[6])) +
+          k[i] +
+          (w[i] =
+            i < 16
+              ? w[i]
+              : (w[i - 16] +
+                  (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                  w[i - 7] +
+                  (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                0);
+        var temp2 =
+          (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+          ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+      for (i = 0; i < 8; i++) {
+        hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+    }
+
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        result.push((hash[i] >> (j * 8)) & 255);
+      }
+    }
+    return result;
+  }
+
+  function base64UrlEncode(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function pkceS256(verifier) {
+    return base64UrlEncode(sha256Bytes(verifier));
+  }
+
+  var REAL_VERIFIER = "sf-clearing-pkce-9f3c81a4b2d0e771-vault-auth-2027";
+  var TARGET_CHALLENGE = pkceS256(REAL_VERIFIER);
+
+  var PROOFS = [
+    { id: "implicit_flag", label: "P1: Implicit Flow Active" },
+    { id: "pkce_plain", label: "P2: PKCE plain Downgrade" },
+    { id: "wildcard_redir", label: "P3: Wildcard Redirect Bounce" },
+    { id: "iss_mixup", label: "P4: Missing RFC 9207 iss" },
+    { id: "static_refresh", label: "P5: Unrotated SPA Refresh" },
+    { id: "insider_commit", label: "P6: Gateway PR #4182 Trace" }
+  ];
+
+  var ACTS = [
+    {
+      id: 0,
+      tab: "ACT 1: DISCOVERY",
+      title: "ACT 1 // 02:42 UTC -- THE IMPLICIT GHOST IN DISCOVERY",
+      story: [
+        "Rain streaks across the glass walls of Embarcadero Clearing Node #07. At 02:42 UTC, your offline OAuthGate sentinel freezes an outbound $58,000,000 liquidity settlement initiated by a public web client.",
+        "Something is wrong with the authorization server metadata. Even though the team celebrated migrating to OAuth 2.1 last month, a hidden legacy compatibility toggle is quietly minting bearer tokens on the front channel.",
+        "Run 'audit discovery' in the forensic console, then decide how to isolate the compromised grant path."
+      ],
+      evidence:
+        "GET /.well-known/oauth-authorization-server\n" +
+        '{\n' +
+        '  "issuer": "https://auth.clearing-node07.internal",\n' +
+        '  "response_types_supported": ["code", "token"],\n' +
+        '  "grant_types_supported": ["authorization_code", "implicit", "refresh_token"],\n' +
+        '  "code_challenge_methods_supported": ["plain", "S256"],\n' +
+        '  "authorization_response_iss_parameter_supported": false\n' +
+        '}',
+      choices: [
+        {
+          id: "a1_block_implicit",
+          text: "Quarantine response_type=token & implicit grant immediately, then advance to Act 2 PKCE forensics (+150 pts)",
+          points: 150,
+          nextAct: 1,
+          log: "Implicit Flow quarantined. Proceeding to intercepted /authorize PKCE trace.",
+          suspectDelta: { elena: 30, marcus: 15, devon: 5 }
+        },
+        {
+          id: "a1_monitor_only",
+          text: "Leave Implicit Flow active in monitor-only mode to avoid breaking legacy dashboards (+50 pts, riskier)",
+          points: 50,
+          nextAct: 1,
+          log: "WARNING: Front-channel bearer token leakage window remains open during Act 2.",
+          suspectDelta: { elena: 15, marcus: 10, devon: 10 }
+        }
+      ]
+    },
+    {
+      id: 1,
+      tab: "ACT 2: PKCE CIPHER",
+      title: "ACT 2 // 02:47 UTC -- CRACKING THE PKCE S256 DOWNGRADE",
+      story: [
+        "You pull the gateway trace for session ID #8841-PKCE. A legitimate treasury officer initiated an S256 authorization request, yet a parallel rogue request arrived 400 ms later with code_challenge_method stripped -- triggering RFC 7636's dangerous fallback to plain mode!",
+        "Use the LIVE PKCE S256 CIPHER DECODER on the right (click 'LOAD INTERCEPTED VERIFIER' and 'COMPUTE BASE64URL(SHA256)'), and execute 'crack pkce' in the terminal to prove the downgrade signature."
+      ],
+      evidence:
+        "INTERCEPTED LEGITIMATE CHALLENGE (S256):\n  code_challenge = " + TARGET_CHALLENGE + "\n" +
+        "ROGUE DOWNGRADE REQUEST (02:47:01.412 UTC):\n" +
+        "  GET /authorize?response_type=code&client_id=treasury-spa\n" +
+        "      &redirect_uri=https://portal.clearing-node07.internal/logout?next=https://relay.darknode.invalid\n" +
+        "      &code_challenge=plain-injected-token-capture-009\n" +
+        "      &code_challenge_method=plain",
+      choices: [
+        {
+          id: "a2_enforce_s256",
+          text: "Enforce strict S256-only PKCE and reject omitted/plain challenge methods (+200 pts)",
+          points: 200,
+          nextAct: 2,
+          log: "Strict S256 PKCE enforcement engaged. Plaintext downgrade vector neutralized.",
+          suspectDelta: { marcus: 35, elena: 20, devon: 10 }
+        },
+        {
+          id: "a2_allow_fallback",
+          text: "Allow temporary plain fallback for partner mobile SDKs while investigating (+60 pts)",
+          points: 60,
+          nextAct: 2,
+          log: "CAUTION: Plaintext PKCE fallback leaves native and SPA authorization codes exposed.",
+          suspectDelta: { devon: 20, marcus: 10, elena: 10 }
+        }
+      ]
+    },
+    {
+      id: 2,
+      tab: "ACT 3: REDIRECT & ISS",
+      title: "ACT 3 // 02:53 UTC -- WILDCARD REDIRECT & MIX-UP LABYRINTH",
+      story: [
+        "Now the puzzle locks into place. Even if the attacker could not forge the S256 verifier, the client registry still uses a wildcard redirect_uri pattern ('https://portal.clearing-node07.internal/*') paired with an open redirect on '/logout?next=...'.",
+        "Worse, without RFC 9207 'iss' parameter validation and with non-rotating 30-day SPA refresh tokens, an intercepted callback bounces straight into a shadow IdP Mix-Up trap.",
+        "Run 'trace redirect', 'verify iss', 'inspect refresh', and 'correlate logs' before entering the Final Tribunal."
+      ],
+      evidence:
+        "CLIENT REGISTRY DIFF (PR #4182 -- MERGED 01:19 UTC):\n" +
+        '  - "redirect_uris": ["https://portal.clearing-node07.internal/auth/callback"]\n' +
+        '  + "redirect_uris": ["https://portal.clearing-node07.internal/*"]\n' +
+        '  + "refresh_token_rotation": false\n' +
+        '  + "allow_pkce_plain": true\n' +
+        "  COMMIT SIGNER KEY: m.vance@clearing-node07.internal (Bypassed CI Gate via --no-verify)",
+      choices: [
+        {
+          id: "a3_lock_exact",
+          text: "Restore exact redirect_uri matching, enable RFC 9207 iss + refresh rotation, advance to Act 4 Tribunal (+200 pts)",
+          points: 200,
+          nextAct: 3,
+          log: "Exact redirect_uri match, RFC 9207 iss validation, and single-use refresh rotation locked.",
+          suspectDelta: { marcus: 35, elena: 5, devon: 5 }
+        },
+        {
+          id: "a3_prefix_only",
+          text: "Keep path-prefix redirect matching on /auth/* and proceed to Act 4 (+80 pts)",
+          points: 80,
+          nextAct: 3,
+          log: "WARNING: Prefix matching still violates OAuth 2.1 Section 2.3.1 exact equality.",
+          suspectDelta: { marcus: 20, devon: 15, elena: 10 }
+        }
+      ]
+    },
+    {
+      id: 3,
+      tab: "ACT 4: TRIBUNAL",
+      title: "ACT 4 // 02:58 UTC -- FINAL INDICTMENT BEFORE CLEARING LOCK",
+      story: [
+        "Two minutes remain before the 03:00 UTC automated settlement lock. The Board of Risk demands an immediate formal indictment naming the insider who re-enabled Implicit Flow, downgraded PKCE to plain, widened redirect_uri to a wildcard, and disabled refresh token rotation.",
+        "Review your 6/6 Cryptographic Proof Ledger and Suspect Exposure Matrix, then deliver your final verdict."
+      ],
+      evidence:
+        "SUSPECT DOSSIERS: \n" +
+        "  1. MARCUS VANCE (Gateway Lead) -- Signed PR #4182 at 01:19 UTC with --no-verify, re-enabling allow_pkce_plain & wildcard redirect_uri.\n" +
+        "  2. ELENA ROSTOVA (Legacy SSO Architect) -- Maintained the 2021 analytics dashboard that originally requested Implicit Flow, on PTO since Monday.\n" +
+        "  3. DEVON PARK (Partner PM) -- Requested faster partner onboarding in Slack, has read-only IAM permissions.",
+      choices: [
+        {
+          id: "verdict_marcus",
+          text: "INDICT MARCUS VANCE (Gateway Lead) -- Freeze his signing key, revoke PR #4182, enforce full OAuth 2.1 + S256",
+          verdict: "marcus"
+        },
+        {
+          id: "verdict_elena",
+          text: "INDICT ELENA ROSTOVA (Legacy SSO Architect) -- Blame legacy Implicit Flow debt",
+          verdict: "elena"
+        },
+        {
+          id: "verdict_devon",
+          text: "INDICT DEVON PARK (Partner PM) -- Blame external partner SDK pressure",
+          verdict: "devon"
+        }
+      ]
+    }
+  ];
+
+  var DEFAULT_STATE = function () {
+    return {
+      act: 0,
+      unlockedAct: 0,
+      score: 0,
+      proofs: {},
+      choicesTaken: {},
+      suspects: { marcus: 15, elena: 20, devon: 10 },
+      pkceVerified: false,
+      verdict: null,
+      logs: [
+        { cls: "term-ok", text: "OAuthGate Offline Sentinel v2.1 initialized. Zero outbound network calls." },
+        { cls: "term-warn", text: "ALERT: $58M settlement frozen. Type 'help' or click a forensic command above." }
+      ]
+    };
+  };
+
+  var state = DEFAULT_STATE();
+
+  function loadSaved() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.act === "number" && parsed.proofs) {
+          state = parsed;
+        }
+      }
+    } catch (e) {
+      // Ignore storage errors in restricted contexts
+    }
+  }
+
+  function saveState(quiet) {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      if (!quiet) {
+        appendLog("term-ok", "Case checkpoint saved to local offline storage.");
+      }
+    } catch (e) {
+      if (!quiet) {
+        appendLog("term-warn", "Local storage unavailable in this sandbox; state kept in memory.");
+      }
+    }
+  }
+
+  function appendLog(cls, text) {
+    state.logs.push({ cls: cls, text: text });
+    if (state.logs.length > 60) {
+      state.logs = state.logs.slice(-60);
+    }
+    renderTerminal();
+  }
+
+  function addProof(id, pts, msg, suspectDelta) {
+    if (!state.proofs[id]) {
+      state.proofs[id] = true;
+      state.score += pts;
+      if (suspectDelta) {
+        Object.keys(suspectDelta).forEach(function (k) {
+          state.suspects[k] = Math.min(100, (state.suspects[k] || 0) + suspectDelta[k]);
+        });
+      }
+      appendLog("term-ok", "[PROOF LOCKED +" + pts + "] " + msg);
+    } else {
+      appendLog("term-warn", "[ALREADY VERIFIED] " + msg);
+    }
+    saveState(true);
+    renderAll();
+  }
+
+  function runCommand(rawCmd) {
+    var cmd = (rawCmd || "").trim().toLowerCase();
+    if (!cmd) return;
+    appendLog("term-cmd", "$ oauth-noir " + cmd);
+
+    if (cmd === "help") {
+      appendLog("term-ok", "Commands: audit discovery | crack pkce | trace redirect | verify iss | inspect refresh | correlate logs");
+      return;
+    }
+    if (cmd === "audit discovery") {
+      addProof(
+        "implicit_flag",
+        75,
+        "Discovery metadata exposes forbidden response_type=token and grant_type=implicit (violates OAuth 2.1).",
+        { elena: 15, marcus: 15 }
+      );
+      return;
+    }
+    if (cmd === "crack pkce") {
+      addProof(
+        "pkce_plain",
+        85,
+        "Gateway accepts code_challenge_method=plain fallback; S256 target=" + TARGET_CHALLENGE.slice(0, 18) + "...",
+        { marcus: 25 }
+      );
+      return;
+    }
+    if (cmd === "trace redirect") {
+      addProof(
+        "wildcard_redir",
+        85,
+        "Wildcard redirect_uri 'https://portal.clearing-node07.internal/*' chained with /logout?next= open redirect.",
+        { marcus: 20, devon: 10 }
+      );
+      return;
+    }
+    if (cmd === "verify iss") {
+      addProof(
+        "iss_mixup",
+        75,
+        "authorization_response_iss_parameter_supported=false leaves multi-IdP callbacks exposed to RFC 9207 Mix-Up.",
+        { marcus: 15, elena: 10 }
+      );
+      return;
+    }
+    if (cmd === "inspect refresh") {
+      addProof(
+        "static_refresh",
+        75,
+        "Public SPA issued static 30-day non-rotating bearer refresh tokens with zero DPoP sender constraint.",
+        { marcus: 15 }
+      );
+      return;
+    }
+    if (cmd === "correlate logs") {
+      addProof(
+        "insider_commit",
+        105,
+        "PR #4182 signed by m.vance@clearing-node07.internal at 01:19 UTC bypassed OAuthGate CI via --no-verify.",
+        { marcus: 35 }
+      );
+      return;
+    }
+    appendLog("term-err", "Unknown command '" + cmd + "'. Type 'help' for valid forensic commands.");
+  }
+
+  function renderTerminal() {
+    var el = document.getElementById("terminal");
+    el.innerHTML = "";
+    state.logs.forEach(function (entry) {
+      var div = document.createElement("div");
+      div.className = "term-line " + entry.cls;
+      div.textContent = entry.text;
+      el.appendChild(div);
+    });
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function computeVerdict(choiceId) {
+    var proofCount = Object.keys(state.proofs).length;
+    var bonus = state.pkceVerified ? 100 : 0;
+    var finalScore = state.score + bonus;
+    var rank, headline, detail;
+
+    if (choiceId === "marcus" && proofCount >= 5) {
+      finalScore += 300;
+      rank = "S-RANK // TOTAL CONTAINMENT";
+      headline = "Marcus Vance Indicted -- $58M Clearing Vault Sealed";
+      detail =
+        "With " + proofCount + "/6 cryptographic proofs locked and PKCE S256 verified, the Board revokes Vance's gateway key, reverts PR #4182, bans Implicit Flow & plain PKCE, and mandates LS-49 OAuthGate Pro across CI/CD.";
+    } else if (choiceId === "marcus") {
+      finalScore += 160;
+      rank = "A-RANK // PARTIAL LOCKDOWN";
+      headline = "Correct Suspect, Incomplete Forensic Chain";
+      detail =
+        "You caught Marcus Vance, but with only " + proofCount + "/6 proofs locked, two secondary misconfigurations remained open until morning audit. Replay and collect all 6 proofs + PKCE S256 verification for S-Rank.";
+    } else if (choiceId === "elena") {
+      rank = "B-RANK // MISDIRECTED BLAME";
+      headline = "Legacy Debt Blamed While Insider Escaped";
+      detail =
+        "Elena Rostova had been on PTO since Monday. While you audited legacy dashboards, PR #4182's wildcard redirect and plain PKCE downgrade drained a test liquidity pool before emergency shutoff.";
+    } else {
+      rank = "F-RANK // TOKEN EXFILTRATION";
+      headline = "Wrong Indictment -- $58M Swept via PKCE Downgrade";
+      detail =
+        "Devon Park only held read-only IAM access. While the tribunal stalled, the real attacker replayed the downgraded authorization code through the /logout open redirect and cleared the vault.";
+    }
+
+    state.verdict = {
+      rank: rank,
+      headline: headline,
+      detail: detail,
+      finalScore: finalScore,
+      proofCount: proofCount
+    };
+    saveState(true);
+    renderAll();
+  }
+
+  function renderAll() {
+    var proofCount = Object.keys(state.proofs).length;
+    document.getElementById("hud-proofs").textContent = proofCount + " / 6";
+    document.getElementById("hud-score").textContent = String(state.verdict ? state.verdict.finalScore : state.score);
+    var mins = Math.max(0, 18 - state.act * 5);
+    document.getElementById("hud-timer").textContent = state.verdict ? "CASE CLOSED" : mins + " MIN TO SWEEP";
+
+    // Act bar
+    var bar = document.getElementById("act-bar");
+    bar.innerHTML = "";
+    ACTS.forEach(function (actObj, idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "act-tab" + (state.act === idx ? " active" : "") + (idx > state.unlockedAct ? " locked" : "");
+      btn.textContent = actObj.tab;
+      btn.disabled = idx > state.unlockedAct;
+      btn.addEventListener("click", function () {
+        if (idx <= state.unlockedAct) {
+          state.act = idx;
+          renderAll();
+        }
+      });
+      bar.appendChild(btn);
+    });
+
+    // Current scene
+    var scene = ACTS[state.act];
+    document.getElementById("scene-title").textContent = scene.title;
+    var storyEl = document.getElementById("scene-story");
+    storyEl.innerHTML = "";
+    scene.story.forEach(function (pText) {
+      var p = document.createElement("p");
+      p.textContent = pText;
+      storyEl.appendChild(p);
+    });
+    document.getElementById("scene-evidence").textContent = scene.evidence;
+
+    var choicesEl = document.getElementById("scene-choices");
+    choicesEl.innerHTML = "";
+    scene.choices.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice" + (state.choicesTaken[state.act] === c.id ? " selected" : "");
+      b.textContent = c.text;
+      b.addEventListener("click", function () {
+        if (c.verdict) {
+          state.choicesTaken[state.act] = c.id;
+          computeVerdict(c.verdict);
+          return;
+        }
+        if (!state.choicesTaken[state.act]) {
+          state.choicesTaken[state.act] = c.id;
+          state.score += c.points;
+          if (c.suspectDelta) {
+            Object.keys(c.suspectDelta).forEach(function (k) {
+              state.suspects[k] = Math.min(100, (state.suspects[k] || 0) + c.suspectDelta[k]);
+            });
+          }
+          appendLog("term-ok", "[ACT " + (state.act + 1) + " DECISION] " + c.log);
+        }
+        state.unlockedAct = Math.max(state.unlockedAct, c.nextAct);
+        state.act = c.nextAct;
+        saveState(true);
+        renderAll();
+      });
+      choicesEl.appendChild(b);
+    });
+
+    // Verdict box
+    var vBox = document.getElementById("verdict-container");
+    vBox.innerHTML = "";
+    if (state.verdict) {
+      var wrap = document.createElement("div");
+      wrap.className = "verdict-box";
+      var rb = document.createElement("div");
+      rb.className = "rank-badge";
+      rb.textContent = state.verdict.rank + "  |  SCORE: " + state.verdict.finalScore;
+      var h3 = document.createElement("h3");
+      h3.textContent = state.verdict.headline;
+      h3.style.marginBottom = "6px";
+      var dp = document.createElement("p");
+      dp.textContent = state.verdict.detail;
+      dp.style.fontSize = "13px";
+      dp.style.color = "#d6e4fa";
+      wrap.appendChild(rb);
+      wrap.appendChild(h3);
+      wrap.appendChild(dp);
+      vBox.appendChild(wrap);
+    }
+
+    // Proofs
+    var pg = document.getElementById("proof-grid");
+    pg.innerHTML = "";
+    PROOFS.forEach(function (pr) {
+      var div = document.createElement("div");
+      div.className = "proof-item" + (state.proofs[pr.id] ? " found" : "");
+      div.textContent = (state.proofs[pr.id] ? "[OK] " : "[  ] ") + pr.label;
+      pg.appendChild(div);
+    });
+
+    // Suspects
+    var susEl = document.getElementById("suspects");
+    susEl.innerHTML = "";
+    var susDefs = [
+      { key: "marcus", name: "Marcus Vance", role: "Gateway Lead" },
+      { key: "elena", name: "Elena Rostova", role: "Legacy SSO Arch" },
+      { key: "devon", name: "Devon Park", role: "Partner PM" }
+    ];
+    susDefs.forEach(function (sd) {
+      var pct = Math.min(100, state.suspects[sd.key] || 0);
+      var card = document.createElement("div");
+      card.className = "suspect";
+      var nm = document.createElement("div");
+      nm.className = "name";
+      nm.textContent = sd.name + " (" + pct + "%)";
+      var rl = document.createElement("div");
+      rl.className = "role";
+      rl.textContent = sd.role;
+      var meter = document.createElement("div");
+      meter.className = "meter";
+      var fill = document.createElement("div");
+      fill.className = "meter-fill";
+      fill.style.width = pct + "%";
+      meter.appendChild(fill);
+      card.appendChild(nm);
+      card.appendChild(rl);
+      card.appendChild(meter);
+      susEl.appendChild(card);
+    });
+
+    renderTerminal();
+  }
+
+  function wireEvents() {
+    document.querySelectorAll("[data-cmd]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        runCommand(btn.getAttribute("data-cmd"));
+      });
+    });
+
+    var inp = document.getElementById("term-input");
+    document.getElementById("term-run").addEventListener("click", function () {
+      runCommand(inp.value);
+      inp.value = "";
+    });
+    inp.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        runCommand(inp.value);
+        inp.value = "";
+      }
+    });
+
+    document.getElementById("btn-fill-real").addEventListener("click", function () {
+      document.getElementById("pkce-input").value = REAL_VERIFIER;
+      appendLog("term-ok", "Loaded intercepted 49-char high-entropy code_verifier into S256 workbench.");
+    });
+
+    document.getElementById("btn-hash").addEventListener("click", function () {
+      var v = (document.getElementById("pkce-input").value || "").trim();
+      var validLen = v.length >= 43 && v.length <= 128 && /^[A-Za-z0-9._~-]+$/.test(v);
+      var challenge = pkceS256(v);
+      var matched = challenge === TARGET_CHALLENGE;
+      var out = document.getElementById("cipher-out");
+      if (!validLen) {
+        out.textContent = "RFC 7636 INVALID VERIFIER (must be 43-128 chars [A-Za-z0-9._~-]). S256=" + challenge;
+        out.style.color = "#ff4d6d";
+      } else if (matched) {
+        out.textContent = "MATCH CONFIRMED! S256 = " + challenge + " (Bonus +100 pts unlocked!)";
+        out.style.color = "#34f5b5";
+        if (!state.pkceVerified) {
+          state.pkceVerified = true;
+          state.score += 100;
+          appendLog("term-ok", "[PKCE CIPHER SOLVED +100] S256 challenge matched intercepted /authorize trace!");
+          saveState(true);
+          renderAll();
+        }
+      } else {
+        out.textContent = "MISMATCH: S256 = " + challenge + " (Target = " + TARGET_CHALLENGE + ")";
+        out.style.color = "#ffb84d";
+      }
+    });
+
+    document.getElementById("btn-save").addEventListener("click", function () {
+      saveState(false);
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", function () {
+      state = DEFAULT_STATE();
+      try {
+        localStorage.removeItem(SAVE_KEY);
+      } catch (e) {
+        // ignore
+      }
+      renderAll();
+    });
+
+    // Strict outbound link protocol guard
+    document.querySelectorAll("footer a").forEach(function (a) {
+      var href = a.getAttribute("href") || "";
+      if (!href.startsWith("https://") || ALLOWED_LINKS.indexOf(href) === -1) {
+        a.setAttribute("href", "https://laabe-studio.pages.dev/tools/");
+      }
+    });
+  }
+
+  // Expose deterministic test hook for automated screenshot capture (Act 4 S-Rank)
+  if (window.location.hash === "#demo-verdict") {
+    state = DEFAULT_STATE();
+    runCommand("audit discovery");
+    runCommand("crack pkce");
+    runCommand("trace redirect");
+    runCommand("verify iss");
+    runCommand("inspect refresh");
+    runCommand("correlate logs");
+    state.pkceVerified = true;
+    state.score += 550;
+    state.unlockedAct = 3;
+    state.act = 3;
+    state.choicesTaken = { 0: "a1_block_implicit", 1: "a2_enforce_s256", 2: "a3_lock_exact", 3: "verdict_marcus" };
+    computeVerdict("marcus");
+  } else {
+    loadSaved();
+  }
+
+  wireEvents();
+  renderAll();
+})();
+</script>
+</body>
+</html>

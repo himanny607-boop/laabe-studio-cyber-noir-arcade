@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fail-Open: The Mutating Webhook | ITCH39 Cyber-Noir Forensics</title>
+<style>
+  :root {
+    --bg: #080d14;
+    --panel: #0e1622;
+    --panel2: #121d2d;
+    --border: #1e334a;
+    --accent: #38e8b0;
+    --warn: #f5a623;
+    --danger: #ff4d6d;
+    --cyan: #4cc9f0;
+    --text: #dce8f5;
+    --muted: #7f9bb8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #112236 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .shell {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 14px 16px 24px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+  }
+  .brand h1 { font-size: 1.25rem; letter-spacing: 0.04em; color: #f4fbff; }
+  .brand p { font-size: 0.78rem; color: var(--muted); font-family: var(--mono); }
+  .hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+  }
+  .pill strong { color: var(--accent); }
+  .btn {
+    background: #14263b;
+    color: var(--text);
+    border: 1px solid #2b4e72;
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: #1c3654; border-color: var(--accent); }
+  .btn.primary { background: #0f3b32; border-color: var(--accent); color: #d8fff1; }
+  .btn.primary:hover { background: #155346; }
+  .btn.danger { background: #3b1220; border-color: var(--danger); color: #ffd9e0; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+  }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card h2 {
+    font-size: 0.92rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .act-tag {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--warn);
+    background: #2b2110;
+    border: 1px solid #63491b;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .story-text {
+    font-size: 0.92rem;
+    color: #d6e4f2;
+    margin-bottom: 12px;
+    white-space: pre-line;
+  }
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice-btn {
+    text-align: left;
+    background: var(--panel2);
+    border: 1px solid #264362;
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.86rem;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: #162a42; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tab {
+    background: #0b131e;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    cursor: pointer;
+  }
+  .tab.active { color: var(--accent); border-color: var(--accent); background: #102430; }
+  pre.forensics {
+    background: #060a10;
+    border: 1px solid #1a2d42;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: #b7d7f0;
+    overflow-x: auto;
+    max-height: 220px;
+    line-height: 1.45;
+  }
+  .cli-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .cli-out {
+    background: #05080d;
+    border: 1px solid #193044;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: #8bf5c8;
+    min-height: 135px;
+    max-height: 195px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .suspect {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+  .suspect-role { font-size: 0.74rem; color: var(--muted); margin-bottom: 5px; }
+  .meter {
+    height: 7px;
+    background: #09111b;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 5px 0;
+  }
+  .meter-fill { height: 100%; background: linear-gradient(90deg, var(--warn), var(--danger)); transition: width 0.3s; }
+  .gate {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .gate.locked { border-color: var(--accent); background: #0d2424; }
+  .gate-title { font-size: 0.83rem; font-weight: 600; color: #eef7ff; }
+  .gate-desc { font-size: 0.74rem; color: var(--muted); font-family: var(--mono); }
+  .ending-box {
+    background: linear-gradient(135deg, #0d242a 0%, #141c2d 100%);
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 10px;
+  }
+  .ending-box.fail { border-color: var(--danger); background: linear-gradient(135deg, #2b1019 0%, #141724 100%); }
+  .ending-rank { font-family: var(--mono); font-size: 1.05rem; color: var(--accent); margin-bottom: 6px; }
+  .ending-box.fail .ending-rank { color: var(--danger); }
+  footer {
+    margin-top: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+  }
+  footer .links { display: flex; flex-wrap: wrap; gap: 10px; }
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-family: var(--mono);
+    border: 1px solid #1e4b45;
+    background: #0c1f22;
+    padding: 5px 10px;
+    border-radius: 5px;
+  }
+  footer a:hover { background: #143638; border-color: var(--accent); }
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: #102a27;
+    border: 1px solid var(--accent);
+    color: #dbfff2;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 8px 14px;
+    border-radius: 6px;
+    display: none;
+    z-index: 99;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>FAIL-OPEN: THE MUTATING WEBHOOK</h1>
+      <p>ITCH39 // K8s Validating &amp; MutatingWebhook failurePolicy:Ignore + Kyverno Tamper Forensics</p>
+    </div>
+    <div class="hud">
+      <div class="pill">ACT <strong id="hud-act">I / IV</strong></div>
+      <div class="pill">CLUES <strong id="hud-clues">0 / 6</strong></div>
+      <div class="pill">GATES <strong id="hud-gates">0 / 3</strong></div>
+      <div class="pill">TRUST <strong id="hud-trust">72%</strong></div>
+      <button class="btn" id="btn-save">SAVE</button>
+      <button class="btn" id="btn-load">LOAD</button>
+      <button class="btn danger" id="btn-reset">RESET</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="left-col">
+      <section class="card">
+        <h2>
+          <span>CASE TERMINAL // INCIDENT #K8S-0311</span>
+          <span class="act-tag" id="act-badge">ACT I: THE 2004ms SILENCE</span>
+        </h2>
+        <div class="story-text" id="story-text"></div>
+        <div class="choices" id="choices"></div>
+        <div id="ending-container"></div>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>LIVE K8S ADMISSION &amp; KYVERNO FORENSICS CONSOLE</span>
+          <span style="font-size:0.72rem;color:var(--muted);font-family:var(--mono)">OFFLINE CLUSTER SNAPSHOT</span>
+        </h2>
+        <div class="tabs" id="forensic-tabs">
+          <button class="tab active" data-tab="webhook">Webhook Spec Diff</button>
+          <button class="tab" data-tab="kyverno">Kyverno Policy Audit</button>
+          <button class="tab" data-tab="timeline">API Server Timeline</button>
+          <button class="tab" data-tab="pod">Mutated Pod Payload</button>
+        </div>
+        <pre class="forensics" id="forensics-view"></pre>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>AIR-GAPPED FORENSIC CLI (6 PROBES)</span>
+          <span style="font-size:0.72rem;color:var(--accent);font-family:var(--mono)">LOCAL EXECUTION</span>
+        </h2>
+        <div class="cli-bar" id="cli-buttons"></div>
+        <div class="cli-out" id="cli-output">[READY] Select one of the 6 offline Kubernetes forensic probes above to inspect cluster admission artifacts...</div>
+      </section>
+    </div>
+
+    <div class="right-col">
+      <section class="card">
+        <h2>
+          <span>SUSPECT EXPOSURE MATRIX (3 INSIDERS)</span>
+          <span style="font-size:0.72rem;color:var(--warn);font-family:var(--mono)">DYNAMIC EVIDENCE</span>
+        </h2>
+        <div id="suspects-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>K8sAdmissionGuard REMEDIATION GATES (3 LIVE LOCKS)</span>
+          <span style="font-size:0.72rem;color:var(--accent);font-family:var(--mono)">HARDEN BEFORE TRIBUNAL</span>
+        </h2>
+        <div id="gates-list"></div>
+      </section>
+
+      <section class="card">
+        <h2><span>EVIDENCE LOCKER</span></h2>
+        <div id="evidence-log" style="font-family:var(--mono);font-size:0.75rem;color:#9cc2e3;min-height:80px;line-height:1.55;">
+          No forensic probes logged yet. Run CLI commands to populate admissible evidence.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <div style="color:var(--muted);font-family:var(--mono)">
+      Laabe Studio (QuanTong Master Inc) // 100% Offline Zero-CDN HTML5 Noir Engine // ITCH39
+    </div>
+    <div class="links">
+      <a id="link-tool" href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free K8s Admission Auditor (tool_157)</a>
+      <a id="link-pro" href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">K8sAdmissionGuard Pro CLI (LS-82)</a>
+      <a id="link-substack" href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #135 Deep Dive</a>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "itch39_failopen_webhook_save_v1";
+
+  const FORENSIC_TABS = {
+    webhook: [
+      "apiVersion: admissionregistration.k8s.io/v1",
+      "kind: ValidatingWebhookConfiguration",
+      "metadata:",
+      "  name: kyverno-resource-validating-webhook-cfg",
+      "  annotations:",
+      "    last-patched-by: system:serviceaccount:platform-ops:svc-platform-deployer",
+      "webhooks:",
+      "  - name: validate.kyverno.svc-fail",
+      "    failurePolicy: Ignore          # <-- DRIFT! Downgraded from Fail at 03:09:12 UTC",
+      "    timeoutSeconds: 2              # <-- DRIFT! Lowered from 10s to force timeout bypass",
+      "    reinvocationPolicy: Never      # <-- DRIFT! Skips re-validation after rogue mutation",
+      "    namespaceSelector:",
+      "      matchExpressions:",
+      "        - key: env",
+      "          operator: NotIn",
+      "          values: [\"payments-canary\"]  # <-- SHADOW EXCLUSION INJECTED!"
+    ].join("\n"),
+    kyverno: [
+      "apiVersion: kyverno.io/v1",
+      "kind: ClusterPolicy",
+      "metadata:",
+      "  name: disallow-privileged-containers",
+      "spec:",
+      "  validationFailureAction: Audit   # <-- TAMPERED! Changed from Enforce to Audit",
+      "  background: false",
+      "  rules:",
+      "    - name: check-privileged-and-hostpath",
+      "      exclude:",
+      "        any:",
+      "          - resources:",
+      "              namespaces:",
+      "                - payments-canary  # <-- UNSIGNED BYPASS WINDOW",
+      "      validate:",
+      "        message: \"Privileged containers and hostPath mounts are prohibited.\""
+    ].join("\n"),
+    timeline: [
+      "03:08:51 UTC | RBAC PATCH    | svc-platform-deployer granted patch on admissionregistration.k8s.io",
+      "03:09:12 UTC | WEBHOOK DRIFT | ValidatingWebhook failurePolicy flipped Fail -> Ignore, timeout -> 2s",
+      "03:10:04 UTC | KYVERNO DRIFT | ClusterPolicy disallow-privileged flipped Enforce -> Audit",
+      "03:11:42 UTC | LATENCY SPIKE | Synthetic TCP tarpit stalls kyverno-svc endpoint for 2004ms",
+      "03:11:44 UTC | FAIL-OPEN     | kube-apiserver logs: 'Failed calling webhook; ignoring error'",
+      "03:11:45 UTC | MUTATION      | rogue mutating-telemetry-injector appends privileged sidecar",
+      "03:12:19 UTC | EXFIL ALERT   | ServiceAccount token + KMS decrypt secret streamed from payments-canary"
+    ].join("\n"),
+    pod: [
+      "apiVersion: v1",
+      "kind: Pod",
+      "metadata:",
+      "  name: settlement-worker-7c9f8b-x9k2m",
+      "  namespace: payments-canary",
+      "  annotations:",
+      "    mutated-by: mutating-telemetry-injector.mesh-ext.svc (unverified caBundle)",
+      "spec:",
+      "  containers:",
+      "    - name: settlement-api",
+      "      image: registry.internal/payments/settlement:v4.8.2",
+      "    - name: sidecar-metrics-sync   # <-- INJECTED BY ROGUE MUTATING WEBHOOK",
+      "      image: registry.internal/mesh-cache/telemetry-agent:canary-99",
+      "      securityContext:",
+      "        privileged: true           # <-- PASSED VIA failurePolicy: Ignore",
+      "      volumeMounts:",
+      "        - name: host-sa-secrets",
+      "          mountPath: /var/run/host-secrets"
+    ].join("\n")
+  };
+
+  const CLI_PROBES = [
+    {
+      id: "k8s-webhook-audit",
+      label: "k8s-webhook-audit",
+      clue: "ValidatingWebhook flipped to failurePolicy:Ignore + timeoutSeconds:2 + reinvocationPolicy:Never",
+      suspectImpact: { marcus: 25, elena: 10, victor: 20 },
+      output: [
+        "$ k8s-webhook-audit --cluster prod-us-west-04 --strict",
+        "[CRITICAL] ValidatingWebhook 'validate.kyverno.svc-fail' has failurePolicy=Ignore (expected: Fail)",
+        "[CRITICAL] timeoutSeconds=2 enables deliberate latency-induced fail-open bypass",
+        "[HIGH]     reinvocationPolicy=Never prevents re-checking pods mutated by MutatingWebhooks",
+        "[INFO]     Change originated from Helm release override pushed via token svc-platform-deployer."
+      ].join("\n")
+    },
+    {
+      id: "kyverno-policy-diff",
+      label: "kyverno-policy-diff",
+      clue: "Kyverno ClusterPolicy downgraded Enforce->Audit with payments-canary namespace exclusion",
+      suspectImpact: { marcus: 5, elena: 30, victor: 15 },
+      output: [
+        "$ kyverno-policy-diff --baseline git://sec-policies@main --live",
+        "[DRIFT]    ClusterPolicy/disallow-privileged-containers:",
+        "           - validationFailureAction: Enforce  ->  Audit",
+        "           + exclude.resources.namespaces: ['payments-canary']",
+        "[INFO]     GitOps commit signature MISSING; live kubectl patch applied outside ArgoCD."
+      ].join("\n")
+    },
+    {
+      id: "apiserver-admission-trace",
+      label: "apiserver-admission-trace",
+      clue: "03:11:44 UTC 2004ms webhook stall triggered kube-apiserver fail-open admission bypass",
+      suspectImpact: { marcus: 15, elena: 5, victor: 25 },
+      output: [
+        "$ apiserver-admission-trace --window 03:08Z..03:15Z",
+        "[03:11:42Z] mutating-telemetry-injector injected container 'sidecar-metrics-sync'",
+        "[03:11:44Z] validate.kyverno.svc-fail timed out at 2004ms (> timeoutSeconds: 2)",
+        "[03:11:44Z] kube-apiserver decision: ALLOW (reason=failurePolicy:Ignore)",
+        "[TRACE]     SYN-delay netem rule traced to mesh-ext DaemonSet owned by contractor V. Sato."
+      ].join("\n")
+    },
+    {
+      id: "pod-mutating-inspect",
+      label: "pod-mutating-inspect",
+      clue: "Rogue MutatingWebhook injected privileged sidecar mounting host ServiceAccount secrets",
+      suspectImpact: { marcus: 5, elena: 5, victor: 35 },
+      output: [
+        "$ pod-mutating-inspect -n payments-canary settlement-worker-7c9f8b-x9k2m",
+        "[ALERT]    MutatingWebhook 'mutating-telemetry-injector.mesh-ext.svc' added 1 container + 1 hostPath",
+        "[ALERT]    Container 'sidecar-metrics-sync' runs with securityContext.privileged=true",
+        "[ALERT]    JSONPatch signed by ephemeral key thumbprint 9f:4a:c2 (matches Victor Sato's mesh repo)."
+      ].join("\n")
+    },
+    {
+      id: "rbac-webhook-bind",
+      label: "rbac-webhook-bind",
+      clue: "ClusterRoleBinding gave svc-platform-deployer wildcard patch on admissionregistration.k8s.io",
+      suspectImpact: { marcus: 20, elena: 15, victor: 25 },
+      output: [
+        "$ rbac-webhook-bind --verb patch --api-group admissionregistration.k8s.io",
+        "[FINDING]  ClusterRole/platform-mesh-deployer grants patch/update on:",
+        "           - validatingwebhookconfigurations",
+        "           - mutatingwebhookconfigurations",
+        "           - kyverno.io/clusterpolicies",
+        "[AUDIT]    Token for svc-platform-deployer was checked out by Victor Sato at 03:07:55 UTC."
+      ].join("\n")
+    },
+    {
+      id: "etcd-cert-verify",
+      label: "etcd-cert-verify",
+      clue: "Rogue self-signed caBundle injected into MutatingWebhookConfiguration bypassing cluster PKI",
+      suspectImpact: { marcus: 5, elena: 5, victor: 30 },
+      output: [
+        "$ etcd-cert-verify --webhook mutating-telemetry-injector",
+        "[CRITICAL] caBundle CN='mesh-canary-root-temp' NOT signed by QuanTong Cluster PKI!",
+        "[INFO]     Certificate issued 2028-04-03 02:58 UTC on workstation mesh-dev-vsato-02.",
+        "[INFO]     Elena Vance's ArgoCD alert was suppressed because webhook timeout bypassed Audit sink."
+      ].join("\n")
+    }
+  ];
+
+  const SUSPECTS_INIT = [
+    {
+      id: "marcus",
+      name: "Marcus Hale",
+      role: "Principal Platform SRE (Helm Webhook Timeout Tuning)",
+      alibi: "Claims he lowered timeoutSeconds during last week's latency drill, not at 03:09 UTC.",
+      exposure: 18
+    },
+    {
+      id: "elena",
+      name: "Elena Vance",
+      role: "Policy Automation Lead (Kyverno GitOps Owner)",
+      alibi: "Insists all Kyverno policies are Enforce-only in Git and blames live kubectl drift.",
+      exposure: 15
+    },
+    {
+      id: "victor",
+      name: "Victor Sato",
+      role: "Cluster Mesh Contractor (Mutating Telemetry Injector Author)",
+      alibi: "Claims mutating-telemetry-injector only adds read-only Prometheus metrics annotations.",
+      exposure: 22
+    }
+  ];
+
+  const GATES = [
+    {
+      id: "gate1",
+      title: "Gate 1: Fail-Closed Admission Policy",
+      desc: "Set failurePolicy: Fail, timeoutSeconds: 10, reinvocationPolicy: IfNeeded on all validating webhooks."
+    },
+    {
+      id: "gate2",
+      title: "Gate 2: Kyverno Enforce & Namespace Lock",
+      desc: "Restore validationFailureAction: Enforce, strip payments-canary exclusion, enforce signed GitOps."
+    },
+    {
+      id: "gate3",
+      title: "Gate 3: Webhook mTLS PKI & RBAC Seal",
+      desc: "Purge rogue caBundle, revoke patch on admissionregistration.k8s.io, evict privileged sidecar."
+    }
+  ];
+
+  const ACTS = {
+    1: {
+      badge: "ACT I: THE 2004ms SILENCE",
+      roman: "I / IV",
+      text: [
+        "03:14 UTC. Rain lashes the glass tower above the Seattle NOC while prod-us-west-04 stays suspiciously green.",
+        "A privileged container just spawned inside namespace 'payments-canary' -- even though Kyverno is supposed to block every privileged pod at admission time.",
+        "",
+        "Checking the live kube-apiserver stream shows a 2004ms webhook stall followed by one chilling line:",
+        "  'Failed calling webhook validate.kyverno.svc-fail: context deadline exceeded; ignoring error.'",
+        "",
+        "Use the Offline Forensic Console and 6 CLI Probes to gather evidence, then choose your opening move:"
+      ].join("\n"),
+      choices: [
+        { label: "Inspect ValidatingWebhook failurePolicy drift & interrogate Marcus Hale (SRE)", next: 2, trust: 8, focus: "marcus", note: "Act I: Flagged 2s timeout + failurePolicy:Ignore drift." },
+        { label: "Diff live Kyverno ClusterPolicy against GitOps baseline & question Elena Vance", next: 2, trust: 6, focus: "elena", note: "Act I: Verified unsigned Audit-mode downgrade on live cluster." },
+        { label: "Quarantine payments-canary immediately without running forensic probes", next: 2, trust: -10, focus: "victor", note: "Act I: Premature quarantine alarmed insider before full trace." }
+      ]
+    },
+    2: {
+      badge: "ACT II: THE SHADOW MUTATION",
+      roman: "II / IV",
+      text: [
+        "03:29 UTC. The breach was not a lucky timeout -- it was choreographed.",
+        "Before the validating webhook stalled, a MutatingWebhook named 'mutating-telemetry-injector.mesh-ext.svc' rewrote the Pod spec in flight, attaching 'sidecar-metrics-sync' with privileged:true and a hostPath mount over ServiceAccount secrets.",
+        "",
+        "Because reinvocationPolicy was set to Never and failurePolicy was Ignore, kube-apiserver rubber-stamped the mutated payload.",
+        "How do you trace the mastermind behind the injection?"
+      ].join("\n"),
+      choices: [
+        { label: "Cross-check pod-mutating-inspect JSONPatch thumbprint against RBAC & etcd CA logs", next: 3, trust: 10, focus: "victor", note: "Act II: Linked rogue caBundle & JSONPatch signature to Victor Sato." },
+        { label: "Force-restart Kyverno pods hoping validation catches up automatically", next: 3, trust: -8, focus: "marcus", note: "Act II: Restarting Kyverno did not revert failurePolicy:Ignore." },
+        { label: "Audit ClusterRoleBindings for wildcard patch permissions on admissionregistration.k8s.io", next: 3, trust: 8, focus: "victor", note: "Act II: Traced svc-platform-deployer token checkout to 03:07:55 UTC." }
+      ]
+    },
+    3: {
+      badge: "ACT III: LOCK THE ADMISSION GATES",
+      roman: "III / IV",
+      text: [
+        "03:46 UTC. You have the full kill chain mapped: RBAC token abuse -> failurePolicy:Ignore + 2s timeout -> Kyverno Audit exclusion -> synthetic 2004ms tarpit -> rogue MutatingWebhook injection.",
+        "",
+        "Before convening the Incident Tribunal in Act IV, arm all 3 K8sAdmissionGuard Remediation Gates on the right panel and run at least 4 forensic CLI probes so your indictment is airtight."
+      ].join("\n"),
+      choices: [
+        { label: "Proceed to Act IV: Incident Tribunal & Final Indictment", next: 4, trust: 5, focus: "victor", note: "Act III: Entered Incident Tribunal with live gate posture." },
+        { label: "Delay Tribunal to double-check all 6 CLI probes and lock remaining gates first", next: 3, trust: 2, focus: "none", note: "Act III: Reviewing forensic locker before final verdict." }
+      ]
+    },
+    4: {
+      badge: "ACT IV: INCIDENT TRIBUNAL",
+      roman: "IV / IV",
+      text: [
+        "04:05 UTC. The CISO, Platform VP, and Legal Counsel await your final attribution and remediation sign-off.",
+        "Who orchestrated the Fail-Open Mutating Webhook attack on prod-us-west-04?"
+      ].join("\n"),
+      choices: [
+        { label: "Indict Victor Sato (Mesh Contractor) -- Rogue MutatingWebhook + caBundle + 2004ms Tarpit", verdict: "victor" },
+        { label: "Indict Marcus Hale (Principal SRE) -- Blame Helm timeout misconfiguration", verdict: "marcus" },
+        { label: "Indict Elena Vance (Policy Lead) -- Blame Kyverno Audit downgrade", verdict: "elena" }
+      ]
+    }
+  };
+
+  let state = createInitialState();
+
+  function createInitialState() {
+    return {
+      act: 1,
+      trust: 72,
+      activeTab: "webhook",
+      probesRun: [],
+      gatesLocked: { gate1: false, gate2: false, gate3: false },
+      suspects: SUSPECTS_INIT.map(function (s) { return Object.assign({}, s); }),
+      notes: [],
+      ending: null
+    };
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.style.display = "none"; }, 2400);
+  }
+
+  function lockedGateCount() {
+    return Object.keys(state.gatesLocked).filter(function (k) { return state.gatesLocked[k]; }).length;
+  }
+
+  function runProbe(probeId) {
+    const probe = CLI_PROBES.find(function (p) { return p.id === probeId; });
+    if (!probe) return;
+    document.getElementById("cli-output").textContent = probe.output;
+    if (state.probesRun.indexOf(probeId) === -1) {
+      state.probesRun.push(probeId);
+      state.notes.push("[CLI:" + probe.id + "] " + probe.clue);
+      state.trust = Math.min(100, state.trust + 4);
+      state.suspects.forEach(function (s) {
+        if (probe.suspectImpact[s.id]) {
+          s.exposure = Math.min(100, s.exposure + probe.suspectImpact[s.id]);
+        }
+      });
+      showToast("Evidence logged: " + probe.id);
+    }
+    render();
+  }
+
+  function toggleGate(gateId) {
+    if (state.ending) return;
+    if (!state.gatesLocked[gateId]) {
+      state.gatesLocked[gateId] = true;
+      state.trust = Math.min(100, state.trust + 6);
+      state.notes.push("[GUARD] Locked " + gateId.toUpperCase() + " on prod-us-west-04.");
+      showToast("K8sAdmissionGuard " + gateId.toUpperCase() + " LOCKED");
+      render();
+    }
+  }
+
+  function resolveVerdict(accusedId) {
+    const clues = state.probesRun.length;
+    const gates = lockedGateCount();
+    let rank, title, summary, isFail = false;
+
+    if (accusedId === "victor" && gates === 3 && clues >= 5) {
+      rank = "ENDING S // ZERO-TRUST SOVEREIGN";
+      title = "Admission Pipeline Sealed & Insider Arrested";
+      summary = "With all 3 K8sAdmissionGuard gates locked and " + clues + "/6 forensic probes verified, Victor Sato's rogue MutatingWebhook, fake caBundle, and 2004ms tarpit are neutralized. prod-us-west-04 runs 100% fail-closed with Kyverno Enforce and signed GitOps.";
+    } else if (accusedId === "victor" && gates >= 2 && clues >= 3) {
+      rank = "ENDING A // CONTAINED ADMISSION BREACH";
+      title = "Culprit Identified, Minor Policy Hardening Remaining";
+      summary = "You correctly exposed Victor Sato's mutating sidecar chain (" + clues + "/6 probes, " + gates + "/3 gates). The privileged pod is evicted, though one admission gate required post-incident follow-up.";
+    } else if (accusedId === "victor") {
+      rank = "ENDING B // PARTIAL POLICY PATCH";
+      title = "Right Suspect, Weak Evidence or Unlocked Gates";
+      summary = "Your attribution of Victor Sato was accurate, but with only " + clues + "/6 CLI probes and " + gates + "/3 remediation gates locked, a second timeout storm forced an emergency cluster freeze.";
+    } else {
+      rank = "ENDING F // FAIL-OPEN CLUSTER TAKEOVER";
+      title = "Wrong Attribution -- Rogue MutatingWebhook Persists";
+      summary = "While you indicted the wrong engineer (" + accusedId.toUpperCase() + "), Victor Sato's unverified caBundle and failurePolicy:Ignore bypass injected privileged sidecars across all settlement namespaces. Reset or Load to replay!";
+      isFail = true;
+    }
+
+    state.ending = { rank: rank, title: title, summary: summary, isFail: isFail };
+    render();
+  }
+
+  function handleChoice(choice) {
+    if (choice.verdict) {
+      resolveVerdict(choice.verdict);
+      return;
+    }
+    state.act = choice.next;
+    state.trust = Math.max(0, Math.min(100, state.trust + (choice.trust || 0)));
+    if (choice.note) state.notes.push(choice.note);
+    if (choice.focus && choice.focus !== "none") {
+      state.suspects.forEach(function (s) {
+        if (s.id === choice.focus) s.exposure = Math.min(100, s.exposure + 10);
+      });
+    }
+    render();
+  }
+
+  function render() {
+    const actCfg = ACTS[state.act];
+    document.getElementById("hud-act").textContent = actCfg.roman;
+    document.getElementById("hud-clues").textContent = state.probesRun.length + " / 6";
+    document.getElementById("hud-gates").textContent = lockedGateCount() + " / 3";
+    document.getElementById("hud-trust").textContent = state.trust + "%";
+    document.getElementById("act-badge").textContent = actCfg.badge;
+    document.getElementById("story-text").textContent = actCfg.text;
+
+    const choicesEl = document.getElementById("choices");
+    choicesEl.innerHTML = "";
+    if (!state.ending) {
+      actCfg.choices.forEach(function (c, i) {
+        const b = document.createElement("button");
+        b.className = "choice-btn";
+        b.textContent = (i + 1) + ". " + c.label;
+        b.addEventListener("click", function () { handleChoice(c); });
+        choicesEl.appendChild(b);
+      });
+    }
+
+    const endEl = document.getElementById("ending-container");
+    if (state.ending) {
+      endEl.innerHTML =
+        '<div class="ending-box' + (state.ending.isFail ? ' fail' : '') + '">' +
+        '<div class="ending-rank">' + state.ending.rank + '</div>' +
+        '<div style="font-weight:700;margin-bottom:6px;">' + state.ending.title + '</div>' +
+        '<div style="font-size:0.86rem;color:#dce8f5;margin-bottom:10px;">' + state.ending.summary + '</div>' +
+        '<button class="btn primary" id="btn-replay">PLAY AGAIN</button>' +
+        '</div>';
+      document.getElementById("btn-replay").addEventListener("click", function () {
+        state = createInitialState();
+        document.getElementById("cli-output").textContent = "[READY] Case reset. Run any of the 6 offline CLI probes.";
+        render();
+      });
+    } else {
+      endEl.innerHTML = "";
+    }
+
+    document.getElementById("forensics-view").textContent = FORENSIC_TABS[state.activeTab];
+    document.querySelectorAll("#forensic-tabs .tab").forEach(function (t) {
+      t.classList.toggle("active", t.getAttribute("data-tab") === state.activeTab);
+    });
+
+    const cliBar = document.getElementById("cli-buttons");
+    cliBar.innerHTML = "";
+    CLI_PROBES.forEach(function (p) {
+      const btn = document.createElement("button");
+      const done = state.probesRun.indexOf(p.id) !== -1;
+      btn.className = done ? "btn primary" : "btn";
+      btn.textContent = (done ? "[OK] " : "$ ") + p.label;
+      btn.addEventListener("click", function () { runProbe(p.id); });
+      cliBar.appendChild(btn);
+    });
+
+    const susEl = document.getElementById("suspects-list");
+    susEl.innerHTML = "";
+    state.suspects.forEach(function (s) {
+      const div = document.createElement("div");
+      div.className = "suspect";
+      div.innerHTML =
+        '<div class="suspect-head"><span>' + s.name + '</span><span style="font-family:var(--mono);color:var(--warn)">EXPOSURE ' + s.exposure + '%</span></div>' +
+        '<div class="suspect-role">' + s.role + '</div>' +
+        '<div class="meter"><div class="meter-fill" style="width:' + s.exposure + '%"></div></div>' +
+        '<div style="font-size:0.75rem;color:#b2cbe3;">Alibi: ' + s.alibi + '</div>';
+      susEl.appendChild(div);
+    });
+
+    const gatesEl = document.getElementById("gates-list");
+    gatesEl.innerHTML = "";
+    GATES.forEach(function (g) {
+      const isLocked = !!state.gatesLocked[g.id];
+      const div = document.createElement("div");
+      div.className = "gate" + (isLocked ? " locked" : "");
+      div.innerHTML =
+        '<div><div class="gate-title">' + g.title + '</div><div class="gate-desc">' + g.desc + '</div></div>';
+      const b = document.createElement("button");
+      b.className = isLocked ? "btn primary" : "btn";
+      b.textContent = isLocked ? "LOCKED" : "ENFORCE";
+      b.disabled = isLocked || !!state.ending;
+      b.addEventListener("click", function () { toggleGate(g.id); });
+      div.appendChild(b);
+      gatesEl.appendChild(div);
+    });
+
+    const logEl = document.getElementById("evidence-log");
+    logEl.textContent = state.notes.length ? state.notes.join("\n") : "No forensic probes logged yet. Run CLI commands to populate admissible evidence.";
+  }
+
+  document.querySelectorAll("#forensic-tabs .tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      state.activeTab = tab.getAttribute("data-tab");
+      render();
+    });
+  });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      showToast("Saved case progress to LocalStorage");
+    } catch (e) {
+      showToast("LocalStorage unavailable in private mode");
+    }
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        showToast("No saved checkpoint found");
+        return;
+      }
+      state = JSON.parse(raw);
+      showToast("Loaded checkpoint from LocalStorage");
+      render();
+    } catch (e) {
+      showToast("Failed to load saved checkpoint");
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = createInitialState();
+    document.getElementById("cli-output").textContent = "[READY] Case reset. Select any of the 6 offline CLI probes.";
+    showToast("Case reset to Act I");
+    render();
+  });
+
+  // Verify outbound funnel links strictly start with https://
+  ["link-tool", "link-pro", "link-substack"].forEach(function (id) {
+    const a = document.getElementById(id);
+    if (!a || !a.href.startsWith("https://")) {
+      throw new Error("Invalid non-HTTPS funnel link: " + id);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

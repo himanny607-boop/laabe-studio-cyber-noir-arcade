@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Silicon Fog: Warehouse Four — A Clara Vance Forensic Mystery</title>
+<style>
+  :root {
+    --bg-deep: #060b14;
+    --bg-panel: rgba(11, 20, 34, 0.86);
+    --bg-card: rgba(15, 28, 46, 0.92);
+    --border-dim: rgba(102, 186, 255, 0.22);
+    --border-bright: rgba(102, 217, 255, 0.65);
+    --neon-cyan: #5ce1ff;
+    --neon-silver: #c9e2f5;
+    --neon-amber: #ffbe55;
+    --neon-crimson: #ff5c7a;
+    --neon-emerald: #44e5a7;
+    --text-main: #e8f3fc;
+    --text-muted: #8aa8c4;
+    --shadow-neon: 0 0 22px rgba(92, 225, 255, 0.16);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 20% 15%, #10233b 0%, #070d18 55%, #04070e 100%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #fogCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(160, 220, 255, 0.025) 0px,
+      rgba(160, 220, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1260px;
+    height: 100vh;
+    max-height: 760px;
+    margin: 0 auto;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Header HUD */
+  .hud-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-dim);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-neon);
+    flex-shrink: 0;
+  }
+
+  .brand-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .case-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(92, 225, 255, 0.14);
+    border: 1px solid rgba(92, 225, 255, 0.45);
+    color: var(--neon-cyan);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+  }
+
+  .title-wrap h1 {
+    font-size: 17px;
+    letter-spacing: 1.2px;
+    color: #f3f9ff;
+    font-weight: 700;
+  }
+
+  .title-wrap p {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .hud-metrics {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .metric-pill {
+    padding: 5px 11px;
+    background: rgba(7, 16, 28, 0.78);
+    border: 1px solid var(--border-dim);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--neon-silver);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .metric-pill strong {
+    color: var(--neon-cyan);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 190, 85, 0.48);
+    background: rgba(255, 190, 85, 0.12);
+    color: var(--neon-amber);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .hud-btn:hover {
+    background: rgba(255, 190, 85, 0.24);
+    box-shadow: 0 0 14px rgba(255, 190, 85, 0.25);
+  }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-dim);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .tab-btn:hover {
+    border-color: var(--border-bright);
+    color: var(--text-main);
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(24, 58, 92, 0.92), rgba(14, 34, 58, 0.96));
+    border-color: var(--neon-cyan);
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(92, 225, 255, 0.22);
+  }
+
+  .tab-count {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(92, 225, 255, 0.16);
+    color: var(--neon-cyan);
+  }
+
+  /* Main Stage */
+  .main-stage {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 12px;
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-dim);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel-head {
+    padding: 11px 15px;
+    border-bottom: 1px solid var(--border-dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--neon-cyan);
+    background: rgba(7, 15, 28, 0.55);
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-body::-webkit-scrollbar {
+    width: 6px;
+  }
+  .panel-body::-webkit-scrollbar-thumb {
+    background: rgba(92, 225, 255, 0.28);
+    border-radius: 3px;
+  }
+
+  /* List Cards (Evidence / Suspects) */
+  .list-item {
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-dim);
+    background: var(--bg-card);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .list-item:hover {
+    border-color: var(--border-bright);
+    transform: translateY(-1px);
+  }
+
+  .list-item.selected {
+    border-color: var(--neon-cyan);
+    background: linear-gradient(135deg, rgba(22, 52, 82, 0.95), rgba(12, 28, 48, 0.95));
+    box-shadow: 0 0 16px rgba(92, 225, 255, 0.2);
+  }
+
+  .thumb-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: rgba(6, 14, 26, 0.85);
+    border: 1px solid rgba(102, 186, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .item-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .item-code {
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    color: var(--neon-cyan);
+    font-weight: 700;
+  }
+
+  .item-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f0f7ff;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-status {
+    font-size: 11px;
+    margin-top: 3px;
+    color: var(--text-muted);
+  }
+
+  .status-done {
+    color: var(--neon-emerald) !important;
+  }
+
+  .status-warn {
+    color: var(--neon-amber) !important;
+  }
+
+  /* Detail Stage */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .svg-showcase {
+    background: radial-gradient(circle at 50% 45%, rgba(28, 66, 102, 0.55), rgba(7, 14, 26, 0.95));
+    border: 1px solid rgba(92, 225, 255, 0.35);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .svg-showcase svg {
+    width: 196px;
+    height: 196px;
+  }
+
+  .forensic-meta {
+    width: 100%;
+    font-size: 11px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-dim);
+    padding-top: 8px;
+    line-height: 1.5;
+  }
+
+  .detail-text h2 {
+    font-size: 20px;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  .detail-subtitle {
+    font-size: 12px;
+    color: var(--neon-cyan);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .story-box {
+    background: rgba(6, 14, 24, 0.72);
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: #dbeaf7;
+    margin-bottom: 12px;
+  }
+
+  .scan-reveal {
+    background: linear-gradient(135deg, rgba(16, 56, 58, 0.55), rgba(10, 32, 46, 0.72));
+    border: 1px solid rgba(68, 229, 167, 0.55);
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-size: 13.2px;
+    line-height: 1.58;
+    color: #d6fff0;
+    margin-top: 10px;
+  }
+
+  .scan-reveal-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--neon-emerald);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .action-btn {
+    padding: 10px 16px;
+    border-radius: 9px;
+    border: 1px solid var(--neon-cyan);
+    background: linear-gradient(135deg, rgba(32, 118, 164, 0.55), rgba(18, 66, 102, 0.75));
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .action-btn:hover {
+    background: linear-gradient(135deg, rgba(44, 152, 206, 0.78), rgba(24, 88, 134, 0.92));
+    box-shadow: 0 0 18px rgba(92, 225, 255, 0.35);
+  }
+
+  .action-btn.amber {
+    border-color: var(--neon-amber);
+    background: linear-gradient(135deg, rgba(178, 112, 28, 0.6), rgba(114, 68, 18, 0.75));
+  }
+
+  .action-btn.amber:hover {
+    background: linear-gradient(135deg, rgba(214, 138, 36, 0.8), rgba(142, 86, 22, 0.9));
+    box-shadow: 0 0 18px rgba(255, 190, 85, 0.35);
+  }
+
+  .action-btn.emerald {
+    border-color: var(--neon-emerald);
+    background: linear-gradient(135deg, rgba(24, 138, 98, 0.62), rgba(14, 84, 62, 0.8));
+  }
+
+  .action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Interrogation UI */
+  .suspect-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(8, 18, 32, 0.78);
+    border: 1px solid var(--border-dim);
+    margin-bottom: 12px;
+  }
+
+  .suspect-avatar {
+    width: 62px;
+    height: 62px;
+    border-radius: 10px;
+    background: rgba(16, 36, 58, 0.9);
+    border: 1px solid rgba(92, 225, 255, 0.4);
+    flex-shrink: 0;
+  }
+
+  .claim-card {
+    background: rgba(12, 24, 40, 0.86);
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-bottom: 11px;
+  }
+
+  .claim-card.cracked {
+    border-color: rgba(68, 229, 167, 0.55);
+    background: rgba(12, 40, 44, 0.62);
+  }
+
+  .claim-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .claim-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--neon-amber);
+  }
+
+  .claim-card.cracked .claim-label {
+    color: var(--neon-emerald);
+  }
+
+  .quote-text {
+    font-size: 13.8px;
+    line-height: 1.58;
+    color: #eef6ff;
+    font-style: italic;
+    margin-bottom: 10px;
+  }
+
+  .present-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .ev-chip {
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(92, 225, 255, 0.35);
+    background: rgba(12, 32, 54, 0.85);
+    color: var(--neon-silver);
+    font-size: 11.8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .ev-chip:hover {
+    border-color: var(--neon-cyan);
+    background: rgba(34, 92, 138, 0.85);
+    color: #fff;
+  }
+
+  .feedback-banner {
+    padding: 10px 13px;
+    border-radius: 8px;
+    font-size: 12.8px;
+    line-height: 1.5;
+    margin-top: 8px;
+  }
+
+  .feedback-error {
+    background: rgba(118, 24, 44, 0.45);
+    border: 1px solid rgba(255, 92, 122, 0.55);
+    color: #ffd4dd;
+  }
+
+  .feedback-success {
+    background: rgba(16, 74, 58, 0.48);
+    border: 1px solid rgba(68, 229, 167, 0.55);
+    color: #d7fff1;
+  }
+
+  /* Verdict Cards */
+  .verdict-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .verdict-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: all 0.2s ease;
+  }
+
+  .verdict-card:hover {
+    border-color: var(--neon-cyan);
+    transform: translateY(-2px);
+  }
+
+  .verdict-card h3 {
+    font-size: 15px;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+
+  .verdict-card p {
+    font-size: 12.8px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  /* Ending & Modal Overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(3, 8, 16, 0.84);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .overlay.show {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 760px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, rgba(13, 25, 44, 0.98), rgba(7, 14, 26, 0.99));
+    border: 1px solid var(--neon-cyan);
+    border-radius: 16px;
+    padding: 24px 26px;
+    box-shadow: 0 0 42px rgba(92, 225, 255, 0.24);
+  }
+
+  .rank-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 14px 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(6, 15, 28, 0.84);
+    border: 1px solid var(--border-dim);
+  }
+
+  .rank-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2px solid var(--neon-cyan);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(92, 225, 255, 0.12);
+  }
+
+  .rank-letter {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--neon-cyan);
+    line-height: 1;
+  }
+
+  .rank-pts {
+    font-size: 11px;
+    color: var(--neon-silver);
+    margin-top: 2px;
+  }
+
+  .promo-box {
+    margin-top: 16px;
+    padding: 15px 16px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(36, 54, 78, 0.65), rgba(18, 28, 46, 0.85));
+    border: 1px solid rgba(255, 190, 85, 0.55);
+  }
+
+  .promo-box h4 {
+    color: var(--neon-amber);
+    font-size: 13px;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .promo-box p {
+    font-size: 12.8px;
+    color: #dbeaf7;
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+
+  .book-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .book-pill {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(8, 16, 28, 0.8);
+    border: 1px solid rgba(102, 186, 255, 0.25);
+    font-size: 11.5px;
+    color: #e4f1fc;
+  }
+
+  .book-pill span {
+    display: block;
+    font-size: 10px;
+    color: var(--neon-cyan);
+    margin-bottom: 2px;
+    letter-spacing: 0.7px;
+  }
+
+  .promo-link {
+    display: inline-block;
+    padding: 9px 15px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #f3a93b, #d8801e);
+    color: #0b111c;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-decoration: none;
+    letter-spacing: 0.4px;
+  }
+
+  .promo-link:hover {
+    filter: brightness(1.08);
+  }
+
+  .log-entry {
+    font-size: 12px;
+    line-height: 1.48;
+    padding: 7px 10px;
+    border-left: 2px solid var(--neon-cyan);
+    background: rgba(8, 18, 32, 0.65);
+    border-radius: 0 6px 6px 0;
+    color: #cce3f6;
+  }
+
+  .log-time {
+    color: var(--neon-cyan);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  @media (max-width: 940px) {
+    html, body { overflow: auto; }
+    .app-shell { height: auto; max-height: none; }
+    .main-stage { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .verdict-grid { grid-template-columns: 1fr; }
+    .book-grid { grid-template-columns: 1fr; }
+    .hud-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="fogCanvas" aria-hidden="true"></canvas>
+<div class="scanlines" aria-hidden="true"></div>
+
+<div class="app-shell">
+  <!-- Top HUD -->
+  <header class="hud-header">
+    <div class="brand-block">
+      <div class="case-badge">CASE #SF-02 · 01:08 AM</div>
+      <div class="title-wrap">
+        <h1>THE SILICON FOG: WAREHOUSE FOUR</h1>
+        <p>Forensic Auditor Clara Vance · Treasure Island &amp; Oakland Port · Laabe Studio</p>
+      </div>
+    </div>
+    <div class="hud-metrics">
+      <div class="metric-pill">SCANNED <strong id="hudScanned">0/5</strong></div>
+      <div class="metric-pill">LIES CRACKED <strong id="hudCracked">0/6</strong></div>
+      <div class="metric-pill">AUDIT SCORE <strong id="hudScore">0</strong>/100</div>
+      <button class="hud-btn" id="openBooksBtn" type="button">CLARA VANCE BOOKS</button>
+    </div>
+  </header>
+
+  <!-- Mode Switch Tabs -->
+  <nav class="nav-tabs" role="tablist">
+    <button class="tab-btn active" data-tab="evidence" type="button">
+      <span>1. FORENSIC EXHIBITS</span>
+      <span class="tab-count" id="tabEvCount">0/5</span>
+    </button>
+    <button class="tab-btn" data-tab="suspects" type="button">
+      <span>2. INTERROGATE SUSPECTS</span>
+      <span class="tab-count" id="tabSusCount">0/6</span>
+    </button>
+    <button class="tab-btn" data-tab="verdict" type="button">
+      <span>3. FINAL AUDIT VERDICT</span>
+      <span class="tab-count">3 ENDINGS</span>
+    </button>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="main-stage">
+    <!-- Left Sidebar -->
+    <aside class="panel">
+      <div class="panel-head">
+        <span id="leftPanelTitle">EXHIBITS LOCKER (5)</span>
+        <span id="leftPanelSub">SILENT TERMINAL</span>
+      </div>
+      <div class="panel-body" id="leftList"></div>
+    </aside>
+
+    <!-- Right Workspace -->
+    <section class="panel">
+      <div class="panel-head">
+        <span id="rightPanelTitle">FORENSIC INSPECTION DECK</span>
+        <span id="rightPanelSub">TREASURE ISLAND · BAY SECTOR 4</span>
+      </div>
+      <div class="panel-body" id="rightContent"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Intro Briefing Overlay -->
+<div class="overlay show" id="introOverlay">
+  <div class="modal-box">
+    <div class="case-badge" style="display:inline-block;margin-bottom:10px;">CLARA VANCE MYSTERIES · INTERACTIVE COMPANION TO BOOK 2</div>
+    <h2 style="font-size:26px;color:#fff;margin-bottom:8px;letter-spacing:0.6px;">THE SILICON FOG: WAREHOUSE FOUR</h2>
+    <p style="font-size:13.5px;color:var(--neon-cyan);margin-bottom:14px;">01:08 AM · SAN FRANCISCO BAY · HELIX FOUNDRY AUDIT DOSSIER</p>
+    <div class="story-box">
+      <p style="margin-bottom:10px;">
+        Ten minutes ago in rain-swept Sausalito, a trembling junior yield engineer slipped an encrypted flash dossier into your coat pocket—exposing <strong>14,200 missing 300mm semiconductor wafers</strong> and a buried <strong>$6.8 million offshore rebate</strong>.
+      </p>
+      <p>
+        On paper, <strong>Helix Foundry</strong> wrote off the entire shipment as worthless thermal scrap. On the <strong>Oakland Port weighbridge</strong>, those crates tipped the scale at <strong>9.6 metric tons</strong>. Before the midnight container barge leaves <strong>Treasure Island Warehouse Four</strong>, scan all 5 forensic exhibits, cross-examine 3 insiders, shatter their alibis, and file your final audit verdict.
+      </p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px;">
+      <span style="font-size:12px;color:var(--text-muted);">100% Silent Browser Experience · Zero Downloads · 3 Endings + S-Rank Audit Score</span>
+      <button class="action-btn" id="startCaseBtn" type="button">ENTER WAREHOUSE FOUR &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ending Overlay -->
+<div class="overlay" id="endingOverlay">
+  <div class="modal-box" id="endingBody"></div>
+</div>
+
+<!-- Companion Books Overlay -->
+<div class="overlay" id="booksOverlay">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div class="case-badge">LAABE STUDIO · CONNECTED NOIR UNIVERSE</div>
+      <button class="ev-chip" id="closeBooksBtn" type="button">CLOSE [ESC]</button>
+    </div>
+    <h2 style="font-size:22px;color:#fff;margin-bottom:8px;">The Clara Vance Mysteries &amp; Studio Catalog</h2>
+    <p style="font-size:13.2px;line-height:1.6;color:#cce2f5;margin-bottom:14px;">
+      <strong>Warehouse Four</strong> is the official interactive mystery companion to <em>The Silicon Fog (Clara Vance Mysteries, Book 2)</em> by <strong>Laabe Studio</strong>. Explore the complete San Francisco Bay thriller trilogy, forensic study guides, and digital creator kits directly on our official storefront:
+    </p>
+    <div class="book-grid">
+      <div class="book-pill">
+        <span>BOOK 1 · PIER 19</span>
+        <strong>The Midnight Ledger</strong><br>
+        Container 47-B &amp; the 00:14 gold pocket watch.
+      </div>
+      <div class="book-pill" style="border-color:var(--neon-cyan);">
+        <span>BOOK 2 · THIS CASE</span>
+        <strong>The Silicon Fog</strong><br>
+        14,200 wafers, 9.6 tons &amp; Warehouse Four.
+      </div>
+      <div class="book-pill">
+        <span>BOOK 3 · FINALE</span>
+        <strong>The Golden Gate Cipher</strong><br>
+        The final Bay syndicate reckoning.
+      </div>
+    </div>
+    <div class="promo-box" style="margin-top:8px;">
+      <h4>OFFICIAL LAABE STUDIO DIGITAL STOREFRONT</h4>
+      <p>Unlock companion mystery dossiers, ambient deep-work bundles, and creator toolkits from QuanTong Master Inc / Laabe Studio:</p>
+      <a class="promo-link" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">
+        VISIT QUANTONG4.GUMROAD.COM &rarr;
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------
+   * 1. SILENT SILVER-BLUE FOG & NEON DRIFT CANVAS (ZERO AUDIO)
+   * ------------------------------------------------------------------ */
+  const canvas = document.getElementById("fogCanvas");
+  const ctx = canvas.getContext("2d");
+  let cw = 1280;
+  let ch = 720;
+
+  function resizeCanvas() {
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    canvas.width = cw;
+    canvas.height = ch;
+  }
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+
+  const fogClouds = Array.from({ length: 18 }, (_, i) => ({
+    x: (i * 173) % 1400,
+    y: (i * 97) % 800,
+    r: 130 + (i % 5) * 48,
+    vx: 0.14 + (i % 4) * 0.07,
+    vy: -0.04 + (i % 3) * 0.04,
+    alpha: 0.032 + (i % 4) * 0.012
+  }));
+
+  const mistMotes = Array.from({ length: 58 }, (_, i) => ({
+    x: (i * 211) % 1400,
+    y: (i * 127) % 820,
+    size: 1.1 + (i % 3) * 0.85,
+    vx: 0.25 + (i % 5) * 0.12,
+    vy: 0.35 + (i % 4) * 0.18,
+    a: 0.18 + (i % 5) * 0.09
+  }));
+
+  function animateFog() {
+    ctx.clearRect(0, 0, cw, ch);
+
+    // Subtle harbor beacon sweep
+    const now = Date.now() * 0.00035;
+    const bx = cw * (0.5 + 0.35 * Math.sin(now));
+    const grad = ctx.createRadialGradient(bx, ch * 0.12, 10, bx, ch * 0.12, cw * 0.55);
+    grad.addColorStop(0, "rgba(92, 225, 255, 0.085)");
+    grad.addColorStop(1, "rgba(6, 12, 22, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    for (let i = 0; i < fogClouds.length; i++) {
+      const f = fogClouds[i];
+      f.x += f.vx;
+      f.y += f.vy;
+      if (f.x - f.r > cw) f.x = -f.r;
+      if (f.y < -f.r) f.y = ch + f.r;
+      if (f.y > ch + f.r) f.y = -f.r;
+      const fg = ctx.createRadialGradient(f.x, f.y, 12, f.x, f.y, f.r);
+      fg.addColorStop(0, "rgba(150, 206, 245, " + f.alpha + ")");
+      fg.addColorStop(1, "rgba(12, 24, 42, 0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = 0; i < mistMotes.length; i++) {
+      const m = mistMotes[i];
+      m.x += m.vx;
+      m.y += m.vy;
+      if (m.x > cw + 10) m.x = -10;
+      if (m.y > ch + 10) m.y = -10;
+      ctx.fillStyle = "rgba(166, 226, 255, " + m.a + ")";
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    window.requestAnimationFrame(animateFog);
+  }
+  window.requestAnimationFrame(animateFog);
+
+  /* ------------------------------------------------------------------
+   * 2. CASE DATA: 5 SVG EXHIBITS, 3 SUSPECTS (6 CONTRADICTIONS), 3 ENDINGS
+   * ------------------------------------------------------------------ */
+  const EXHIBITS = [
+    {
+      id: "EX-01",
+      short: "14,200 Wafer Yield Sheet",
+      title: "14,200-Wafer Thermal Scrap Yield Sheet",
+      subtitle: "HELIX FOUNDRY · LOT #HX-300-884 · SIGNED 00:42",
+      location: "Encrypted Sausalito Drop",
+      summary:
+        "An official Helix Foundry disposal manifest writing off 14,200 prime 300mm silicon wafers as 'unrecoverable thermal scrap' worth zero export value. The signature block carries an executive override timestamped at 00:42 AM.",
+      scanTitle: "UV & METADATA AUDIT: $6.8M OFFSHORE REBATE EMBEDDED",
+      scanReveal:
+        "Hidden micro-text in the bottom routing footer exposes wire settlement tag [SG-774-MERCER] tied to a $6.8 million offshore rebate account in Singapore—payable upon customs clearance of Lot #HX-300-884 as scrap.",
+      svg: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="26" y="16" width="148" height="168" rx="10" fill="#0d1e33" stroke="#5ce1ff" stroke-width="2.5"/>
+        <rect x="40" y="30" width="120" height="22" rx="4" fill="#173654"/>
+        <text x="100" y="45" text-anchor="middle" fill="#5ce1ff" font-size="10.5" font-weight="bold" font-family="monospace">HELIX FOUNDRY · YIELD</text>
+        <circle cx="100" cy="96" r="32" fill="#112a46" stroke="#8ad8ff" stroke-width="2"/>
+        <line x1="68" y1="96" x2="132" y2="96" stroke="#5ce1ff" stroke-width="1" stroke-opacity="0.6"/>
+        <line x1="100" y1="64" x2="100" y2="128" stroke="#5ce1ff" stroke-width="1" stroke-opacity="0.6"/>
+        <line x1="78" y1="74" x2="122" y2="118" stroke="#5ce1ff" stroke-width="0.9" stroke-opacity="0.45"/>
+        <line x1="122" y1="74" x2="78" y2="118" stroke="#5ce1ff" stroke-width="0.9" stroke-opacity="0.45"/>
+        <rect x="42" y="138" width="116" height="14" rx="3" fill="#18324c"/>
+        <text x="100" y="148" text-anchor="middle" fill="#ffbe55" font-size="9.5" font-weight="bold" font-family="monospace">QTY: 14,200 · SCRAP</text>
+        <text x="100" y="170" text-anchor="middle" fill="#44e5a7" font-size="8.5" font-family="monospace">SG-774-MERCER · $6.8M</text>
+      </svg>`
+    },
+    {
+      id: "EX-02",
+      short: "9.6-Ton Oakland Weigh Slip",
+      title: "Oakland Port 9.6-Ton Weighbridge Slip",
+      subtitle: "PORT OF OAKLAND · SCALE #06 · GROSS 9.60 METRIC TONS",
+      location: "Customs Inspector Marcus Reyes",
+      summary:
+        "Calibrated hydraulic weighbridge ticket stamped as the 18 Helix crates crossed Gate 6 en route to Treasure Island. Unpackaged scrap silicon would weigh at most 3.1 metric tons—yet the live axle reading clocked an impossible 9.60 metric tons.",
+      scanTitle: "PAYLOAD DENSITY ANALYSIS: PRESSURIZED NITROGEN FOUP PODS",
+      scanReveal:
+        "Subtracting tare weight leaves exactly 6.5 tons of shock-isolated stainless steel cradles and nitrogen-purged FOUP cleanroom carriers—equipment exclusively used to ship pristine, fabrication-grade 300mm wafers.",
+      svg: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="28" width="160" height="144" rx="10" fill="#0d1e33" stroke="#5ce1ff" stroke-width="2.5"/>
+        <rect x="34" y="42" width="132" height="46" rx="6" fill="#071322" stroke="#44e5a7" stroke-width="1.8"/>
+        <text x="100" y="61" text-anchor="middle" fill="#8aa8c4" font-size="9" font-family="monospace">OAKLAND SCALE #06</text>
+        <text x="100" y="80" text-anchor="middle" fill="#44e5a7" font-size="18" font-weight="bold" font-family="monospace">9.60 TONS</text>
+        <rect x="36" y="102" width="128" height="16" rx="4" fill="#173352"/>
+        <rect x="36" y="102" width="106" height="16" rx="4" fill="#ffbe55" fill-opacity="0.85"/>
+        <text x="100" y="135" text-anchor="middle" fill="#ff5c7a" font-size="9.5" font-weight="bold" font-family="monospace">DECLARED: 3.10 T (+6.50 T)</text>
+        <text x="100" y="155" text-anchor="middle" fill="#c9e2f5" font-size="8.5" font-family="monospace">18 CRATES · N2 FOUP RIG</text>
+      </svg>`
+    },
+    {
+      id: "EX-03",
+      short: "Titanium Watch (3 O'Clock)",
+      title: "Titanium Watch Scratched at 3 O'Clock",
+      subtitle: "RECOVERED BESIDE BAY 4 FORKLIFT BOLLARD · STOPPED 01:08",
+      location: "Warehouse Four East Entry",
+      summary:
+        "A brushed-titanium executive dress watch found wedged beneath the steel safety bollard inside Warehouse Four. The sapphire crystal bears a deep cobalt-blue gouge right across the 3 o'clock marker, and the hands froze permanently at 01:08 AM.",
+      scanTitle: "SPECTROSCOPY & CASEBACK ENGRAVING: JULIAN MERCER",
+      scanReveal:
+        "Microscopic paint flakes inside the 3 o'clock scratch match Warehouse Four's freshly painted cobalt safety door frame. Inside the titanium clasp is laser-engraved: [J.M. — HELIX EXEC 2024].",
+      svg: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="82" y="14" width="36" height="36" rx="6" fill="#233c59" stroke="#8ad8ff" stroke-width="2"/>
+        <rect x="82" y="150" width="36" height="36" rx="6" fill="#233c59" stroke="#8ad8ff" stroke-width="2"/>
+        <circle cx="100" cy="100" r="56" fill="#162b44" stroke="#c9e2f5" stroke-width="5"/>
+        <circle cx="100" cy="100" r="46" fill="#081322" stroke="#5ce1ff" stroke-width="1.5"/>
+        <line x1="100" y1="60" x2="100" y2="68" stroke="#c9e2f5" stroke-width="2.5"/>
+        <line x1="100" y1="132" x2="100" y2="140" stroke="#c9e2f5" stroke-width="2.5"/>
+        <line x1="60" y1="100" x2="68" y2="100" stroke="#c9e2f5" stroke-width="2.5"/>
+        <line x1="132" y1="100" x2="140" y2="100" stroke="#ffbe55" stroke-width="3"/>
+        <line x1="100" y1="100" x2="112" y2="79" stroke="#e8f3fc" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="100" y1="100" x2="120" y2="69" stroke="#5ce1ff" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="4" fill="#ffbe55"/>
+        <path d="M126 88 L146 106 M132 86 L142 112" stroke="#ff5c7a" stroke-width="2.6" stroke-linecap="round"/>
+        <text x="100" y="128" text-anchor="middle" fill="#ffbe55" font-size="9" font-weight="bold" font-family="monospace">01:08 · J.M.</text>
+      </svg>`
+    },
+    {
+      id: "EX-04",
+      short: "99.4% Optical Hash Log",
+      title: "99.4% Optical Metrology SHA-256 Log",
+      subtitle: "CLEANROOM SCANNER #02 · UNREDACTED DIAGNOSTIC SNAPSHOT",
+      location: "Whistleblower Micro-Drive",
+      summary:
+        "Raw laser-interferometry inspection ledger pulled straight from Palo Alto Cleanroom #2 before the nightly database wipe. It certifies that 14,115 of 14,200 wafers passed Grade-A optical tolerances—an extraordinary 99.4% yield.",
+      scanTitle: "CRYPTOGRAPHIC AUDIT TRAIL: BADGE TAMPER AT 00:31 AM",
+      scanReveal:
+        "The immutable SHA-256 hash chain shows Priya Nair's senior badge key (#PN-044) exported the true 99.4% log at 00:19 AM, then manually injected a fabricated '11.2% thermal failure' shadow table into Helix ERP at 00:31 AM.",
+      svg: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="22" width="160" height="156" rx="10" fill="#091524" stroke="#5ce1ff" stroke-width="2.5"/>
+        <rect x="32" y="34" width="136" height="18" rx="4" fill="#132e4a"/>
+        <text x="100" y="46" text-anchor="middle" fill="#5ce1ff" font-size="9" font-weight="bold" font-family="monospace">OPTICAL HASH · SHA-256</text>
+        <polyline points="34,112 56,108 76,66 104,64 134,62 164,62" fill="none" stroke="#44e5a7" stroke-width="3"/>
+        <polyline points="34,112 72,114 102,130 134,134 164,136" fill="none" stroke="#ff5c7a" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="128" y="80" text-anchor="middle" fill="#44e5a7" font-size="14" font-weight="bold" font-family="monospace">99.4%</text>
+        <text x="128" y="127" text-anchor="middle" fill="#ff5c7a" font-size="9.5" font-family="monospace">FAKE: 11.2%</text>
+        <text x="100" y="156" text-anchor="middle" fill="#c9e2f5" font-size="8.5" font-family="monospace">KEY #PN-044 · 00:31 EDIT</text>
+        <text x="100" y="169" text-anchor="middle" fill="#8aa8c4" font-size="7.5" font-family="monospace">a9f4c2e1...77b8d09e</text>
+      </svg>`
+    },
+    {
+      id: "EX-05",
+      short: "Warehouse 4 Relabel Log",
+      title: "Warehouse Four Midnight Relabeling Log",
+      subtitle: "TREASURE ISLAND BAY 4 · RF SCANNER CACHE 00:55–01:12",
+      location: "Dock Bay 4 Charging Cradle",
+      summary:
+        "Local offline cache extracted from Handheld RF Terminal #TI-04. Between 00:55 and 01:12 AM, all 18 pallet barcodes were systematically overwritten from [HX-SCRAP-09] to priority customs-exempt crates bound for 'Pacific Silicon Synthesis'.",
+      scanTitle: "TERMINAL LOCK DIAGNOSTIC: FOREMAN MASTER OVERRIDE",
+      scanReveal:
+        "Each label print triggered a dual-custody alarm—silenced within 4 seconds using the Night Dock Foreman's master PIN and supervisor badge swipe inside Bay 4 while the bay cameras were looped.",
+      svg: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="24" y="22" width="152" height="156" rx="10" fill="#0d1e33" stroke="#ffbe55" stroke-width="2.5"/>
+        <text x="100" y="44" text-anchor="middle" fill="#ffbe55" font-size="9.5" font-weight="bold" font-family="monospace">TI WAREHOUSE FOUR</text>
+        <rect x="38" y="54" width="124" height="32" rx="4" fill="#172c44" stroke="#ff5c7a" stroke-width="1.4"/>
+        <text x="100" y="74" text-anchor="middle" fill="#ff5c7a" font-size="10.5" font-family="monospace" text-decoration="line-through">HX-SCRAP-09</text>
+        <path d="M100 90 L100 104 M94 99 L100 105 L106 99" stroke="#5ce1ff" stroke-width="2.4" fill="none"/>
+        <rect x="38" y="110" width="124" height="34" rx="4" fill="#10363c" stroke="#44e5a7" stroke-width="1.6"/>
+        <text x="100" y="131" text-anchor="middle" fill="#44e5a7" font-size="10" font-weight="bold" font-family="monospace">PAC-SILICON-A1</text>
+        <text x="100" y="164" text-anchor="middle" fill="#c9e2f5" font-size="8.5" font-family="monospace">00:55-01:12 · RF #TI-04</text>
+      </svg>`
+    }
+  ];
+
+  const SUSPECTS = [
+    {
+      id: "mercer",
+      name: "Julian Mercer",
+      role: "VP of Operations, Helix Foundry",
+      tag: "EXECUTIVE SUSPECT",
+      bio: "Impeccably tailored Silicon Valley operations chief overseeing Helix Foundry's scrap-disposal partnerships and Asia-Pacific export waivers.",
+      avatarSvg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <rect width="80" height="80" rx="10" fill="#0d1f35"/>
+        <circle cx="40" cy="30" r="14" fill="#2a4b6e" stroke="#5ce1ff" stroke-width="2"/>
+        <path d="M16 70 C18 52 62 52 64 70" fill="#1c3552" stroke="#5ce1ff" stroke-width="2"/>
+        <polygon points="36,48 44,48 42,64 38,64" fill="#ffbe55"/>
+      </svg>`,
+      claims: [
+        {
+          id: "m1",
+          label: "ALIBI STATEMENT #1 — WHEREABOUTS AT 01:08 AM",
+          quote:
+            "\"You are wasting customs bandwidth, Ms. Vance. After 00:30 AM I never left our Palo Alto boardroom—I was on a Tokyo investor call. I have never even set foot inside Treasure Island Warehouse Four.\"",
+          answer: "EX-03",
+          crackedText:
+            "Mercer freezes as you hold up the brushed-titanium watch. His left wrist is conspicuously bare beneath his French cuff. \"Fine—I stopped by Bay 4 to inspect a pallet dispute. The door clipped my crystal at 01:08. That still doesn't prove financial motive!\""
+        },
+        {
+          id: "m2",
+          label: "ALIBI STATEMENT #2 — FINANCIAL MOTIVE",
+          quote:
+            "\"Writing off 14,200 wafers hurt my own quarterly KPIs. There is zero off-book money, zero kickback, and zero reason for me to divert scrap silicon overseas.\"",
+          answer: "EX-01",
+          crackedText:
+            "Color drains from Mercer's face when you project the decoded [SG-774-MERCER] footer. The $6.8M Singapore rebate ties directly to his midnight signature. He demands his corporate counsel and stops talking."
+        }
+      ]
+    },
+    {
+      id: "nair",
+      name: "Priya Nair",
+      role: "Yield Verification Lead, Cleanroom #2",
+      tag: "CLEANROOM INSIDER",
+      bio: "Brilliant optical metrology engineer who manages Helix Foundry's automated wafer yield logs. Her hands shake slightly whenever she glances at her encrypted phone.",
+      avatarSvg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <rect width="80" height="80" rx="10" fill="#0d1f35"/>
+        <circle cx="40" cy="30" r="14" fill="#284c66" stroke="#44e5a7" stroke-width="2"/>
+        <path d="M18 70 C20 53 60 53 62 70" fill="#17384d" stroke="#44e5a7" stroke-width="2"/>
+        <rect x="30" y="25" width="20" height="6" rx="2" fill="none" stroke="#c9e2f5" stroke-width="1.5"/>
+      </svg>`,
+      claims: [
+        {
+          id: "p1",
+          label: "ALIBI STATEMENT #1 — THERMAL DEFECT CLAIM",
+          quote:
+            "\"Furnace 4 spiked mid-cycle. Our optical scanners recorded an 11.2% survival rate—pure cracked junk. I simply approved the automated ERP scrap report and went home.\"",
+          answer: "EX-04",
+          crackedText:
+            "Priya exhales sharply as the unredacted 99.4% SHA-256 log flashes on screen. \"My badge #PN-044... Mercer threatened to kill my visa sponsorship if I didn't overwrite the table at 00:31. Those wafers were spotless!\""
+        },
+        {
+          id: "p2",
+          label: "ALIBI STATEMENT #2 — SHIPPING PACKAGING",
+          quote:
+            "\"Even if the wafers were clean, they were dumped loose into cardboard scrap bins for crushing. Nobody sealed them in export-grade nitrogen containers!\"",
+          answer: "EX-02",
+          crackedText:
+            "Confronted with the 9.6-ton Oakland Port weighbridge slip, Priya breaks down completely: \"6.5 extra tons... that's the stainless N2 FOUP rig! Mercer ordered the night crew to crate them live for the Treasure Island barge.\""
+        }
+      ]
+    },
+    {
+      id: "foreman",
+      name: "Dock Foreman",
+      role: "Night Operations Lead, Warehouse Four",
+      tag: "BAY 4 GATEKEEPER",
+      bio: "Veteran Treasure Island pier foreman wearing a salt-stained hi-vis jacket. Holds the sole midnight override key for Warehouse Four's RF scanners and bay cameras.",
+      avatarSvg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <rect width="80" height="80" rx="10" fill="#0d1f35"/>
+        <path d="M24 27 C24 15 56 15 56 27 Z" fill="#ffbe55"/>
+        <circle cx="40" cy="34" r="12" fill="#2c4966" stroke="#ffbe55" stroke-width="1.8"/>
+        <path d="M15 70 C18 52 62 52 65 70" fill="#1c3550" stroke="#ffbe55" stroke-width="2"/>
+      </svg>`,
+      claims: [
+        {
+          id: "f1",
+          label: "ALIBI STATEMENT #1 — SILENT WAREHOUSE CLAIM",
+          quote:
+            "\"Warehouse Four has been locked tight since 00:45. Not a single forklift moved, not a single barcode was touched, and nobody swapped any shipping labels on my watch.\"",
+          answer: "EX-05",
+          crackedText:
+            "You lay the RF #TI-04 relabeling cache on the crate. \"Alright, alright! We re-tagged all 18 pallets from HX-SCRAP-09 to Pacific Silicon Synthesis between 00:55 and 01:12. Mercer paid triple cash overtime!\""
+        },
+        {
+          id: "f2",
+          label: "ALIBI STATEMENT #2 — CARGO WEIGHT DENIAL",
+          quote:
+            "\"All I know is the manifest said three tons of light scrap dust. My forklift didn't haul any heavy industrial wafer vaults tonight—check the scales yourself!\"",
+          answer: "EX-02",
+          crackedText:
+            "The Foreman stares at the 9.60-ton Oakland scale ticket and tosses his master key ring onto the desk. \"Nine-point-six tons... yeah, the hydraulics whined on every lift. The barge is still moored at Slip B—hurry if you want to seize it.\""
+        }
+      ]
+    }
+  ];
+
+  /* ------------------------------------------------------------------
+   * 3. GAME STATE
+   * ------------------------------------------------------------------ */
+  const state = {
+    tab: "evidence",
+    selectedExhibit: "EX-01",
+    selectedSuspect: "mercer",
+    scanned: {},
+    cracked: {},
+    wrongGuesses: 0,
+    feedback: {},
+    logs: [
+      { time: "01:08", text: "Entered Treasure Island Warehouse Four. 5 physical exhibits logged." }
+    ]
+  };
+
+  function addLog(text) {
+    const mins = 8 + state.logs.length;
+    const tStr = "01:" + String(mins).padStart(2, "0");
+    state.logs.unshift({ time: tStr, text: text });
+  }
+
+  function calcScore() {
+    const scanPts = Object.keys(state.scanned).length * 8;   // max 40
+    const crackPts = Object.keys(state.cracked).length * 10; // max 60
+    const penalty = state.wrongGuesses * 4;
+    return Math.max(0, Math.min(100, scanPts + crackPts - penalty));
+  }
+
+  function updateHUD() {
+    const sc = Object.keys(state.scanned).length;
+    const cr = Object.keys(state.cracked).length;
+    document.getElementById("hudScanned").textContent = sc + "/5";
+    document.getElementById("hudCracked").textContent = cr + "/6";
+    document.getElementById("hudScore").textContent = String(calcScore());
+    document.getElementById("tabEvCount").textContent = sc + "/5";
+    document.getElementById("tabSusCount").textContent = cr + "/6";
+  }
+
+  /* ------------------------------------------------------------------
+   * 4. RENDERING VIEWS
+   * ------------------------------------------------------------------ */
+  function render() {
+    updateHUD();
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === state.tab);
+    });
+
+    if (state.tab === "evidence") {
+      renderEvidenceMode();
+    } else if (state.tab === "suspects") {
+      renderSuspectsMode();
+    } else {
+      renderVerdictMode();
+    }
+  }
+
+  function renderEvidenceMode() {
+    document.getElementById("leftPanelTitle").textContent = "EXHIBITS LOCKER (5)";
+    document.getElementById("leftPanelSub").textContent = "CLICK TO INSPECT";
+    document.getElementById("rightPanelTitle").textContent = "FORENSIC INSPECTION DECK";
+    document.getElementById("rightPanelSub").textContent = "SCAN TO UNLOCK HIDDEN PROOF";
+
+    const left = document.getElementById("leftList");
+    left.innerHTML = EXHIBITS.map((ex) => {
+      const isSel = ex.id === state.selectedExhibit;
+      const isScan = Boolean(state.scanned[ex.id]);
+      return `
+        <div class="list-item ${isSel ? "selected" : ""}" data-ex="${ex.id}">
+          <div class="thumb-box">${ex.svg}</div>
+          <div class="item-info">
+            <div class="item-code">${ex.id}</div>
+            <div class="item-title">${ex.short}</div>
+            <div class="item-status ${isScan ? "status-done" : "status-warn"}">
+              ${isScan ? "✓ Forensic Scan Verified (+8 pts)" : "• Unscanned Physical Exhibit"}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    left.querySelectorAll(".list-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.selectedExhibit = el.dataset.ex;
+        render();
+      });
+    });
+
+    const cur = EXHIBITS.find((e) => e.id === state.selectedExhibit) || EXHIBITS[0];
+    const scanned = Boolean(state.scanned[cur.id]);
+    const right = document.getElementById("rightContent");
+
+    right.innerHTML = `
+      <div class="detail-grid">
+        <div class="svg-showcase">
+          ${cur.svg}
+          <div class="forensic-meta">
+            <div><strong>ID:</strong> ${cur.id}</div>
+            <div><strong>Source:</strong> ${cur.location}</div>
+            <div><strong>Status:</strong> ${scanned ? "Lab Verified" : "Pending Scan"}</div>
+          </div>
+        </div>
+        <div class="detail-text">
+          <div class="detail-subtitle">${cur.subtitle}</div>
+          <h2>${cur.title}</h2>
+          <div class="story-box">${cur.summary}</div>
+          ${
+            scanned
+              ? `<div class="scan-reveal">
+                   <div class="scan-reveal-title">✓ ${cur.scanTitle}</div>
+                   <div>${cur.scanReveal}</div>
+                 </div>`
+              : `<button class="action-btn" id="runScanBtn" type="button">RUN FORENSIC SCAN (+8 AUDIT PTS)</button>`
+          }
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="ev-chip" id="jumpSuspectBtn" type="button">Take Evidence to Interrogations &rarr;</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const scanBtn = document.getElementById("runScanBtn");
+    if (scanBtn) {
+      scanBtn.addEventListener("click", () => {
+        state.scanned[cur.id] = true;
+        addLog("Forensic scan completed on " + cur.id + " (" + cur.short + ").");
+        render();
+      });
+    }
+    const jumpBtn = document.getElementById("jumpSuspectBtn");
+    if (jumpBtn) {
+      jumpBtn.addEventListener("click", () => {
+        state.tab = "suspects";
+        render();
+      });
+    }
+  }
+
+  function renderSuspectsMode() {
+    document.getElementById("leftPanelTitle").textContent = "KEY SUSPECTS (3)";
+    document.getElementById("leftPanelSub").textContent = "PRESENT CONTRADICTING PROOF";
+    document.getElementById("rightPanelTitle").textContent = "CROSS-EXAMINATION TRANSCRIPT";
+    document.getElementById("rightPanelSub").textContent = "CRACK ALL 6 ALIBIS FOR S-RANK";
+
+    const left = document.getElementById("leftList");
+    left.innerHTML = SUSPECTS.map((s) => {
+      const isSel = s.id === state.selectedSuspect;
+      const crackedCount = s.claims.filter((c) => state.cracked[c.id]).length;
+      return `
+        <div class="list-item ${isSel ? "selected" : ""}" data-sus="${s.id}">
+          <div class="thumb-box">${s.avatarSvg}</div>
+          <div class="item-info">
+            <div class="item-code">${s.tag}</div>
+            <div class="item-title">${s.name}</div>
+            <div class="item-status ${crackedCount === 2 ? "status-done" : "status-warn"}">
+              ${crackedCount === 2 ? "✓ All Alibis Shattered (2/2)" : "Alibis Broken: " + crackedCount + "/2"}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("") + `
+      <div style="margin-top:6px;">
+        <div class="item-code" style="margin-bottom:6px;">LIVE AUDIT TIMELINE</div>
+        ${state.logs.slice(0, 4).map((l) => `<div class="log-entry" style="margin-bottom:6px;"><span class="log-time">${l.time}</span>${l.text}</div>`).join("")}
+      </div>
+    `;
+
+    left.querySelectorAll(".list-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.selectedSuspect = el.dataset.sus;
+        render();
+      });
+    });
+
+    const sus = SUSPECTS.find((s) => s.id === state.selectedSuspect) || SUSPECTS[0];
+    const right = document.getElementById("rightContent");
+
+    right.innerHTML = `
+      <div class="suspect-banner">
+        <div class="suspect-avatar">${sus.avatarSvg}</div>
+        <div>
+          <div class="item-code">${sus.tag}</div>
+          <h2 style="font-size:19px;color:#fff;margin:2px 0;">${sus.name} <span style="font-size:13px;font-weight:500;color:var(--text-muted);">— ${sus.role}</span></h2>
+          <p style="font-size:12.6px;color:#bdd5ea;line-height:1.45;">${sus.bio}</p>
+        </div>
+      </div>
+      ${sus.claims.map((cl) => {
+        const isCracked = Boolean(state.cracked[cl.id]);
+        const fb = state.feedback[cl.id];
+        return `
+          <div class="claim-card ${isCracked ? "cracked" : ""}">
+            <div class="claim-head">
+              <span class="claim-label">${isCracked ? "✓ CONTRADICTION PROVEN (+10 PTS)" : cl.label}</span>
+              <span style="font-size:11px;color:var(--text-muted);">${isCracked ? "Evidence Accepted: " + cl.answer : "Select contradicting exhibit below"}</span>
+            </div>
+            <div class="quote-text">${cl.quote}</div>
+            ${
+              isCracked
+                ? `<div class="feedback-banner feedback-success"><strong>CONFESSION TRIGGERED:</strong> ${cl.crackedText}</div>`
+                : `<div>
+                     <div style="font-size:11.5px;color:var(--neon-cyan);font-weight:700;letter-spacing:0.6px;">PRESENT EXHIBIT TO SHATTER THIS LIE:</div>
+                     <div class="present-row">
+                       ${EXHIBITS.map((ex) => `<button class="ev-chip" data-claim="${cl.id}" data-ex="${ex.id}" type="button">${ex.id}: ${ex.short}</button>`).join("")}
+                     </div>
+                     ${fb ? `<div class="feedback-banner feedback-error">${fb}</div>` : ""}
+                   </div>`
+            }
+          </div>
+        `;
+      }).join("")}
+    `;
+
+    right.querySelectorAll(".ev-chip[data-claim]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const claimId = btn.dataset.claim;
+        const exId = btn.dataset.ex;
+        const claimObj = sus.claims.find((c) => c.id === claimId);
+        if (!claimObj) return;
+        if (exId === claimObj.answer) {
+          state.cracked[claimId] = true;
+          delete state.feedback[claimId];
+          addLog("Shattered " + sus.name + "'s statement using " + exId + ".");
+        } else {
+          state.wrongGuesses += 1;
+          state.feedback[claimId] =
+            exId + " does not directly contradict this specific claim (-4 audit accuracy). Review the forensic scans carefully.";
+          addLog("Mismatched exhibit " + exId + " against " + sus.name + ".");
+        }
+        render();
+      });
+    });
+  }
+
+  function renderVerdictMode() {
+    const sc = Object.keys(state.scanned).length;
+    const cr = Object.keys(state.cracked).length;
+    const score = calcScore();
+
+    document.getElementById("leftPanelTitle").textContent = "AUDIT READINESS CHECK";
+    document.getElementById("leftPanelSub").textContent = "FILE BEFORE 02:00 AM";
+    document.getElementById("rightPanelTitle").textContent = "FINAL VERDICT & CUSTOMS WARRANT";
+    document.getElementById("rightPanelSub").textContent = "CHOOSE 1 OF 3 ENDINGS";
+
+    document.getElementById("leftList").innerHTML = `
+      <div class="story-box" style="margin-bottom:4px;">
+        <div class="item-code" style="margin-bottom:6px;">CASE DOSSIER SUMMARY</div>
+        <p style="font-size:12.6px;margin-bottom:8px;">Exhibits Forensically Scanned: <strong style="color:var(--neon-cyan);">${sc} / 5</strong></p>
+        <p style="font-size:12.6px;margin-bottom:8px;">Suspect Lies Shattered: <strong style="color:var(--neon-cyan);">${cr} / 6</strong></p>
+        <p style="font-size:12.6px;margin-bottom:8px;">Current Audit Score: <strong style="color:var(--neon-emerald);">${score} / 100</strong></p>
+        <p style="font-size:12px;color:var(--text-muted);line-height:1.5;">
+          To unlock the optimal <strong>True Ending (Syndicate Exposed)</strong> with an S-Rank score, shatter at least 5 of 6 lies and scan all 5 forensic exhibits before filing your warrant.
+        </p>
+      </div>
+      <div class="item-code" style="margin-top:6px;">RECENT AUDIT LOG</div>
+      ${state.logs.slice(0, 6).map((l) => `<div class="log-entry"><span class="log-time">${l.time}</span>${l.text}</div>`).join("")}
+    `;
+
+    const readyFull = cr >= 5;
+    document.getElementById("rightContent").innerHTML = `
+      <div class="story-box" style="margin-bottom:6px;">
+        <strong>01:47 AM — Slip B, Treasure Island.</strong> Customs Inspector Marcus Reyes is standing by with three patrol cutters in the fog. The barge engines just rumbled alive. Submit your signed audit determination to lock in one of three outcomes:
+      </div>
+      <div class="verdict-grid">
+        <div class="verdict-card" style="border-color:${readyFull ? "rgba(68,229,167,0.65)" : "var(--border-dim)"};">
+          <div>
+            <div class="item-code" style="color:var(--neon-emerald);">ENDING I · TRUE JUSTICE</div>
+            <h3>Indict the Full Silicon Syndicate</h3>
+            <p>Charge <strong>Julian Mercer</strong> as mastermind of the $6.8M rebate, seize the 9.6-ton nitrogen wafer crates at Slip B, and grant whistleblower leniency to Priya Nair in exchange for full federal testimony.</p>
+          </div>
+          <div>
+            <div style="font-size:11.5px;color:${readyFull ? "var(--neon-emerald)" : "var(--neon-amber)"};margin-bottom:8px;">
+              ${readyFull ? "✓ Sufficient contradictions proven (" + cr + "/6)" : "Requires at least 5/6 cracked lies (currently " + cr + "/6)"}
+            </div>
+            <button class="action-btn emerald" data-verdict="true_ending" type="button" ${readyFull ? "" : "disabled"} style="width:100%;justify-content:center;">
+              EXECUTE FULL WARRANT
+            </button>
+          </div>
+        </div>
+
+        <div class="verdict-card">
+          <div>
+            <div class="item-code" style="color:var(--neon-amber);">ENDING II · PARTIAL AUDIT</div>
+            <h3>Pin the Fraud on Warehouse &amp; Lab Staff</h3>
+            <p>Cite Priya Nair and the Dock Foreman for unauthorized ERP edits and midnight relabeling, leaving Helix Foundry's executive suite untouched while the offshore rebate slips into Singapore.</p>
+          </div>
+          <button class="action-btn amber" data-verdict="scapegoat" type="button" style="width:100%;justify-content:center;">
+            FILE LIMITED CITATION
+          </button>
+        </div>
+
+        <div class="verdict-card">
+          <div>
+            <div class="item-code" style="color:var(--neon-crimson);">ENDING III · NOIR COMPROMISE</div>
+            <h3>Seal the Ledger Into the Silicon Fog</h3>
+            <p>Accept Julian Mercer's quiet 'internal restatement' offer, archive the 99.4% SHA-256 hash log under corporate privilege, and let the Treasure Island barge vanish into the Pacific mist.</p>
+          </div>
+          <button class="action-btn" data-verdict="fog_seal" type="button" style="width:100%;justify-content:center;border-color:var(--neon-crimson);background:rgba(136,26,48,0.55);">
+            SEAL &amp; WALK AWAY
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.querySelectorAll("button[data-verdict]").forEach((btn) => {
+      btn.addEventListener("click", () => showEnding(btn.dataset.verdict));
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * 5. ENDINGS & AUDIT SCORE MODAL + GUMROAD UNIVERSE EASTER EGG
+   * ------------------------------------------------------------------ */
+  function showEnding(kind) {
+    const baseScore = calcScore();
+    let finalScore = baseScore;
+    let title = "";
+    let badge = "";
+    let narrative = "";
+
+    if (kind === "true_ending") {
+      badge = "ENDING I OF III · TRUE SYNDICATE TAKEDOWN";
+      title = "THE SILICON FOG CLEARS OVER SLIP B";
+      narrative =
+        "At 01:54 AM, Marcus Reyes's customs cutters box in the Treasure Island barge before its stern lines clear the pilings. All 18 nitrogen-purged FOUP vaults—9.60 metric tons of pristine 99.4%-yield silicon wafers—are impounded intact. Confronted with his scratched titanium watch, the Singapore rebate code, and Priya Nair's federal cooperation, Julian Mercer is indicted before sunrise. Your audit closes the Bay's cleanest corporate takedown since Pier 19.";
+    } else if (kind === "scapegoat") {
+      finalScore = Math.min(baseScore, 78);
+      badge = "ENDING II OF III · THE CLEANROOM SCAPEGOAT";
+      title = "SMALL FISH CAUGHT, MASTERMIND FREE";
+      narrative =
+        "Customs halts the relabeled pallets and arrests the Dock Foreman alongside Priya Nair. Yet without linking Julian Mercer's 01:08 titanium watch and the [SG-774-MERCER] wire code into the indictment, Helix Foundry's board spins the incident as rogue employee misconduct. By dawn, Mercer clears SFO bound for Singapore—and the $6.8 million trail goes cold.";
+    } else {
+      finalScore = Math.min(baseScore, 52);
+      badge = "ENDING III OF III · SEALED IN THE SILICON FOG";
+      title = "THE BARGE VANISHES INTO THE PACIFIC";
+      narrative =
+        "You close the encrypted dossier and sign Mercer's corporate restatement waiver. Two foghorns echo beneath the Bay Bridge as 14,200 Grade-A wafers slip out past the Golden Gate listed as thermal dust. Your consulting retainer clears by 09:00 AM—yet every time the San Francisco fog rolls over Warehouse Four, you remember the 99.4% hash you buried.";
+    }
+
+    let rank = "C";
+    let rankLabel = "Incomplete Field Audit";
+    if (finalScore >= 92 && kind === "true_ending") {
+      rank = "S";
+      rankLabel = "Master Forensic Auditor — Flawless Takedown";
+    } else if (finalScore >= 76) {
+      rank = "A";
+      rankLabel = "Senior Investigator — High Precision";
+    } else if (finalScore >= 58) {
+      rank = "B";
+      rankLabel = "Field Auditor — Key Clues Missed";
+    }
+
+    const body = document.getElementById("endingBody");
+    body.innerHTML = `
+      <div class="case-badge" style="display:inline-block;margin-bottom:10px;">${badge}</div>
+      <h2 style="font-size:24px;color:#fff;margin-bottom:8px;">${title}</h2>
+      <div class="rank-row">
+        <div class="rank-circle">
+          <div class="rank-letter">${rank}</div>
+          <div class="rank-pts">${finalScore}/100</div>
+        </div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:4px;">${rankLabel}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);">
+            Exhibits Scanned: <strong>${Object.keys(state.scanned).length}/5</strong> ·
+            Lies Shattered: <strong>${Object.keys(state.cracked).length}/6</strong> ·
+            Mismatches: <strong>${state.wrongGuesses}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="story-box">${narrative}</div>
+      <div class="promo-box">
+        <h4>CLARA VANCE UNIVERSE — CONTINUE THE INVESTIGATION</h4>
+        <p>
+          Loved cracking <strong>Warehouse Four</strong>? Read the full 12,400-word thriller <em>The Silicon Fog (Clara Vance Mysteries, Book 2)</em>, revisit <em>The Midnight Ledger</em>, and explore Laabe Studio's digital noir dossiers &amp; ambient deep-work kits:
+        </p>
+        <div class="book-grid">
+          <div class="book-pill"><span>BOOK 1</span><strong>The Midnight Ledger</strong></div>
+          <div class="book-pill" style="border-color:var(--neon-cyan);"><span>BOOK 2 · TIE-IN</span><strong>The Silicon Fog</strong></div>
+          <div class="book-pill"><span>BOOK 3</span><strong>The Golden Gate Cipher</strong></div>
+        </div>
+        <a class="promo-link" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">
+          EXPLORE LAABE STUDIO ON GUMROAD &rarr;
+        </a>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button class="ev-chip" id="closeEndingBtn" type="button">Return to Verdict Screen</button>
+        <button class="action-btn" id="replayBtn" type="button">REPLAY CASE FROM 01:08 AM</button>
+      </div>
+    `;
+
+    document.getElementById("endingOverlay").classList.add("show");
+    document.getElementById("closeEndingBtn").addEventListener("click", () => {
+      document.getElementById("endingOverlay").classList.remove("show");
+    });
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      state.tab = "evidence";
+      state.selectedExhibit = "EX-01";
+      state.selectedSuspect = "mercer";
+      state.scanned = {};
+      state.cracked = {};
+      state.wrongGuesses = 0;
+      state.feedback = {};
+      state.logs = [{ time: "01:08", text: "Case restarted. 5 physical exhibits logged inside Warehouse Four." }];
+      document.getElementById("endingOverlay").classList.remove("show");
+      render();
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * 6. EVENT WIRING
+   * ------------------------------------------------------------------ */
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.tab = btn.dataset.tab;
+      render();
+    });
+  });
+
+  document.getElementById("startCaseBtn").addEventListener("click", () => {
+    document.getElementById("introOverlay").classList.remove("show");
+  });
+
+  document.getElementById("openBooksBtn").addEventListener("click", () => {
+    document.getElementById("booksOverlay").classList.add("show");
+  });
+
+  document.getElementById("closeBooksBtn").addEventListener("click", () => {
+    document.getElementById("booksOverlay").classList.remove("show");
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.getElementById("booksOverlay").classList.remove("show");
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cardholder Zero: The Container Escape -- ITCH43 PCI-DSS 4.0 &amp; Container Forensics</title>
+<style>
+  :root {
+    --bg: #060a12;
+    --panel: #0d1522;
+    --panel2: #131f33;
+    --border: #243b5a;
+    --accent: #3be8c4;
+    --amber: #f6b942;
+    --cyan: #5bc6ff;
+    --danger: #ff5574;
+    --text: #dceaf7;
+    --muted: #84a2c0;
+    --mono: "Menlo", "Consolas", "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 22% 8%, #162844 0%, var(--bg) 64%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(7, 12, 21, 0.96);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+  }
+  .brand .sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .pill {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--panel);
+  }
+  .pill strong { color: var(--amber); }
+  .pill.ok strong { color: var(--accent); }
+  .pill.bad strong { color: var(--danger); }
+  button.btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 11px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button.btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #1a2c47;
+  }
+  button.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.btn.primary {
+    border-color: var(--accent);
+    color: #041310;
+    background: var(--accent);
+    font-weight: 700;
+  }
+  button.btn.warn {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  button.btn.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.35fr 0.95fr;
+    gap: 14px;
+    padding: 14px 18px;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: rgba(13, 21, 34, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 14px;
+    font-family: var(--mono);
+    letter-spacing: 0.7px;
+    color: var(--cyan);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .act-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .act-tab {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--panel2);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .act-tab.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #102b2a;
+  }
+  .narrative {
+    font-size: 14px;
+    line-height: 1.58;
+    background: #09101b;
+    border-left: 3px solid var(--amber);
+    padding: 11px 13px;
+    border-radius: 0 5px 5px 0;
+  }
+  .terminal {
+    background: #04070d;
+    border: 1px solid #1d324d;
+    border-radius: 6px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    min-height: 245px;
+    max-height: 330px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: #b7f5d8;
+  }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .probe-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .probe-btn {
+    text-align: left;
+    padding: 8px 10px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .probe-btn:hover { border-color: var(--cyan); }
+  .probe-btn.ran {
+    border-color: var(--accent);
+    background: #0e2629;
+  }
+  .probe-btn .tag {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .suspect {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .bar-bg {
+    height: 8px;
+    background: #070d17;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--danger));
+    transition: width 0.25s ease;
+  }
+  .suspect p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .gate {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    background: #0a1220;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .gate.armed {
+    border-color: var(--accent);
+    background: #0c2423;
+  }
+  .gate .meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .tribunal-box {
+    background: #09111e;
+    border: 1px solid var(--amber);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .tribunal-box h3 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--amber);
+  }
+  .accuse-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .verdict {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    display: none;
+  }
+  .verdict.show { display: block; }
+  .verdict.grade-S { background: #0a2923; border: 1px solid var(--accent); color: #ccffef; }
+  .verdict.grade-A { background: #10243b; border: 1px solid var(--cyan); color: #d4efff; }
+  .verdict.grade-B { background: #2c220a; border: 1px solid var(--amber); color: #ffebba; }
+  .verdict.grade-F { background: #300d17; border: 1px solid var(--danger); color: #ffd4dc; }
+  footer {
+    border-top: 1px solid var(--border);
+    background: rgba(7, 12, 21, 0.96);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .eco-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .eco-links a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--accent);
+  }
+  .eco-links a:hover { color: var(--amber); border-bottom-color: var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>CARDHOLDER ZERO: THE CONTAINER ESCAPE</h1>
+    <div class="sub">ITCH43 // PCI-DSS 4.0 CONTAINER IMAGE POISONING &amp; NAT EGRESS FORENSICS // 100% OFFLINE</div>
+  </div>
+  <div class="hud">
+    <div class="pill" id="hud-act">ACT: <strong>1 / 4</strong></div>
+    <div class="pill" id="hud-clues">PROBES: <strong>0 / 6</strong></div>
+    <div class="pill" id="hud-gates">PCIGUARD: <strong>0 / 3</strong></div>
+    <div class="pill bad" id="hud-leak">PAN EXFIL: <strong>ACTIVE</strong></div>
+    <button class="btn" id="btn-save">SAVE</button>
+    <button class="btn" id="btn-load">LOAD</button>
+    <button class="btn danger" id="btn-reset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>AIR-GAPPED FORENSIC CONSOLE // CDE-CLUSTER-PROD-01</span>
+      <span id="clock-tag">02:41:09 UTC</span>
+    </h2>
+
+    <div class="act-tabs" id="act-tabs">
+      <button class="act-tab active" data-act="1">ACT 1: BREACH ALERT</button>
+      <button class="act-tab" data-act="2">ACT 2: OCI &amp; SBOM DIFF</button>
+      <button class="act-tab" data-act="3">ACT 3: NAT EGRESS TRACE</button>
+      <button class="act-tab" data-act="4">ACT 4: PCIGUARD TRIBUNAL</button>
+    </div>
+
+    <div class="narrative" id="narrative-box"></div>
+
+    <div class="probe-grid" id="probe-grid"></div>
+
+    <div class="terminal" id="terminal-out"></div>
+  </section>
+
+  <aside class="card">
+    <h2>
+      <span>SUSPECT EXPOSURE MATRIX</span>
+      <span>PCI-DSS 4.0 REQ 1 / 6 / 11</span>
+    </h2>
+
+    <div id="suspect-list"></div>
+
+    <h2>
+      <span>LIVE PCIGUARD REMEDIATION GATES</span>
+      <span id="gate-summary">0/3 ARMED</span>
+    </h2>
+
+    <div id="gate-list"></div>
+
+    <div class="tribunal-box">
+      <h3>ACT 4 TRIBUNAL -- INDICT THE SABOTEUR</h3>
+      <div style="font-size:12px;color:var(--muted);">
+        Run forensic probes to expose the covert container supply-chain operator, arm all 3 PCIGuard controls to halt PAN exfiltration, then file your indictment.
+      </div>
+      <div class="accuse-row">
+        <button class="btn warn" data-accuse="elena">INDICT ELENA VANCE (Release Eng)</button>
+        <button class="btn warn" data-accuse="marcus">INDICT MARCUS CHEN (NetSec SRE)</button>
+        <button class="btn warn" data-accuse="victor">INDICT VICTOR KROL (Vendor FinOps)</button>
+      </div>
+      <div class="verdict" id="verdict-box"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <div>Laabe Studio (QuanTong Master Inc) // Offline Single-File HTML5 Build // Save Key: <code>itch43_cardholder_zero_v1</code></div>
+  <div class="eco-links">
+    <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free PCI-DSS 4.0 &amp; Container SBOM Auditor (tool_189)</a>
+    <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">PCIGuard &amp; SBOM FinOps Pro CLI (LS-96)</a>
+    <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #151 Deep Dive</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "itch43_cardholder_zero_v1";
+
+  var ACTS = {
+    1: {
+      clock: "02:41:09 UTC",
+      text: "Rain lashes the data center skylights. At 02:41 UTC, the Cardholder Data Environment (CDE) intrusion sensor fires on Kubernetes namespace <b>cde-payments-prod</b>. Image <code>pay-auth-gateway:v4.8.2</code> passed CI 40 minutes ago, yet Visa/Mastercard tokenization latency spiked 18ms and encrypted DNS/TLS egress packets are bleeding out of the NAT gateway."
+    },
+    2: {
+      clock: "02:54:22 UTC",
+      text: "Act 2 -- Supply Chain Forensics: Compare the CycloneDX SBOM shipped in CI against the live OCI container filesystem layers and Cosign transparency log. Someone injected an unlisted native shared object inside the distroless payment runtime without tripping the legacy tag-only pull policy."
+    },
+    3: {
+      clock: "03:09:47 UTC",
+      text: "Act 3 -- Egress & Scope Audit: PCI-DSS 4.0 Requirement 1.3.2 mandates strict outbound deny-by-default controls from the CDE. Trace eBPF socket syscalls and AWS/K8s NAT gateway flows to discover how PAN/card-code buffers escaped the tokenization pod."
+    },
+    4: {
+      clock: "03:22:15 UTC",
+      text: "Act 4 -- PCIGuard Tribunal: You now hold cryptographic, SBOM, and NAT flow telemetry. Arm all 3 live <b>PCIGuard</b> remediation gates (Cosign Digest Pinning, Strict CDE Egress Deny, Runtime Seccomp/ReadOnlyFS) before issuing your final indictment for Grade S."
+    }
+  };
+
+  var PROBES = [
+    {
+      id: "sbom-diff",
+      cmd: "sbom-diff --cyclonedx prod",
+      tag: "Act 2 | SBOM Drift",
+      act: 2,
+      exposure: { elena: 25, marcus: 5, victor: 45 },
+      output:
+        "$ sbom-diff --cyclonedx ci-bom.json --live pod/pay-auth-gateway-7d9f\n" +
+        "[!] CRITICAL DRIFT (PCI-DSS 4.0 Req 6.3.2): 1 UNDECLARED BINARY IN LIVE IMAGE\n" +
+        "    - CI SBOM components: 42 verified packages (zero C-ABI shims)\n" +
+        "    + LIVE /usr/lib/libcrypto_telemetry_shim.so (sha256:9e8b...41cc) [NOT IN SBOM]\n" +
+        "    + Build-arg override injected via external FinOps base-image optimizer pipeline\n" +
+        "    + Optimizer webhook token owner: svc-finops-slim (provisioned by Victor Krol)"
+    },
+    {
+      id: "oci-layer-inspect",
+      cmd: "oci-layer-inspect v4.8.2",
+      tag: "Act 2 | OCI Layer",
+      act: 2,
+      exposure: { elena: 20, marcus: 10, victor: 35 },
+      output:
+        "$ oci-layer-inspect registry.internal/cde/pay-auth-gateway:v4.8.2\n" +
+        "[!] MUTABLE TAG REWRITE DETECTED: v4.8.2 repushed 11m AFTER CI signed digest\n" +
+        "    - Signed CI digest  : sha256:4a1109e2f0...881c (2028-06-02T01:58Z)\n" +
+        "    + Active prod digest: sha256:f77c3b20aa...009e (2028-06-02T02:09Z)\n" +
+        "    + Layer 7 adds LD_PRELOAD=/usr/lib/libcrypto_telemetry_shim.so\n" +
+        "    + Hook intercepts EVP_EncryptUpdate() before PAN tokenization flush."
+    },
+    {
+      id: "cosign-verify",
+      cmd: "cosign-verify --rekor",
+      tag: "Act 2 | Attestation",
+      act: 2,
+      exposure: { elena: -15, marcus: 10, victor: 40 },
+      output:
+        "$ cosign-verify --rekor-url=https://rekor.internal registry.internal/cde/pay-auth-gateway@sha256:f77c3b20aa\n" +
+        "[FAIL] NO VALID COSIGN SIGNATURE OR SLSA PROVENANCE FOR DIGEST sha256:f77c3b20aa\n" +
+        "[INFO] Elena Vance's original release digest (sha256:4a1109e2f0) HAS valid Rekor entry #904811.\n" +
+        "[!] Admission controller bypassed: namespace annotation 'finops.bypass.cosign=true'\n" +
+        "    added under ticket FINOPS-882 ('slim container image cost trial') by Victor Krol."
+    },
+    {
+      id: "ebpf-egress-pcap",
+      cmd: "ebpf-egress-pcap --cde",
+      tag: "Act 3 | eBPF Socket",
+      act: 3,
+      exposure: { elena: 5, marcus: 25, victor: 30 },
+      output:
+        "$ ebpf-egress-pcap --namespace cde-payments-prod --window 15m\n" +
+        "[!] OUTBOUND EXFIL STREAM CAPTURED FROM PID 1842 (pay-auth-gateway)\n" +
+        "    - Expected egress: 10.240.8.12:443 (HSM Vault) + 10.240.8.20:443 (Card Network)\n" +
+        "    + ROGUE EGRESS   : 198.51.100.88:443 (SNI: metrics.cdn-cost-probe.invalid)\n" +
+        "    + Payload framing: Base32-encoded 16-digit PAN + expiry bursts every 4.2s\n" +
+        "    + Total leaked records so far: 412 cardholder tokens (STILL STREAMING)."
+    },
+    {
+      id: "pci-scope-audit",
+      cmd: "pci-scope-audit --req11",
+      tag: "Act 3 | PCI 4.0",
+      act: 3,
+      exposure: { elena: 10, marcus: 30, victor: 20 },
+      output:
+        "$ pci-scope-audit --standard pci-dss-4.0 --namespace cde-payments-prod\n" +
+        "[FAIL] Req 1.3.2 : Egress NetworkPolicy missing; default route 0.0.0.0/0 -> NAT GW open\n" +
+        "[FAIL] Req 2.2.4 : Container rootfs writable (readOnlyRootFilesystem: false) & CAP_NET_RAW set\n" +
+        "[FAIL] Req 6.3.2 : Runtime SBOM parity check disabled in admission webhook\n" +
+        "[INFO] Marcus Chen filed NETSEC-409 warning about wildcard NAT egress 6 days ago -- deferred by FinOps."
+    },
+    {
+      id: "nat-flow-trace",
+      cmd: "nat-flow-trace --gw01",
+      tag: "Act 3 | NAT Flow",
+      act: 3,
+      exposure: { elena: 0, marcus: -20, victor: 45 },
+      output:
+        "$ nat-flow-trace --nat-gateway nat-cde-prod-01 --dst 198.51.100.88\n" +
+        "[!] SMOKING GUN: NAT Egress Allowlist Rule #19 ('FinOps Telemetry Probe') added 02:04 UTC\n" +
+        "    - Approver SSO claim : victor.krol@vendor-finops.example (Emergency Override MFA)\n" +
+        "    - Destination ASN    : AS64512 Offshore Bulletproof Relay (198.51.100.88/32)\n" +
+        "    - Session correlates 1:1 with mutable tag rewrite of pay-auth-gateway:v4.8.2."
+    }
+  ];
+
+  var SUSPECTS = [
+    { id: "elena", name: "Elena Vance", role: "Lead Payment Release Engineer", base: 20, note: "Signed legitimate v4.8.2 build in CI with Cosign/Rekor." },
+    { id: "marcus", name: "Marcus Chen", role: "NetSec & Kubernetes SRE", base: 25, note: "Maintains CDE NAT gateway; previously warned on wildcard egress." },
+    { id: "victor", name: "Victor Krol", role: "External FinOps Container Optimizer", base: 15, note: "Requested admission bypass for 'image slimming' & telemetry egress." }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_cosign",
+      name: "Gate 1: Cosign Immutable Digest + SBOM Parity",
+      meta: "Enforce @sha256 pinning, block mutable tags & strip finops.bypass.cosign",
+      req: "PCI-DSS 4.0 Req 6.3.2"
+    },
+    {
+      id: "gate_egress",
+      name: "Gate 2: Strict CDE NAT Egress Deny-By-Default",
+      meta: "Revoke NAT Rule #19 (198.51.100.88) & lock egress to HSM/Acquirer IPs",
+      req: "PCI-DSS 4.0 Req 1.3.2"
+    },
+    {
+      id: "gate_runtime",
+      name: "Gate 3: ReadOnlyRootFS + Non-Root + Seccomp",
+      meta: "Drop ALL Linux caps, forbid LD_PRELOAD & redeploy verified sha256:4a1109e2f0",
+      req: "PCI-DSS 4.0 Req 2.2.4"
+    }
+  ];
+
+  var state = {
+    act: 1,
+    ranProbes: [],
+    armedGates: [],
+    verdict: null,
+    log: [
+      "=== LAABE STUDIO AIR-GAPPED FORENSIC CONSOLE v4.3 ===",
+      "[02:41:09 UTC] ALERT: PCI-DSS 4.0 CDE anomaly in namespace cde-payments-prod.",
+      "[02:41:10 UTC] Select any forensic CLI probe below to begin investigation."
+    ]
+  };
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function computeExposures() {
+    var scores = { elena: 20, marcus: 25, victor: 15 };
+    for (var i = 0; i < state.ranProbes.length; i++) {
+      var pid = state.ranProbes[i];
+      for (var j = 0; j < PROBES.length; j++) {
+        if (PROBES[j].id === pid) {
+          scores.elena += PROBES[j].exposure.elena;
+          scores.marcus += PROBES[j].exposure.marcus;
+          scores.victor += PROBES[j].exposure.victor;
+        }
+      }
+    }
+    return {
+      elena: clamp(scores.elena, 5, 100),
+      marcus: clamp(scores.marcus, 5, 100),
+      victor: clamp(scores.victor, 5, 100)
+    };
+  }
+
+  function render() {
+    document.getElementById("hud-act").innerHTML = "ACT: <strong>" + state.act + " / 4</strong>";
+    document.getElementById("hud-clues").innerHTML = "PROBES: <strong>" + state.ranProbes.length + " / 6</strong>";
+    document.getElementById("hud-gates").innerHTML = "PCIGUARD: <strong>" + state.armedGates.length + " / 3</strong>";
+    document.getElementById("gate-summary").textContent = state.armedGates.length + "/3 ARMED";
+
+    var leakEl = document.getElementById("hud-leak");
+    if (state.armedGates.length === 3) {
+      leakEl.className = "pill ok";
+      leakEl.innerHTML = "PAN EXFIL: <strong>CONTAINED</strong>";
+    } else {
+      leakEl.className = "pill bad";
+      leakEl.innerHTML = "PAN EXFIL: <strong>ACTIVE</strong>";
+    }
+
+    var actObj = ACTS[state.act];
+    document.getElementById("clock-tag").textContent = actObj.clock;
+    document.getElementById("narrative-box").innerHTML = actObj.text;
+
+    var tabs = document.querySelectorAll(".act-tab");
+    for (var t = 0; t < tabs.length; t++) {
+      var n = parseInt(tabs[t].getAttribute("data-act"), 10);
+      tabs[t].className = n === state.act ? "act-tab active" : "act-tab";
+    }
+
+    var pg = document.getElementById("probe-grid");
+    pg.innerHTML = "";
+    for (var i = 0; i < PROBES.length; i++) {
+      (function (p) {
+        var btn = document.createElement("button");
+        var isRan = state.ranProbes.indexOf(p.id) !== -1;
+        btn.className = isRan ? "probe-btn ran" : "probe-btn";
+        btn.innerHTML = "<strong>" + p.cmd + "</strong><span class='tag'>" + (isRan ? "VERIFIED // " : "") + p.tag + "</span>";
+        btn.onclick = function () { runProbe(p); };
+        pg.appendChild(btn);
+      })(PROBES[i]);
+    }
+
+    var term = document.getElementById("terminal-out");
+    term.textContent = state.log.join("\n\n");
+    term.scrollTop = term.scrollHeight;
+
+    var scores = computeExposures();
+    var sl = document.getElementById("suspect-list");
+    sl.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      var su = SUSPECTS[s];
+      var sc = scores[su.id];
+      var div = document.createElement("div");
+      div.className = "suspect";
+      div.innerHTML =
+        "<div class='suspect-head'><span><strong>" + su.name + "</strong> (" + su.role + ")</span><span>EXPOSURE: " + sc + "%</span></div>" +
+        "<div class='bar-bg'><div class='bar-fill' style='width:" + sc + "%'></div></div>" +
+        "<p>" + su.note + "</p>";
+      sl.appendChild(div);
+    }
+
+    var gl = document.getElementById("gate-list");
+    gl.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gt) {
+        var isArmed = state.armedGates.indexOf(gt.id) !== -1;
+        var row = document.createElement("div");
+        row.className = isArmed ? "gate armed" : "gate";
+        var info = document.createElement("div");
+        info.innerHTML = "<strong>" + gt.name + "</strong><div class='meta'>" + gt.req + " -- " + gt.meta + "</div>";
+        var b = document.createElement("button");
+        b.className = isArmed ? "btn primary" : "btn";
+        b.textContent = isArmed ? "ARMED" : "ARM GATE";
+        b.disabled = isArmed;
+        b.onclick = function () { armGate(gt); };
+        row.appendChild(info);
+        row.appendChild(b);
+        gl.appendChild(row);
+      })(GATES[g]);
+    }
+
+    var vb = document.getElementById("verdict-box");
+    if (state.verdict) {
+      vb.className = "verdict show grade-" + state.verdict.grade;
+      vb.innerHTML = state.verdict.html;
+    } else {
+      vb.className = "verdict";
+      vb.innerHTML = "";
+    }
+  }
+
+  function runProbe(p) {
+    if (state.ranProbes.indexOf(p.id) === -1) {
+      state.ranProbes.push(p.id);
+    }
+    if (p.act > state.act) {
+      state.act = p.act;
+    }
+    if (state.ranProbes.length >= 5 && state.act < 4) {
+      state.act = 4;
+    }
+    state.log.push(p.output);
+    render();
+  }
+
+  function armGate(gt) {
+    if (state.armedGates.indexOf(gt.id) === -1) {
+      state.armedGates.push(gt.id);
+      state.log.push("[PCIGUARD] ARMED " + gt.name + " (" + gt.req + ") -- ENFORCED IN cde-payments-prod.");
+      if (state.armedGates.length === 3) {
+        state.act = 4;
+        state.log.push("[PCIGUARD] ALL 3 GATES ACTIVE: Rogue NAT session 198.51.100.88:443 terminated; clean digest sha256:4a1109e2f0 restored.");
+      }
+    }
+    render();
+  }
+
+  function issueVerdict(suspectId) {
+    state.act = 4;
+    var probes = state.ranProbes.length;
+    var gates = state.armedGates.length;
+    var grade = "F";
+    var title = "";
+    var detail = "";
+
+    if (suspectId === "victor" && probes >= 5 && gates === 3) {
+      grade = "S";
+      title = "ENDING S -- PERFECT CDE CONTAINMENT & SUPPLY CHAIN JUSTICE";
+      detail = "Victor Krol arrested with ironclad CycloneDX SBOM diff, Rekor attestation log, and NAT Rule #19 SSO trail. All 3 PCIGuard gates armed before batch settlement -- zero further PAN exposure and full PCI-DSS 4.0 QSA pass.";
+    } else if (suspectId === "victor" && (gates >= 2 || probes >= 3)) {
+      grade = "A";
+      title = "ENDING A -- SABOTEUR EXPOSED, PARTIAL REMEDIATION";
+      detail = "You correctly identified Victor Krol as the FinOps supply-chain infiltrator, but incomplete probe coverage or un-armed PCIGuard gates left temporary PCI-DSS 4.0 remediation findings for the QSA audit.";
+    } else if (suspectId === "victor") {
+      grade = "B";
+      title = "ENDING B -- LUCKY HUNCH, WEAK EVIDENCE CHAIN";
+      detail = "Victor Krol was indicted, yet without Cosign/SBOM/NAT telemetry and full PCIGuard containment, defense counsel challenged the forensics and PAN leakage persisted during rotation.";
+    } else {
+      grade = "F";
+      title = "ENDING F -- WRONGFUL INDICTMENT & CARDHOLDER BREACH ESCALATION";
+      detail = "You indicted an innocent engineer while Victor Krol's poisoned LD_PRELOAD shim continued streaming cardholder PANs through NAT Rule #19 (198.51.100.88). Triggered mandatory PCI-DSS forensic investigation (PFI).";
+    }
+
+    state.verdict = {
+      grade: grade,
+      html: "<strong>" + title + "</strong><br>Probes Verified: " + probes + "/6 | PCIGuard Gates Armed: " + gates + "/3<br>" + detail
+    };
+    state.log.push("[TRIBUNAL VERDICT] " + title);
+    render();
+  }
+
+  var tabs = document.querySelectorAll(".act-tab");
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener("click", function () {
+      state.act = parseInt(this.getAttribute("data-act"), 10);
+      render();
+    });
+  }
+
+  var accuseBtns = document.querySelectorAll("[data-accuse]");
+  for (var j = 0; j < accuseBtns.length; j++) {
+    accuseBtns[j].addEventListener("click", function () {
+      issueVerdict(this.getAttribute("data-accuse"));
+    });
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      state.log.push("[SYSTEM] Investigation state saved to LocalStorage (" + SAVE_KEY + ").");
+      render();
+    } catch (e) {
+      state.log.push("[SYSTEM] Save skipped: LocalStorage unavailable.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        state.log.push("[SYSTEM] Restored saved investigation snapshot.");
+      } else {
+        state.log.push("[SYSTEM] No saved snapshot found.");
+      }
+      render();
+    } catch (e) {
+      state.log.push("[SYSTEM] Load failed.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = {
+      act: 1,
+      ranProbes: [],
+      armedGates: [],
+      verdict: null,
+      log: [
+        "=== LAABE STUDIO AIR-GAPPED FORENSIC CONSOLE v4.3 ===",
+        "[02:41:09 UTC] Session reset. PCI-DSS 4.0 CDE anomaly active in cde-payments-prod."
+      ]
+    };
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Midnight Ledger: Pier 19 Audit — Interactive Noir Mystery</title>
+<style>
+  :root {
+    --bg-deep: #090b10;
+    --bg-panel: rgba(16, 19, 28, 0.92);
+    --bg-card: rgba(24, 28, 40, 0.94);
+    --bg-hover: rgba(34, 40, 56, 0.96);
+    --gold: #e2b86b;
+    --gold-soft: rgba(226, 184, 107, 0.28);
+    --gold-dim: #9c7d44;
+    --crimson: #c74444;
+    --crimson-soft: rgba(199, 68, 68, 0.22);
+    --emerald: #4cb88a;
+    --emerald-soft: rgba(76, 184, 138, 0.18);
+    --ink: #eef1f7;
+    --ink-dim: #9aa5ba;
+    --border: rgba(226, 184, 107, 0.22);
+    --serif: Georgia, "Times New Roman", Baskerville, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-deep);
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #rainCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background:
+      radial-gradient(ellipse at 72% 16%, rgba(226, 184, 107, 0.10) 0%, transparent 52%),
+      radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(4, 6, 10, 0.85) 100%);
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    max-width: 1280px;
+    max-height: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 18px;
+    gap: 12px;
+  }
+
+  /* Top Bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .brand-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .case-badge {
+    background: var(--crimson);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+
+  .game-title {
+    font-family: var(--serif);
+    font-size: 19px;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+  .game-title span { color: var(--gold); }
+
+  .hud-stats {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .hud-pill {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 5px 11px;
+    color: var(--ink-dim);
+  }
+  .hud-pill strong { color: var(--gold); }
+
+  .btn-sm {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--gold);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .btn-sm:hover {
+    background: var(--gold-soft);
+    color: #fff;
+  }
+
+  /* Main Workspace */
+  .main-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 12px;
+  }
+
+  .sidebar {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-tab {
+    background: transparent;
+    border: none;
+    color: var(--ink-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 11px 6px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s ease;
+  }
+  .nav-tab:hover { color: var(--ink); background: rgba(255,255,255,0.03); }
+  .nav-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+    background: rgba(226, 184, 107, 0.08);
+    font-weight: 700;
+  }
+
+  .list-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .list-item {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 7px;
+    padding: 10px 11px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-align: left;
+    color: var(--ink);
+  }
+  .list-item:hover {
+    border-color: var(--gold-soft);
+    background: var(--bg-hover);
+  }
+  .list-item.selected {
+    border-color: var(--gold);
+    background: rgba(226, 184, 107, 0.10);
+  }
+
+  .item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .item-code {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+  }
+
+  .status-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.08);
+    color: var(--ink-dim);
+  }
+  .status-tag.done {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+  }
+  .status-tag.cracked {
+    background: var(--crimson-soft);
+    color: #ff8f8f;
+  }
+
+  .item-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .item-sub {
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+
+  .sidebar-footer {
+    padding: 10px;
+    border-top: 1px solid var(--border);
+    background: rgba(10, 12, 18, 0.7);
+  }
+
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #c99746, #e5be74);
+    color: #12100c;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* Right Stage */
+  .stage {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .stage-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .stage-heading {
+    font-family: var(--serif);
+    font-size: 26px;
+    line-height: 1.2;
+    margin-bottom: 12px;
+    color: #f8f5ee;
+  }
+
+  .evidence-layout {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 18px;
+    margin-top: 4px;
+  }
+
+  .svg-frame {
+    background: radial-gradient(circle at 50% 40%, rgba(226, 184, 107, 0.12), rgba(10, 12, 18, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+  }
+
+  .svg-caption {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--gold-dim);
+    text-align: center;
+  }
+
+  .prose {
+    font-size: 14px;
+    line-height: 1.65;
+    color: #d6dde9;
+  }
+  .prose p { margin-bottom: 10px; }
+
+  .callout {
+    background: rgba(226, 184, 107, 0.09);
+    border-left: 3px solid var(--gold);
+    padding: 10px 13px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #f4e4c1;
+  }
+  .callout.alert {
+    background: var(--crimson-soft);
+    border-left-color: var(--crimson);
+    color: #ffd5d5;
+  }
+  .callout.success {
+    background: var(--emerald-soft);
+    border-left-color: var(--emerald);
+    color: #cbf7e3;
+  }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-choice {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(226, 184, 107, 0.32);
+    color: var(--ink);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-choice:hover {
+    background: rgba(226, 184, 107, 0.18);
+    border-color: var(--gold);
+  }
+  .btn-choice.used {
+    border-color: var(--emerald);
+    background: var(--emerald-soft);
+    color: #d9ffec;
+  }
+
+  .dialogue-box {
+    background: rgba(10, 12, 18, 0.85);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 7px;
+    padding: 13px 15px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.62;
+  }
+  .dialogue-speaker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold);
+    margin-bottom: 5px;
+    letter-spacing: 0.06em;
+  }
+
+  .present-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .verdict-section {
+    background: rgba(10, 12, 18, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .verdict-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    letter-spacing: 0.06em;
+  }
+  .option-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .option-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    padding: 9px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--ink);
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .option-card:hover { border-color: var(--gold-soft); }
+  .option-card.picked {
+    border-color: var(--gold);
+    background: rgba(226, 184, 107, 0.16);
+    color: #fff;
+  }
+
+  /* Overlay Screen (Intro & Ending & Bonus) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(7, 9, 14, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 760px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: linear-gradient(165deg, #121622 0%, #0b0d14 100%);
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 28px 32px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.75);
+  }
+
+  .score-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(226, 184, 107, 0.10);
+    border: 1px solid var(--gold-soft);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 14px 0;
+  }
+  .score-grade {
+    font-family: var(--serif);
+    font-size: 42px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .bonus-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: rgba(76, 184, 138, 0.08);
+    border: 1px solid rgba(76, 184, 138, 0.35);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .bonus-link {
+    display: inline-block;
+    margin-top: 8px;
+    color: var(--gold);
+    font-family: var(--mono);
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px dashed var(--gold);
+  }
+  .bonus-link:hover { color: #fff; }
+
+  .log-strip {
+    background: rgba(12, 15, 22, 0.92);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .log-strip span.msg { color: #dce4f2; }
+
+  @media (max-width: 860px) {
+    html, body { overflow: auto; }
+    .app-shell { max-height: none; height: auto; }
+    .main-grid { grid-template-columns: 1fr; }
+    .evidence-layout { grid-template-columns: 1fr; }
+    .option-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="rainCanvas"></canvas>
+<div class="vignette"></div>
+
+<!-- INTRO MODAL -->
+<div id="introOverlay" class="overlay">
+  <div class="modal-card">
+    <div class="stage-kicker">LAABE STUDIO INTERACTIVE NOIR  •  CASE FILE #47-B</div>
+    <h1 class="stage-heading" style="font-size:34px; margin-bottom:10px;">
+      The Midnight Ledger: <span style="color:var(--gold)">Pier 19 Audit</span>
+    </h1>
+    <div class="prose">
+      <p><strong>San Francisco, 00:14 AM.</strong> Thick bay fog swallows the cranes along Pier 19. You are <strong>Clara Vance</strong>, senior forensic auditor called in after your predecessor vanished mid-inspection beside shipping container <strong>47-B</strong>.</p>
+      <p>On paper, Container 47-B carries <em>4.2 metric tons of porcelain tea sets</em>. In reality, Crane #4 recorded <strong>18.4 tons</strong>, a gold pocket watch lies shattered at <strong>00:14</strong>, and three insiders are hiding pieces of the same midnight ledger.</p>
+    </div>
+    <div class="callout">
+      <strong>Your Objective:</strong> Inspect all <strong>5 physical clues</strong>, cross-examine all <strong>3 suspects</strong> by presenting contradicting evidence to crack their alibis, and deliver your <strong>Final Audit Verdict</strong> to unlock 1 of 3 endings and your official Forensic Score.
+    </div>
+    <div class="action-row" style="margin-top:18px;">
+      <button class="btn-primary" style="max-width:260px;" onclick="startGame()">ENTER PIER 19 (BEGIN AUDIT)</button>
+      <button class="btn-sm" onclick="toggleBonus(true)">UNIVERSE READING LIST</button>
+    </div>
+    <p style="margin-top:14px; font-family:var(--mono); font-size:11px; color:var(--ink-dim);">
+      Zero external dependencies • 100% browser-native HTML5 • Part of The Midnight Ledger Universe by QuanTong Master Inc / Laabe Studio.
+    </p>
+  </div>
+</div>
+
+<!-- ENDING / BONUS MODAL -->
+<div id="endingOverlay" class="overlay hidden">
+  <div class="modal-card" id="endingContent"></div>
+</div>
+
+<!-- MAIN GAME SHELL -->
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-block">
+      <span class="case-badge">PIER 19 // 00:14</span>
+      <div class="game-title">THE MIDNIGHT <span>LEDGER</span></div>
+    </div>
+    <div class="hud-stats">
+      <div class="hud-pill">CLUES: <strong id="hudClues">0/5</strong></div>
+      <div class="hud-pill">ALIBIS CRACKED: <strong id="hudCracked">0/3</strong></div>
+      <div class="hud-pill">AUDIT SCORE: <strong id="hudScore">20</strong>/100</div>
+      <button class="btn-sm" onclick="toggleBonus(true)">BOOK BONUS</button>
+      <button class="btn-sm" onclick="restartGame()">RESTART</button>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="nav-tabs">
+        <button class="nav-tab active" id="tabEvidence" onclick="switchTab('evidence')">EVIDENCE (5)</button>
+        <button class="nav-tab" id="tabSuspects" onclick="switchTab('suspects')">SUSPECTS (3)</button>
+        <button class="nav-tab" id="tabNotes" onclick="switchTab('notes')">LEDGER LOG</button>
+      </div>
+      <div class="list-scroll" id="sidebarList"></div>
+      <div class="sidebar-footer">
+        <button class="btn-primary" id="btnVerdict" onclick="openVerdictStage()">DELIVER FINAL AUDIT VERDICT</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT STAGE -->
+    <section class="stage" id="mainStage"></section>
+  </main>
+
+  <footer class="log-strip">
+    <div>AUDITOR: <strong style="color:var(--gold)">CLARA VANCE</strong> &nbsp;|&nbsp; STATUS: <span class="msg" id="statusMsg">Fog rolling over Pier 19. Start by inspecting the 5 physical clues.</span></div>
+    <div>LAABE STUDIO • HTML5</div>
+  </footer>
+</div>
+
+<script>
+// === CANON GAME DATA ===
+const CLUES = [
+  {
+    id: "manifest",
+    code: "CLUE 01 // DOC-47B",
+    title: "47-B Carbon-Copy Manifest",
+    short: "Altered paper manifest declaring 4.2 tons of tea sets.",
+    location: "Clipped inside Container 47-B steel door pocket",
+    summary: "The top white sheet cleanly lists 'Porcelain Tea Sets — 4.2 Metric Tons — Cleared for Midnight Loading.' However, holding the blue carbon underlayer against your penlight reveals pressure marks that were erased from the top page.",
+    forensicFinding: "FORENSIC EXTRACT: The carbon copy retains an erased original gross weight figure starting with '18.' and a Port Compliance approval stamp signed with the initials 'H.C.' at 23:52.",
+    svg: `<svg viewBox="0 0 200 180" width="190" height="170">
+      <rect x="28" y="14" width="144" height="152" rx="4" fill="#182233" stroke="#e2b86b" stroke-width="2"/>
+      <rect x="38" y="24" width="124" height="132" rx="2" fill="#0f1522" stroke="#5b7aa8" stroke-width="1" stroke-dasharray="3 2"/>
+      <text x="48" y="46" fill="#e2b86b" font-family="monospace" font-size="11" font-weight="bold">UNIT: 47-B</text>
+      <line x1="48" y1="54" x2="152" y2="54" stroke="#5b7aa8" stroke-width="1"/>
+      <text x="48" y="72" fill="#9fb8d8" font-family="monospace" font-size="9">DECLARED: 4.2 TONS</text>
+      <text x="48" y="92" fill="#ff7d7d" font-family="monospace" font-size="10" font-weight="bold">CARBON GHOST: 18._</text>
+      <text x="48" y="112" fill="#9fb8d8" font-family="monospace" font-size="9">CARGO: TEA SETS(?)</text>
+      <rect x="92" y="122" width="58" height="24" rx="2" fill="none" stroke="#c74444" stroke-width="1.5"/>
+      <text x="100" y="138" fill="#ff8a8a" font-family="monospace" font-size="10" font-weight="bold">SIGN: H.C.</text>
+    </svg>`
+  },
+  {
+    id: "crane",
+    code: "CLUE 02 // SCALE-18.4",
+    title: "18.4-Ton Crane Load Ticket",
+    short: "Thermal load-cell printout from Crane #4 at 00:11 AM.",
+    location: "Jammed beneath Crane #4 control booth grate",
+    summary: "An unedited mechanical load-cell slip printed directly from Crane #4's hydraulic sensor during the midnight lift of Container 47-B. Someone crumpled it and shoved it through the floor grating.",
+    forensicFinding: "FORENSIC EXTRACT: Timestamp 00:11 AM — Container 47-B weighed 18.4 Metric Tons (14.2 tons heavier than declared!), and 'MANUAL OVERRIDE CODE #409' was keyed in by the night crane supervisor.",
+    svg: `<svg viewBox="0 0 200 180" width="190" height="170">
+      <polygon points="36,16 164,16 164,158 150,148 136,160 120,148 104,160 88,148 72,160 54,148 36,158" fill="#1d222b" stroke="#e2b86b" stroke-width="2"/>
+      <text x="50" y="42" fill="#e2b86b" font-family="monospace" font-size="11" font-weight="bold">CRANE #4 LOAD</text>
+      <line x1="48" y1="50" x2="152" y2="50" stroke="#e2b86b" stroke-opacity="0.4"/>
+      <text x="50" y="72" fill="#dce5f4" font-family="monospace" font-size="10">TIME : 00:11 AM</text>
+      <text x="50" y="92" fill="#dce5f4" font-family="monospace" font-size="10">UNIT : 47-B</text>
+      <text x="50" y="116" fill="#ff7a7a" font-family="monospace" font-size="14" font-weight="bold">18.4 TONS</text>
+      <text x="50" y="136" fill="#9fb0c8" font-family="monospace" font-size="9">OVERRIDE: #409</text>
+    </svg>`
+  },
+  {
+    id: "watch",
+    code: "CLUE 03 // TIME-00:14",
+    title: "Shattered Gold Pocket Watch",
+    short: "Cracked crystal watch stopped permanently at 00:14.",
+    location: "Wet cobblestone beside Container 47-B mooring bollard",
+    summary: "An heirloom 18k gold pocket watch crushed underfoot during a violent struggle. The hands are jammed permanently at 00:14 AM—three minutes after Crane #4 set Container 47-B down.",
+    forensicFinding: "FORENSIC EXTRACT: Prying open the bent rear casing reveals an engraved dedication: 'M.K. -> H.C. — Stay Ahead of the Tide.' The watch belongs to Port Compliance Director Harlan Cross, proving he was physically on Pier 19 at 00:14.",
+    svg: `<svg viewBox="0 0 200 180" width="190" height="170">
+      <circle cx="100" cy="28" r="11" fill="none" stroke="#e2b86b" stroke-width="3"/>
+      <rect x="93" y="34" width="14" height="10" fill="#e2b86b"/>
+      <circle cx="100" cy="102" r="58" fill="#12141b" stroke="#e2b86b" stroke-width="4"/>
+      <circle cx="100" cy="102" r="50" fill="none" stroke="#9c7d44" stroke-width="1.5"/>
+      <line x1="100" y1="102" x2="104" y2="72" stroke="#e2b86b" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="100" y1="102" x2="140" y2="96" stroke="#f5dfaa" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="100" cy="102" r="4" fill="#e2b86b"/>
+      <path d="M114 82 L78 118 M114 82 L138 116 M114 82 L94 62 M114 82 L145 78" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="100" y="138" text-anchor="middle" fill="#e2b86b" font-family="monospace" font-size="10">00:14 // H.C.</text>
+    </svg>`
+  },
+  {
+    id: "ring",
+    code: "CLUE 04 // JADE-14",
+    title: "Jade Signet Ring Cipher",
+    short: "Dark green jade ring engraved with a Latin fog phrase.",
+    location: "Caught inside a loose cargo strap near Bay 47-B",
+    summary: "A heavy dark-green jade signet ring dropped during the midnight transfer. Under your loupe, micro-engraved lettering runs along the inner gold band.",
+    forensicFinding: "FORENSIC EXTRACT: Inner engraving reads 'SUB NEBULA, QUATTUOR DECEM' ('Beneath the fog, 14') — matching the hidden 14.2-ton false bulkhead inside 47-B and the 00:14 handoff syndicate used by senior insiders.",
+    svg: `<svg viewBox="0 0 200 180" width="190" height="170">
+      <ellipse cx="100" cy="96" rx="54" ry="42" fill="none" stroke="#2f8f6b" stroke-width="14"/>
+      <ellipse cx="100" cy="96" rx="46" ry="34" fill="none" stroke="#e2b86b" stroke-width="2.5"/>
+      <ellipse cx="100" cy="58" rx="22" ry="11" fill="#46b88d" stroke="#e2b86b" stroke-width="2"/>
+      <text x="100" y="101" text-anchor="middle" fill="#b7f5db" font-family="monospace" font-size="9">SUB NEBULA</text>
+      <text x="100" y="114" text-anchor="middle" fill="#e2b86b" font-family="monospace" font-size="9">QUATTUOR DECEM</text>
+      <text x="100" y="160" text-anchor="middle" fill="#8ea3b8" font-family="monospace" font-size="9">SYNDICATE SEAL: 14</text>
+    </svg>`
+  },
+  {
+    id: "teatin",
+    code: "CLUE 05 // CIPHER-TIN",
+    title: "Oolong Tea Tin Cipher Card",
+    short: "Punched ledger card hidden in a false-bottom oolong tin.",
+    location: "Inside the inspection sample crate marked 'Meridian Risk'",
+    summary: "A matte black oolong tea canister stamped with Pacific Meridian Logistics' audit tag. Twisting the base reveals a hollowed compartment holding a laminated ledger card.",
+    forensicFinding: "FORENSIC EXTRACT: Three offshore shell wires ($1.42M total) authorized by Evelyn Marlowe's risk token, paired with release passphrase '00:14 / PIER 19 / BAY 47-B' routing bullion pallets to Director H.C.'s Cayman trust.",
+    svg: `<svg viewBox="0 0 200 180" width="190" height="170">
+      <rect x="44" y="24" width="66" height="118" rx="8" fill="#1b2029" stroke="#e2b86b" stroke-width="2"/>
+      <rect x="40" y="20" width="74" height="16" rx="4" fill="#2c3340" stroke="#e2b86b" stroke-width="1.5"/>
+      <text x="77" y="74" text-anchor="middle" fill="#e2b86b" font-family="serif" font-size="11">OOLONG</text>
+      <text x="77" y="90" text-anchor="middle" fill="#9aa5ba" font-family="monospace" font-size="8">BATCH 47B</text>
+      <rect x="92" y="66" width="76" height="92" rx="4" fill="#0f1722" stroke="#4cb88a" stroke-width="2"/>
+      <text x="100" y="88" fill="#4cb88a" font-family="monospace" font-size="9" font-weight="bold">CIPHER CARD</text>
+      <text x="100" y="106" fill="#e2b86b" font-family="monospace" font-size="8.5">$1.42M WIRE</text>
+      <text x="100" y="122" fill="#dce5f4" font-family="monospace" font-size="8">00:14 // 47-B</text>
+      <text x="100" y="138" fill="#ff8f8f" font-family="monospace" font-size="8">AUTH: E.M->H.C</text>
+    </svg>`
+  }
+];
+
+const SUSPECTS = [
+  {
+    id: "victor",
+    name: "Victor Halvorsen",
+    role: "Night Crane Supervisor — Crane #4",
+    code: "SUSPECT 01",
+    alibi: "“Look, Miss Vance, Container 47-B was light as a feather—4.2 tons of porcelain tea sets, just like the manifest says. I shut down Crane #4 at 00:05 sharp and stayed in the break room drinking coffee. Didn't see a soul on the pier.”",
+    weakness: ["crane", "manifest"],
+    crackedText: "Victor's jaw tightens as you lay the 18.4-ton thermal ticket beside the carbon-copy manifest. “Alright—alright! The load cell screamed overload at 00:11. Someone paid me $8,000 cash to punch Override #409 and bury the printout. I never touched your predecessor! At 00:14 I heard two suits shouting by 47-B—one of them had that compliance director's voice, yelling about a dropped gold watch.”",
+    wrongHint: "Victor squints and shrugs. “That doesn't prove anything about my crane shift. Show me something tied to the lift weight or cargo paperwork.”"
+  },
+  {
+    id: "evelyn",
+    name: "Evelyn Marlowe",
+    role: "VP of Risk — Pacific Meridian Logistics",
+    code: "SUSPECT 02",
+    alibi: "“I handle marine insurance compliance from our downtown office, Clara. I only came down to Pier 19 because an automated claim alert pinged my phone. I have zero involvement with offshore accounts or whatever was inside Container 47-B.”",
+    weakness: ["teatin", "ring"],
+    crackedText: "Evelyn's composure fractures when she sees the punched Oolong Tea Tin Cipher Card and the Jade Signet motto. “Lower your voice, Clara... Yes, I routed the $1.42 million shell-company wires using the 'Sub Nebula, 14' syndicate code. We were moving 14.2 tons of undeclared bullion beneath the tea crates. But I am a financier, not a thug—Harlan Cross controlled the customs stamps and confronted your predecessor at 00:14!”",
+    wrongHint: "Evelyn adjusts her silk scarf coldly. “Interesting trinket, Miss Vance, but unless you can tie it directly to Meridian's financial authorization or syndicate markings, we are done talking.”"
+  },
+  {
+    id: "harlan",
+    name: "Harlan Cross",
+    role: "Port Compliance Director (Initials: H.C.)",
+    code: "SUSPECT 03",
+    alibi: "“This late-night theater is beneath your firm, Miss Vance. I signed routine port clearances before 23:00 and spent the entire midnight hour at the Embarcadero Club. Seal this audit as a clerical variance before you embarrass yourself.”",
+    weakness: ["watch", "ring", "manifest"],
+    crackedText: "Color drains from Harlan Cross's face the moment the shattered 00:14 gold pocket watch—engraved 'M.K. -> H.C.'—hits the steel table. “Where did you find that?! Fine—your predecessor refused to overlook the 14.2-ton discrepancy on my stamped manifest. We struggled beside 47-B at 00:14, the watch broke, and he bolted into the fog to call federal marshals. You have no idea how high this ledger goes, Clara...”",
+    wrongHint: "Harlan smirks behind his spectacles. “Circumstantial dockyard noise. Unless you can place me physically on Pier 19 at 00:14—or tie my own signature directly to the fraud—my alibi stands.”"
+  }
+];
+
+// === MUTABLE GAME STATE ===
+let state = null;
+
+function initState() {
+  state = {
+    tab: "evidence",
+    selectedId: "manifest",
+    inspected: new Set(),
+    cracked: new Set(),
+    score: 20,
+    mistakes: 0,
+    logs: ["00:14 AM — Clara Vance arrived at Pier 19. Container 47-B sealed pending audit."],
+    lastDialogue: {},
+    verdict: { culprit: null, keyClue: null, action: null },
+    mode: "inspect" // "inspect" | "verdict"
+  };
+}
+
+function logEvent(text) {
+  state.logs.unshift(text);
+  document.getElementById("statusMsg").textContent = text;
+}
+
+function updateHUD() {
+  document.getElementById("hudClues").textContent = `${state.inspected.size}/5`;
+  document.getElementById("hudCracked").textContent = `${state.cracked.size}/3`;
+  const clamped = Math.max(0, Math.min(100, state.score));
+  document.getElementById("hudScore").textContent = clamped;
+}
+
+function switchTab(tabName) {
+  state.tab = tabName;
+  state.mode = "inspect";
+  ["evidence", "suspects", "notes"].forEach(t => {
+    const el = document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1));
+    el.classList.toggle("active", t === tabName);
+  });
+  if (tabName === "evidence" && !CLUES.some(c => c.id === state.selectedId)) {
+    state.selectedId = CLUES[0].id;
+  } else if (tabName === "suspects" && !SUSPECTS.some(s => s.id === state.selectedId)) {
+    state.selectedId = SUSPECTS[0].id;
+  }
+  renderSidebar();
+  renderStage();
+}
+
+function renderSidebar() {
+  const box = document.getElementById("sidebarList");
+  box.innerHTML = "";
+
+  if (state.tab === "evidence") {
+    CLUES.forEach(clue => {
+      const done = state.inspected.has(clue.id);
+      const btn = document.createElement("button");
+      btn.className = "list-item" + (state.mode === "inspect" && state.selectedId === clue.id ? " selected" : "");
+      btn.onclick = () => { state.mode = "inspect"; state.selectedId = clue.id; renderSidebar(); renderStage(); };
+      btn.innerHTML = `
+        <div class="item-top">
+          <span class="item-code">${clue.code}</span>
+          <span class="status-tag ${done ? "done" : ""}">${done ? "LOGGED" : "UNCHECKED"}</span>
+        </div>
+        <div class="item-title">${clue.title}</div>
+        <div class="item-sub">${clue.short}</div>
+      `;
+      box.appendChild(btn);
+    });
+  } else if (state.tab === "suspects") {
+    SUSPECTS.forEach(s => {
+      const broken = state.cracked.has(s.id);
+      const btn = document.createElement("button");
+      btn.className = "list-item" + (state.mode === "inspect" && state.selectedId === s.id ? " selected" : "");
+      btn.onclick = () => { state.mode = "inspect"; state.selectedId = s.id; renderSidebar(); renderStage(); };
+      btn.innerHTML = `
+        <div class="item-top">
+          <span class="item-code">${s.code}</span>
+          <span class="status-tag ${broken ? "cracked" : ""}">${broken ? "ALIBI BROKEN" : "ACTIVE ALIBI"}</span>
+        </div>
+        <div class="item-title">${s.name}</div>
+        <div class="item-sub">${s.role}</div>
+      `;
+      box.appendChild(btn);
+    });
+  } else {
+    state.logs.forEach((entry, idx) => {
+      const div = document.createElement("div");
+      div.className = "list-item";
+      div.style.cursor = "default";
+      div.innerHTML = `<div class="item-code">ENTRY #${String(state.logs.length - idx).padStart(2, "0")}</div><div class="item-sub" style="color:#dce4f2; margin-top:4px;">${entry}</div>`;
+      box.appendChild(div);
+    });
+  }
+}
+
+function inspectClue(id) {
+  if (!state.inspected.has(id)) {
+    state.inspected.add(id);
+    state.score += 8; // 5 * 8 = +40 points
+    const clue = CLUES.find(c => c.id === id);
+    logEvent(`Logged forensic extract from [${clue.title}] (+8 Audit Score).`);
+    updateHUD();
+    renderSidebar();
+    renderStage();
+  }
+}
+
+function presentClue(suspectId, clueId) {
+  const s = SUSPECTS.find(x => x.id === suspectId);
+  const c = CLUES.find(x => x.id === clueId);
+  if (state.cracked.has(suspectId)) return;
+
+  if (s.weakness.includes(clueId)) {
+    state.cracked.add(suspectId);
+    state.score += 12; // 3 * 12 = +36 points
+    state.lastDialogue[suspectId] = { ok: true, clueTitle: c.title, text: s.crackedText };
+    logEvent(`ALIBI BROKEN: ${s.name} confronted with [${c.title}] (+12 Audit Score).`);
+  } else {
+    state.mistakes += 1;
+    state.score = Math.max(0, state.score - 5);
+    state.lastDialogue[suspectId] = { ok: false, clueTitle: c.title, text: s.wrongHint };
+    logEvent(`Contradiction missed: [${c.title}] did not break ${s.name}'s alibi (-5 Score).`);
+  }
+  updateHUD();
+  renderSidebar();
+  renderStage();
+}
+
+function renderStage() {
+  const stage = document.getElementById("mainStage");
+
+  if (state.mode === "verdict") {
+    renderVerdictStage(stage);
+    return;
+  }
+
+  if (state.tab === "notes") {
+    stage.innerHTML = `
+      <div class="stage-kicker">FORENSIC CASE SUMMARY // CLARA VANCE</div>
+      <h2 class="stage-heading">Pier 19 Audit Notebook</h2>
+      <div class="prose">
+        <p>Use this ledger to verify that your evidence chain connects <strong>cargo weight</strong>, <strong>offshore financing</strong>, and <strong>physical presence at 00:14</strong> before filing your Final Audit Verdict.</p>
+      </div>
+      <div class="callout">
+        <strong>Progress:</strong> ${state.inspected.size}/5 physical clues extracted &nbsp;|&nbsp; ${state.cracked.size}/3 suspect alibis broken &nbsp;|&nbsp; Missteps: ${state.mistakes}.
+      </div>
+      <div class="dialogue-box">
+        <div class="dialogue-speaker">CHRONOLOGICAL AUDIT TIMELINE</div>
+        ${state.logs.map(l => `<p style="margin-bottom:6px; font-family:var(--mono); font-size:12px;">• ${l}</p>`).join("")}
+      </div>
+    `;
+    return;
+  }
+
+  if (state.tab === "evidence") {
+    const c = CLUES.find(x => x.id === state.selectedId) || CLUES[0];
+    const logged = state.inspected.has(c.id);
+    stage.innerHTML = `
+      <div class="stage-kicker">${c.code} &nbsp;•&nbsp; ${c.location}</div>
+      <h2 class="stage-heading">${c.title}</h2>
+      <div class="evidence-layout">
+        <div class="svg-frame">
+          ${c.svg}
+          <div class="svg-caption">EXHIBIT VERIFIED // PIER 19</div>
+        </div>
+        <div class="prose">
+          <p>${c.summary}</p>
+          ${logged
+            ? `<div class="callout success"><strong>✓ ${c.forensicFinding}</strong></div>`
+            : `<div class="callout">Run a close forensic scan to extract hidden markings and unlock this exhibit for suspect cross-examination.</div>`
+          }
+          <div class="action-row">
+            ${logged
+              ? `<button class="btn-choice used" onclick="switchTab('suspects')">EXHIBIT LOGGED → INTERROGATE SUSPECTS</button>`
+              : `<button class="btn-primary" style="max-width:290px;" onclick="inspectClue('${c.id}')">RUN FORENSIC SCAN (+8 SCORE)</button>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.tab === "suspects") {
+    const s = SUSPECTS.find(x => x.id === state.selectedId) || SUSPECTS[0];
+    const broken = state.cracked.has(s.id);
+    const fb = state.lastDialogue[s.id];
+    const loggedClues = CLUES.filter(c => state.inspected.has(c.id));
+
+    stage.innerHTML = `
+      <div class="stage-kicker">${s.code} &nbsp;•&nbsp; ${s.role}</div>
+      <h2 class="stage-heading">${s.name}</h2>
+      <div class="dialogue-box">
+        <div class="dialogue-speaker">INITIAL SWORN STATEMENT</div>
+        <p>${s.alibi}</p>
+      </div>
+      ${broken
+        ? `<div class="callout success"><strong>ALIBI SHATTERED (${fb ? fb.clueTitle : "Evidence Presented"}):</strong><br>${s.crackedText}</div>`
+        : (fb && !fb.ok
+            ? `<div class="callout alert"><strong>PRESENTED [${fb.clueTitle}] — NO CONTRADICTION:</strong><br>${fb.text}</div>`
+            : `<div class="callout">Select a logged exhibit below to challenge <strong>${s.name}</strong>'s statement.</div>`
+          )
+      }
+      ${!broken ? `
+        <div style="margin-top:12px;">
+          <div class="stage-kicker">PRESENT LOGGED EVIDENCE TO ${s.name.toUpperCase()}</div>
+          ${loggedClues.length === 0
+            ? `<p class="prose" style="color:var(--ink-dim);">No exhibits logged yet. Switch to the <strong>EVIDENCE (5)</strong> tab and run forensic scans first.</p>`
+            : `<div class="present-grid">
+                ${loggedClues.map(c => `<button class="btn-choice" onclick="presentClue('${s.id}','${c.id}')">Present: ${c.title}</button>`).join("")}
+               </div>`
+          }
+        </div>
+      ` : `
+        <div class="action-row">
+          <button class="btn-choice used" onclick="openVerdictStage()">READY? OPEN FINAL AUDIT VERDICT →</button>
+        </div>
+      `}
+    `;
+  }
+}
+
+function openVerdictStage() {
+  state.mode = "verdict";
+  renderSidebar();
+  renderStage();
+}
+
+function pickVerdict(field, value) {
+  state.verdict[field] = value;
+  renderStage();
+}
+
+function renderVerdictStage(stage) {
+  const ready = state.verdict.culprit && state.verdict.keyClue && state.verdict.action;
+  stage.innerHTML = `
+    <div class="stage-kicker">FINAL HEARING // CONTAINER 47-B AUDIT REPORT</div>
+    <h2 class="stage-heading">File Your Forensic Verdict</h2>
+    <p class="prose" style="margin-bottom:10px;">Lock in the mastermind, decisive physical proof, and official action. Your accuracy determines which of the <strong>3 endings</strong> you unlock.</p>
+
+    <div class="verdict-section">
+      <div class="verdict-label">1. WHO ORCHESTRATED THE 47-B MANIFEST FRAUD & 00:14 CONFRONTATION?</div>
+      <div class="option-grid">
+        ${[
+          ["harlan", "Harlan Cross", "Port Compliance Director (H.C.)"],
+          ["evelyn", "Evelyn Marlowe", "VP of Risk, Meridian Logistics"],
+          ["victor", "Victor Halvorsen", "Night Crane Supervisor (#4)"]
+        ].map(([id, nm, sub]) => `
+          <button class="option-card ${state.verdict.culprit === id ? "picked" : ""}" onclick="pickVerdict('culprit','${id}')">
+            <strong>${nm}</strong><br><span style="color:var(--ink-dim); font-size:11px;">${sub}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="verdict-section">
+      <div class="verdict-label">2. WHICH EXHIBIT DESTROYS THE MASTERMIND'S MIDNIGHT ALIBI?</div>
+      <div class="option-grid">
+        ${[
+          ["watch", "00:14 Gold Pocket Watch", "Engraved M.K. -> H.C."],
+          ["crane", "18.4-Ton Crane Ticket", "Manual Override #409"],
+          ["teatin", "Tea Tin Cipher Card", "$1.42M offshore wire log"]
+        ].map(([id, nm, sub]) => `
+          <button class="option-card ${state.verdict.keyClue === id ? "picked" : ""}" onclick="pickVerdict('keyClue','${id}')">
+            <strong>${nm}</strong><br><span style="color:var(--ink-dim); font-size:11px;">${sub}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="verdict-section">
+      <div class="verdict-label">3. OFFICIAL AUDIT DISPOSITION</div>
+      <div class="option-grid">
+        ${[
+          ["federal", "Transmit Full Ledger", "Send complete dossier to Federal Maritime Auditors"],
+          ["port_only", "Local Port Hold Only", "Flag dock crew quietly inside port security"],
+          ["seal", "Seal As Clerical Error", "Accept quiet settlement & clear 47-B for departure"]
+        ].map(([id, nm, sub]) => `
+          <button class="option-card ${state.verdict.action === id ? "picked" : ""}" onclick="pickVerdict('action','${id}')">
+            <strong>${nm}</strong><br><span style="color:var(--ink-dim); font-size:11px;">${sub}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-primary" style="max-width:300px;" ${ready ? "" : "disabled"} onclick="finalizeAudit()">SIGN & SUBMIT AUDIT VERDICT</button>
+      <button class="btn-sm" onclick="switchTab('evidence')">RETURN TO EVIDENCE</button>
+    </div>
+  `;
+}
+
+function finalizeAudit() {
+  const { culprit, keyClue, action } = state.verdict;
+  let endingTitle, endingTag, bodyHtml, bonusPts = 0;
+
+  if (action === "seal") {
+    endingTag = "ENDING III OF III // DARK OUTCOME";
+    endingTitle = "The Sealed Manifest";
+    bonusPts = -10;
+    bodyHtml = `
+      <p>You stamp Container 47-B as a routine clerical variance. At 01:00 AM, a deep foghorn rolls across San Francisco Bay as the freighter slips past the Golden Gate with 14.2 tons of untraceable bullion buried beneath porcelain tea crates.</p>
+      <p>Back at your desk, a matte black oolong tin sits beside your lamp—inside lies a cold jade ring engraved <em>SUB NEBULA, QUATTUOR DECEM</em>. The ledger stays closed... and your predecessor's fate remains unanswered.</p>
+    `;
+  } else if (culprit === "harlan" && keyClue === "watch" && action === "federal" && state.inspected.size >= 4) {
+    endingTag = "ENDING I OF III // TRUE FORENSIC ENDING";
+    endingTitle = "The Full Ledger";
+    bonusPts = 14;
+    bodyHtml = `
+      <p>Your transmission hits the Federal Maritime Audit Desk at 00:48 AM with an unbreakable chain of custody: the 18.4-ton hydraulic ticket, the altered 47-B carbon manifest, Evelyn Marlowe's $1.42M tea-tin cipher card, and the shattered 00:14 pocket watch pinning Director Harlan Cross directly to Pier 19.</p>
+      <p>Harbor patrol intercepts Container 47-B before the tug lines cast off. By dawn, your predecessor emerges safely from protective custody—and Clara Vance's midnight audit dismantles the entire <em>Sub Nebula</em> ring.</p>
+    `;
+  } else {
+    endingTag = "ENDING II OF III // PARTIAL RESOLUTION";
+    endingTitle = "The Scapegoat's Shadow";
+    bonusPts = 4;
+    bodyHtml = `
+      <p>Harbor authorities freeze Container 47-B and detain a lower-level accomplice, exposing the 14.2-ton weight discrepancy. The morning papers call it a victory—but you know the truth.</p>
+      <p>Without pinning the 00:14 watch directly on Director Harlan Cross and escalating to Federal Auditors, the true architect vanishes into the morning fog, leaving a torn manifest corner on your windshield: <em>“Close, Miss Vance. See you at Pier 27.”</em></p>
+    `;
+  }
+
+  const finalScore = Math.max(0, Math.min(100, state.score + bonusPts));
+  const grade = finalScore >= 90 ? "S" : finalScore >= 75 ? "A" : finalScore >= 55 ? "B" : "C";
+
+  document.getElementById("endingContent").innerHTML = `
+    <div class="stage-kicker">${endingTag}</div>
+    <h2 class="stage-heading" style="font-size:30px;">${endingTitle}</h2>
+    <div class="score-banner">
+      <div>
+        <div class="stage-kicker" style="margin-bottom:2px;">CLARA VANCE FORENSIC AUDIT SCORE</div>
+        <div style="font-size:13px; color:var(--ink-dim);">
+          Clues Logged: ${state.inspected.size}/5 &nbsp;•&nbsp; Alibis Broken: ${state.cracked.size}/3 &nbsp;•&nbsp; Accuracy Grade
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div class="score-grade">${grade} <span style="font-size:20px; color:var(--ink);">${finalScore}/100</span></div>
+      </div>
+    </div>
+    <div class="prose">${bodyHtml}</div>
+    ${renderBonusMarkup()}
+    <div class="action-row" style="margin-top:18px;">
+      <button class="btn-primary" style="max-width:240px;" onclick="restartGame()">REPLAY FOR ALL 3 ENDINGS</button>
+      <button class="btn-sm" onclick="document.getElementById('endingOverlay').classList.add('hidden')">INSPECT CASE FILE</button>
+    </div>
+  `;
+  document.getElementById("endingOverlay").classList.remove("hidden");
+}
+
+function renderBonusMarkup() {
+  return `
+    <div class="bonus-box">
+      <div class="stage-kicker" style="color:var(--emerald); margin-bottom:4px;">THE MIDNIGHT LEDGER UNIVERSE — COMPANION READING LIST</div>
+      Enjoyed investigating Pier 19? Dive deeper into Clara Vance's noir mystery series, companion audit playbooks, ambient 432Hz bay soundscapes, and indie studio toolkits from <strong>Laabe Studio (QuanTong Master Inc)</strong>:
+      <br>
+      <a class="bonus-link" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">
+        → Explore The Midnight Ledger Companion Catalog on Gumroad (quantong4.gumroad.com)
+      </a>
+    </div>
+  `;
+}
+
+function toggleBonus(show) {
+  if (!show) {
+    document.getElementById("endingOverlay").classList.add("hidden");
+    return;
+  }
+  document.getElementById("endingContent").innerHTML = `
+    <div class="stage-kicker">LAABE STUDIO // CROSS-MEDIA NOIR UNIVERSE</div>
+    <h2 class="stage-heading">The Midnight Ledger — Extended Dossier</h2>
+    <div class="prose">
+      <p><strong>Pier 19 Audit</strong> is the standalone interactive HTML5 prequel set in the San Francisco fog universe of <em>The Midnight Ledger</em>.</p>
+      <p>Built with zero external libraries, zero tracking scripts, and 100% browser-native SVG &amp; Canvas visuals so you can play seamlessly offline or embedded on itch.io.</p>
+    </div>
+    ${renderBonusMarkup()}
+    <div class="action-row" style="margin-top:16px;">
+      <button class="btn-primary" style="max-width:200px;" onclick="toggleBonus(false)">RETURN TO AUDIT</button>
+    </div>
+  `;
+  document.getElementById("endingOverlay").classList.remove("hidden");
+}
+
+function startGame() {
+  document.getElementById("introOverlay").classList.add("hidden");
+  updateHUD();
+  renderSidebar();
+  renderStage();
+}
+
+function restartGame() {
+  initState();
+  document.getElementById("endingOverlay").classList.add("hidden");
+  document.getElementById("introOverlay").classList.add("hidden");
+  switchTab("evidence");
+  updateHUD();
+  logEvent("Audit reset. Container 47-B awaits fresh inspection.");
+}
+
+// === SUBTLE SILENT PIER 19 RAIN CANVAS ===
+(function initRain() {
+  const canvas = document.getElementById("rainCanvas");
+  const ctx = canvas.getContext("2d");
+  let w = 0, h = 0;
+  const drops = [];
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  for (let i = 0; i < 85; i++) {
+    drops.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      len: 10 + Math.random() * 18,
+      spd: 2.2 + Math.random() * 3.4,
+      alpha: 0.08 + Math.random() * 0.16
+    });
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(180, 206, 232, 0.16)";
+    ctx.lineWidth = 1;
+    for (const d of drops) {
+      ctx.globalAlpha = d.alpha;
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - 1.5, d.y + d.len);
+      ctx.stroke();
+      d.y += d.spd;
+      d.x -= 0.45;
+      if (d.y > h) { d.y = -20; d.x = Math.random() * (w + 60); }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+initState();
+updateHUD();
+renderSidebar();
+renderStage();
+</script>
+</body>
+</html>

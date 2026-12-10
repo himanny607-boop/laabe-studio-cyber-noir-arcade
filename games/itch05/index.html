@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elena Park: Tokyo Dark Pool — Silent Cyber Forensic Terminal | Laabe Studio</title>
+<style>
+  :root {
+    --bg: #070b13;
+    --panel: #0d1422;
+    --panel-2: #121c2e;
+    --border: #23334d;
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34, 211, 238, 0.16);
+    --crimson: #f43f5e;
+    --crimson-dim: rgba(244, 63, 94, 0.16);
+    --gold: #eab308;
+    --gold-dim: rgba(234, 179, 8, 0.15);
+    --emerald: #10b981;
+    --emerald-dim: rgba(16, 185, 129, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #111b31 0%, var(--bg) 52%, #04060b 100%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  .scanline {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.014) 0px,
+      rgba(255,255,255,0.014) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index: 50;
+  }
+  .app {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 16px 18px 28px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(90deg, rgba(13,20,34,0.96), rgba(20,28,46,0.92));
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+  }
+  .brand-title {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--cyan);
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .hud-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+  }
+  .pill.cyan { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+  .pill.gold { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+  .pill.crimson { border-color: var(--crimson); color: #fda4af; background: var(--crimson-dim); }
+  .pill.emerald { border-color: var(--emerald); color: #6ee7b7; background: var(--emerald-dim); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: rgba(13, 20, 34, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .tab-btn:hover { border-color: var(--cyan); color: var(--text); }
+  .tab-btn.active {
+    border-color: var(--cyan);
+    background: var(--cyan-dim);
+    color: var(--cyan);
+  }
+
+  .section-h {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .brief-box {
+    background: #09101c;
+    border: 1px solid #1d2d47;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .brief-box p { margin-bottom: 9px; color: #cbd5e1; }
+  .brief-box p:last-child { margin-bottom: 0; }
+  .hl-cyan { color: var(--cyan); font-weight: 600; }
+  .hl-crimson { color: #fb7185; font-weight: 600; }
+  .hl-gold { color: var(--gold); font-weight: 600; }
+
+  .exhibit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .ex-btn {
+    text-align: left;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+    transition: 0.15s;
+  }
+  .ex-btn:hover { border-color: var(--cyan); }
+  .ex-btn.selected { border-color: var(--cyan); background: var(--cyan-dim); }
+  .ex-btn.verified { border-color: var(--emerald); }
+  .ex-btn .code { font-family: var(--mono); font-weight: 700; color: var(--cyan); display: block; margin-bottom: 2px; }
+  .ex-btn.verified .code { color: #6ee7b7; }
+
+  .lens-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .lens-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #0a111e;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .lens-btn.active {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+    color: var(--gold);
+  }
+  .svg-stage {
+    background: #060a12;
+    border: 1px solid #263956;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .svg-stage svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+  }
+  .hotspot {
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .hotspot:hover { opacity: 0.92; }
+
+  .clue-log {
+    background: #09111d;
+    border: 1px solid #22344f;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+  }
+  .clue-log strong { color: var(--cyan); font-family: var(--mono); }
+
+  .suspect-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sus-btn {
+    text-align: left;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .sus-btn.selected { border-color: var(--cyan); background: var(--cyan-dim); }
+  .sus-btn.cracked { border-color: var(--emerald); }
+  .sus-name { font-weight: 700; font-size: 14px; color: #f8fafc; }
+  .sus-role { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .sus-status { font-family: var(--mono); font-size: 11px; margin-top: 6px; color: var(--gold); }
+  .sus-btn.cracked .sus-status { color: #6ee7b7; }
+
+  .dialogue-box {
+    background: #080f1b;
+    border: 1px solid #263956;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .quote {
+    font-size: 14px;
+    color: #e2e8f0;
+    border-left: 3px solid var(--crimson);
+    padding-left: 12px;
+    margin: 10px 0;
+  }
+  .quote.confession { border-left-color: var(--emerald); color: #d1fae5; }
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 13px;
+    border-radius: 7px;
+    border: 1px solid var(--cyan);
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    cursor: pointer;
+  }
+  .btn:hover { background: rgba(34,211,238,0.28); }
+  .btn.gold { border-color: var(--gold); background: var(--gold-dim); color: var(--gold); }
+  .btn.crimson { border-color: var(--crimson); background: var(--crimson-dim); color: #fda4af; }
+  .btn.emerald { border-color: var(--emerald); background: var(--emerald-dim); color: #6ee7b7; }
+
+  .verdict-grid {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .verdict-group {
+    background: #080f1b;
+    border: 1px solid #23334d;
+    border-radius: 9px;
+    padding: 12px;
+  }
+  .verdict-group label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  select {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 7px;
+    border: 1px solid #334b6e;
+    background: #0d1626;
+    color: #f1f5f9;
+    font-size: 13px;
+  }
+
+  .ending-box {
+    background: linear-gradient(135deg, rgba(14,24,40,0.98), rgba(10,16,28,0.98));
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 18px;
+    margin-top: 12px;
+  }
+  .rank-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background: var(--gold-dim);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  .sidebar .card { margin-bottom: 12px; }
+  .notebook-list {
+    list-style: none;
+    display: grid;
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .notebook-item {
+    font-size: 12px;
+    padding: 8px 9px;
+    border-radius: 7px;
+    background: #09101c;
+    border: 1px solid #1f2f49;
+    color: #cbd5e1;
+  }
+  .notebook-item.done { border-color: rgba(16,185,129,0.55); }
+  .notebook-item .tag { font-family: var(--mono); font-size: 11px; color: var(--cyan); display: block; }
+  .notebook-item.done .tag { color: #6ee7b7; }
+
+  .promo-card {
+    background: linear-gradient(160deg, #161c2e 0%, #1d1810 100%);
+    border: 1px solid rgba(234, 179, 8, 0.5);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .promo-card h4 {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .promo-card p {
+    font-size: 12px;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+  }
+  .promo-link {
+    display: inline-block;
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 7px;
+    background: var(--gold);
+    color: #0b1019;
+  }
+  .promo-link:hover { opacity: 0.92; }
+  .disclaimer {
+    margin-top: 14px;
+    font-size: 11px;
+    color: #64748b;
+    text-align: center;
+  }
+  .feedback {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+  }
+  .feedback.ok { display: block; background: var(--emerald-dim); border: 1px solid var(--emerald); color: #d1fae5; }
+  .feedback.err { display: block; background: var(--crimson-dim); border: 1px solid var(--crimson); color: #ffe4e6; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <div class="brand-title">ELENA PARK // TOKYO DARK POOL [CASE FILE: TKY-11MS]</div>
+      <div class="brand-sub">Official Silent HTML5 Forensic Companion to <em>The Tokyo Latency Protocol</em> (Book 2) · Laabe Studio</div>
+    </div>
+    <div class="hud-pills">
+      <span class="pill cyan" id="hudClock">08:48:00 JST · T-12m TO OPEN</span>
+      <span class="pill gold" id="hudScore">AUDIT SCORE: 0 / 100</span>
+      <span class="pill emerald" id="hudClues">EXHIBITS: 0 / 5</span>
+      <span class="pill crimson">SILENT MODE · 0 AUDIO</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="card">
+      <nav class="tabs" aria-label="Investigation Terminal">
+        <button class="tab-btn active" data-tab="briefing">01. Case Briefing</button>
+        <button class="tab-btn" data-tab="exhibits">02. Forensic Scanner (5)</button>
+        <button class="tab-btn" data-tab="interrogate">03. Interrogate Suspects (3)</button>
+        <button class="tab-btn" data-tab="verdict">04. Final Protocol &amp; Verdict</button>
+      </nav>
+
+      <!-- TAB 1: BRIEFING -->
+      <section id="tab-briefing">
+        <div class="section-h">Otemachi Tower 42F · Trans-Pacific Express Emergency Audit</div>
+        <div class="brief-box">
+          <p><strong>08:48 AM JST, Tokyo.</strong> Rain lashes the glass curtain wall of Otemachi Financial Tower. Lead Forensic Auditor <span class="hl-cyan">Elena Park</span> checks her titanium mechanical watch beside hardware specialist <span class="hl-cyan">David Castellano</span> and compliance counsel <span class="hl-cyan">Priya Subramanian</span>.</p>
+          <p>For three consecutive sessions, exactly <span class="hl-crimson">+11.00 milliseconds</span> of non-random subsea delay has hit <span class="hl-gold">Trans-Pacific Express Backup Trunk 4</span> between Chiba Landing Station and Otemachi Core—siphoning <span class="hl-crimson">$27.4 million</span> into phantom FX spreads inside a concealed <strong>Tokyo Dark Pool</strong> at the exact moment Tokyo opens (<span class="hl-gold">09:00 AM JST</span>).</p>
+          <p>Your objective before 09:00 AM finality locks: (1) Scan all <strong>5 SVG forensic exhibits</strong> using the diagnostic lenses and click the hidden anomaly hotspots, (2) Confront <strong>3 suspects</strong> and present verified exhibits to shatter their contradictions, and (3) Execute the correct <strong>Final Containment Protocol</strong> to earn a flawless <strong>Rank S (100/100)</strong>.</p>
+        </div>
+        <div class="action-row">
+          <button class="btn" id="startScanBtn">Launch Forensic Exhibit Scanner &rarr;</button>
+          <button class="btn gold" id="resetGameBtn">Reset Audit Session</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: EXHIBITS -->
+      <section id="tab-exhibits" class="hidden">
+        <div class="section-h">Interactive Subsea &amp; Dark-Pool Exhibit Scanner</div>
+        <div class="exhibit-grid" id="exhibitButtons"></div>
+
+        <div class="lens-bar">
+          <span style="font-family:var(--mono);font-size:12px;color:var(--muted);">DIAGNOSTIC LENS:</span>
+          <button class="lens-btn active" data-lens="standard">Standard View</button>
+          <button class="lens-btn" data-lens="latency">Latency Delta (+11ms)</button>
+          <button class="lens-btn" data-lens="packet">Layer-2 Packet Probe</button>
+        </div>
+
+        <div class="svg-stage" id="svgStage"></div>
+
+        <div class="clue-log" id="exhibitNotes"></div>
+      </section>
+
+      <!-- TAB 3: INTERROGATIONS -->
+      <section id="tab-interrogate" class="hidden">
+        <div class="section-h">Otemachi Secure Conference Room · Suspect Interrogations</div>
+        <div class="suspect-cards" id="suspectButtons"></div>
+        <div class="dialogue-box" id="dialoguePanel"></div>
+        <div class="feedback" id="interrogateFeedback"></div>
+      </section>
+
+      <!-- TAB 4: VERDICT -->
+      <section id="tab-verdict" class="hidden">
+        <div class="section-h">08:59 AM JST · Execute Final Containment Protocol</div>
+        <div class="brief-box">
+          <p>All evidence feeds directly into Priya Subramanian's Tokyo FSA &amp; US Treasury emergency wire. Identify the <strong>Architect</strong> behind the Tokyo Dark Pool FPGA siphon, the <strong>Physical Accomplice</strong> who installed the card on Backup Trunk 4, and the <strong>Containment Action</strong> to recover the $27.4M cleanly without collapsing Pacific liquidity.</p>
+        </div>
+        <div class="verdict-grid">
+          <div class="verdict-group">
+            <label for="selMastermind">1. PRIMARY ARCHITECT OF THE 11ms DARK POOL SIPHON</label>
+            <select id="selMastermind">
+              <option value="">-- Select Primary Architect --</option>
+              <option value="kenji">Kenji Takahashi — Otemachi Tower Compliance Director</option>
+              <option value="renji">Renji Sato — Quantitative Architect, Kuroshio Algorithmic Partners</option>
+              <option value="haruka">Haruka Mori — Chiba Subsea Landing Station Night Lead</option>
+            </select>
+          </div>
+          <div class="verdict-group">
+            <label for="selAccomplice">2. PHYSICAL HARDWARE ACCOMPLICE (CHIBA TRUNK 4 ACCESS)</label>
+            <select id="selAccomplice">
+              <option value="">-- Select Physical Accomplice --</option>
+              <option value="kenji">Kenji Takahashi — Signed Maintenance Handover Without Board Audit</option>
+              <option value="renji">Renji Sato — Kuroshio Algorithmic Partners</option>
+              <option value="haruka">Haruka Mori — Badge HM-409 Physical Splice &amp; FPGA Insertion</option>
+            </select>
+          </div>
+          <div class="verdict-group">
+            <label for="selProtocol">3. 08:59:50 JST CONTAINMENT &amp; RECOVERY PROTOCOL</label>
+            <select id="selProtocol">
+              <option value="">-- Select Containment Protocol --</option>
+              <option value="cut">Hard-Sever Trans-Pacific Express Trunk 4 (Immediate Global Outage)</option>
+              <option value="mirror">Inject Elena's Deterministic Mirror Packet &amp; Freeze Kuroshio Escrow Node</option>
+              <option value="delay">Wait Until 09:05 AM Market Open to Gather One More Session</option>
+            </select>
+          </div>
+        </div>
+        <div class="action-row">
+          <button class="btn emerald" id="submitVerdictBtn">Authorize &amp; Execute Protocol (08:59:50 JST)</button>
+        </div>
+        <div id="endingContainer"></div>
+      </section>
+    </main>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="section-h">Elena's Case Notebook</div>
+        <div style="font-size:12px;color:var(--muted);" id="progressSummary">0 / 5 Exhibits Verified · 0 / 3 Contradictions Broken</div>
+        <ul class="notebook-list" id="notebookList"></ul>
+      </div>
+
+      <div class="promo-card">
+        <h4>CONTINUE ELENA PARK'S STORY</h4>
+        <p>Cracked the 11ms Tokyo Dark Pool? Read the full 12,000-word techno-thriller <strong><em>The Tokyo Latency Protocol</em> ($4.99)</strong> or grab the <strong><em>Elena Park Complete Trilogy Box Set</em> ($9.99)</strong> and all Laabe Studio toolkits.</p>
+        <a class="promo-link" href="https://quantong4.gumroad.com/?utm_source=itchio&amp;utm_medium=html5_game&amp;utm_campaign=itch05_tokyo" target="_blank" rel="noopener noreferrer">Explore Laabe Studio Store &rarr;</a>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="disclaimer">
+    Laabe Studio (QuanTong Master Inc) · 100% Original Silent Offline HTML5 Interactive Mystery · Zero External Assets · Zero Audio.<br>
+    Educational and reference material only; does not constitute licensed legal, tax, or financial advice. All characters, financial institutions, and incidents are strictly fictional.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var EXHIBITS = [
+    {
+      id: "EX-A",
+      shortTitle: "Trunk 4 Oscillogram",
+      title: "Exhibit A — Trans-Pacific Express Backup Trunk 4 Waveform",
+      requiredLens: "latency",
+      summary: "David Castellano's hardware tap captures Palo Alto uplink to Otemachi downlink packets across the Pacific subsea cable.",
+      clueText: "EX-A VERIFIED: An artificial +11.00 ms flat-top buffer plateau appears strictly at 08:59:59 JST inside Chiba optical repeater bay — proving hardware FPGA buffering, not natural seismic or routing jitter.",
+      hint: "Switch to the [Latency Delta (+11ms)] lens and click the glowing crimson plateau spike at Chiba Node."
+    },
+    {
+      id: "EX-B",
+      shortTitle: "Dark Pool FX Ledger",
+      title: "Exhibit B — Otemachi Dark Pool $27.4M Phantom Spread Log",
+      requiredLens: "packet",
+      summary: "Three consecutive Tokyo open sessions reveal $27.4M evaporating from institutional USD/JPY liquidity quotes.",
+      clueText: "EX-B VERIFIED: Kuroshio Algorithmic Partners (Account ID: KRS-DP-88) executes pre-positioned counter-orders exactly 4.2 ms BEFORE the delayed Trunk 4 packets reach Otemachi's matching engine.",
+      hint: "Switch to the [Layer-2 Packet Probe] lens and click the pre-open Kuroshio execution cluster."
+    },
+    {
+      id: "EX-C",
+      shortTitle: "Chiba Rack-B4 Splice",
+      title: "Exhibit C — Chiba Subsea Landing Station Rack-B4 Hardware Audit",
+      requiredLens: "standard",
+      summary: "Physical rack diagram of Backup Trunk 4 inside Chiba Landing Station following the 02:10 AM scheduled maintenance window.",
+      clueText: "EX-C VERIFIED: Unlisted mezzanine card [KRS-FPGA-7X] sits piggybacked on Optical Slot 4B, authorized by physical mantrap badge HM-409 (Haruka Mori) at 02:14 AM JST.",
+      hint: "Stay on [Standard View] and inspect the uncatalogued slot 4B mezzanine module on the rack diagram."
+    },
+    {
+      id: "EX-D",
+      shortTitle: "42F Handover Seal",
+      title: "Exhibit D — Otemachi 42F Maintenance Sign-Off Ledger",
+      requiredLens: "latency",
+      summary: "Kenji Takahashi's obsidian-ink compliance sign-off authorizing Backup Trunk 4 return-to-service without board-level optical checksum.",
+      clueText: "EX-D VERIFIED: Timestamp metadata shows Kenji Takahashi approved the maintenance sign-off remotely 19 minutes AFTER the Chiba door closed—negligent compliance pressure, NOT the hardware installer.",
+      hint: "Switch to [Latency Delta (+11ms)] to reveal the 19-minute remote signature discrepancy stamp."
+    },
+    {
+      id: "EX-E",
+      shortTitle: "FPGA Firmware Key",
+      title: "Exhibit E — Layer-2 Hardware MAC & Firmware Build Signature",
+      requiredLens: "packet",
+      summary: "Elena's passive read-only telemetry dump of the rogue FPGA card's Layer-2 header rewrite routine.",
+      clueText: "EX-E VERIFIED: Firmware build hash [krs-fpga-v2.9-sato] carries Renji Sato's private quant toolchain signature and transfers encrypted settlement keys directly to Haruka Mori's Chiba maintenance console.",
+      hint: "Switch to [Layer-2 Packet Probe] and click the highlighted cryptographic build signature block."
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "kenji",
+      name: "Kenji Takahashi",
+      role: "Otemachi Tower Compliance Director",
+      statement: "\"I signed the Backup Trunk 4 handover report right inside Chiba's cleanroom after physically checking every optical line card myself. Any anomaly must be Palo Alto software lag.\"",
+      weaknessExhibit: "EX-D",
+      wrongHint: "Kenji claims he verified the rack in person at Chiba. Which exhibit exposes a timestamp discrepancy in his 42F handover sign-off?",
+      confession: "\"...You caught the remote seal timestamp. Yes, I skipped the physical Chiba inspection because board executives demanded Trunk 4 live before quarterly earnings. I was reckless—not a thief. Check who actually touched Rack-B4 at 02:14 AM!\""
+    },
+    {
+      id: "haruka",
+      name: "Haruka Mori",
+      role: "Chiba Subsea Landing Station Night Lead",
+      statement: "\"Backup Trunk 4 ran standard optical calibration at 02:10 AM. Nobody opened Rack-B4, and my badge HM-409 never unlocked the subsea repeater cage.\"",
+      weaknessExhibit: "EX-C",
+      wrongHint: "Haruka denies opening Rack-B4 or using badge HM-409. Present the physical Chiba Rack-B4 audit exhibit.",
+      confession: "\"Fine! Badge HM-409 opened Slot 4B. Renji Sato paid off my family's clinic debt in exchange for sliding his custom mezzanine board into Trunk 4. He swore it only collected passive latency telemetry—I didn't know he was siphoning $27.4M!\""
+    },
+    {
+      id: "renji",
+      name: "Renji Sato",
+      role: "Quantitative Architect, Kuroshio Algorithmic Partners",
+      statement: "\"Kuroshio's Tokyo open spreads are pure statistical alpha. I have never seen a single hardware packet from Backup Trunk 4, nor do I touch Chiba FPGA firmware.\"",
+      weaknessExhibit: "EX-E",
+      wrongHint: "Renji denies touching Trunk 4 hardware or FPGA firmware. Present the Layer-2 cryptographic firmware signature linking directly to his quant build server.",
+      confession: "\"Impossible... how did you read Layer-2 silicon memory without tripping my scrub watchdog? Eleven milliseconds between Chiba and Otemachi is an eternity in FX markets, Ms. Park—and in sixty seconds, the 09:00 AM open clears it forever!\""
+    }
+  ];
+
+  var state = {
+    activeTab: "briefing",
+    selectedExhibit: "EX-A",
+    activeLens: "standard",
+    selectedSuspect: "kenji",
+    verifiedExhibits: {},
+    crackedSuspects: {},
+    verdictSubmitted: false,
+    verdictBonus: 0,
+    endingKey: null,
+    mistakes: 0
+  };
+
+  function calcScore() {
+    var exPts = Object.keys(state.verifiedExhibits).length * 10; // up to 50
+    var susPts = Object.keys(state.crackedSuspects).length * 10; // up to 30
+    var total = exPts + susPts + state.verdictBonus - Math.min(10, state.mistakes * 2);
+    if (total < 0) total = 0;
+    if (total > 100) total = 100;
+    return total;
+  }
+
+  function updateHud() {
+    var exCount = Object.keys(state.verifiedExhibits).length;
+    var susCount = Object.keys(state.crackedSuspects).length;
+    var score = calcScore();
+    document.getElementById("hudScore").textContent = "AUDIT SCORE: " + score + " / 100";
+    document.getElementById("hudClues").textContent = "EXHIBITS: " + exCount + " / 5";
+    var minsLeft = Math.max(1, 12 - exCount - susCount * 2);
+    var clockText = state.verdictSubmitted ? "09:00:00 JST · AUDIT SEALED" : ("08:" + (60 - minsLeft < 10 ? "0" : "") + (60 - minsLeft) + ":00 JST · T-" + minsLeft + "m");
+    document.getElementById("hudClock").textContent = clockText;
+    document.getElementById("progressSummary").textContent = exCount + " / 5 Exhibits Verified · " + susCount + " / 3 Contradictions Broken";
+
+    var nb = document.getElementById("notebookList");
+    while (nb.firstChild) nb.removeChild(nb.firstChild);
+
+    EXHIBITS.forEach(function (ex) {
+      var li = document.createElement("li");
+      var ok = !!state.verifiedExhibits[ex.id];
+      li.className = "notebook-item" + (ok ? " done" : "");
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = ex.id + " · " + (ok ? "VERIFIED" : "UNSCANNED");
+      li.appendChild(tag);
+      li.appendChild(document.createTextNode(ok ? ex.clueText : ex.shortTitle + " — scan required."));
+      nb.appendChild(li);
+    });
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    ["briefing", "exhibits", "interrogate", "verdict"].forEach(function (t) {
+      var el = document.getElementById("tab-" + t);
+      if (t === tabName) el.classList.remove("hidden");
+      else el.classList.add("hidden");
+    });
+    document.querySelectorAll(".tab-btn").forEach(function (b) {
+      if (b.getAttribute("data-tab") === tabName) b.classList.add("active");
+      else b.classList.remove("active");
+    });
+    if (tabName === "exhibits") renderExhibitView();
+    if (tabName === "interrogate") renderInterrogationView();
+  }
+
+  function buildExhibitSvg(exId, lens) {
+    var isLat = lens === "latency";
+    var isPkt = lens === "packet";
+    var isStd = lens === "standard";
+    var bgGrid = '<defs><pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="#132238" stroke-width="1"/></pattern></defs><rect width="760" height="310" fill="#060b14"/><rect width="760" height="310" fill="url(#g)"/>';
+    var header = '<text x="18" y="26" fill="#22d3ee" font-family="monospace" font-size="13" font-weight="700">' + exId + ' // LENS: ' + lens.toUpperCase() + '</text>';
+
+    if (exId === "EX-A") {
+      var wave = isLat
+        ? '<polyline points="30,210 180,210 210,196 240,210 340,210 350,86 485,86 495,210 610,210 640,198 730,210" fill="none" stroke="#f43f5e" stroke-width="3.5"/>'
+        : '<polyline points="30,210 180,210 210,198 240,210 340,210 355,175 485,175 500,210 610,210 640,198 730,210" fill="none" stroke="#22d3ee" stroke-width="2.5"/>';
+      var hotspot = isLat
+        ? '<g class="hotspot" data-hotspot="EX-A"><rect x="342" y="68" width="160" height="148" rx="8" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="2" stroke-dasharray="6,4"/><text x="355" y="60" fill="#fda4af" font-family="monospace" font-size="12" font-weight="700">[CLICK] +11.00ms BUFFER</text></g>'
+        : '<text x="315" y="152" fill="#64748b" font-family="monospace" font-size="12">Signal jitter masked — switch lens to Latency Delta</text>';
+      return '<svg viewBox="0 0 760 310" role="img" aria-label="Trunk 4 Oscillogram">' + bgGrid + header
+        + '<line x1="30" y1="245" x2="730" y2="245" stroke="#334155" stroke-width="1.5"/>'
+        + '<text x="34" y="268" fill="#94a3b8" font-family="monospace" font-size="11">PALO ALTO UPLINK</text>'
+        + '<text x="350" y="268" fill="#eab308" font-family="monospace" font-size="11">CHIBA LANDING NODE</text>'
+        + '<text x="612" y="268" fill="#94a3b8" font-family="monospace" font-size="11">OTEMACHI CORE</text>'
+        + wave + hotspot + '</svg>';
+    }
+
+    if (exId === "EX-B") {
+      var rows = '<rect x="36" y="54" width="688" height="42" rx="6" fill="#0d1728" stroke="#1e2f4b"/><text x="52" y="80" fill="#cbd5e1" font-family="monospace" font-size="13">08:59:59.985 JST | USD/JPY Inst. Block #402 | $27.4M IN TRANSIT (TRUNK 4)</text>'
+        + '<rect x="36" y="108" width="688" height="48" rx="6" fill="' + (isPkt ? 'rgba(244,63,94,0.2)' : '#0d1728') + '" stroke="' + (isPkt ? '#f43f5e' : '#1e2f4b') + '"/>'
+        + '<text x="52" y="137" fill="' + (isPkt ? '#fda4af' : '#94a3b8') + '" font-family="monospace" font-size="13">08:59:59.992 JST | DARK POOL FILL [KRS-DP-88] | PRE-OPEN FRONT-RUN (-4.2ms)</text>'
+        + '<rect x="36" y="170" width="688" height="42" rx="6" fill="#0d1728" stroke="#1e2f4b"/><text x="52" y="196" fill="#cbd5e1" font-family="monospace" font-size="13">09:00:00.000 JST | Otemachi Engine Finality | Spread Drained: -$27,400,000</text>';
+      var hotspotB = isPkt
+        ? '<g class="hotspot" data-hotspot="EX-B"><rect x="34" y="106" width="692" height="52" rx="6" fill="transparent" stroke="#eab308" stroke-width="2.5"/><text x="500" y="246" fill="#eab308" font-family="monospace" font-size="12" font-weight="700">[CLICK KRS-DP-88 ROW TO EXTRACT]</text></g>'
+        : '<text x="40" y="250" fill="#64748b" font-family="monospace" font-size="12">Counterparty header encrypted — activate Layer-2 Packet Probe</text>';
+      return '<svg viewBox="0 0 760 310" role="img" aria-label="Dark Pool FX Ledger">' + bgGrid + header + rows + hotspotB + '</svg>';
+    }
+
+    if (exId === "EX-C") {
+      var slots = '';
+      for (var i = 0; i < 4; i++) {
+        var x = 55 + i * 165;
+        var isRogue = (i === 2);
+        slots += '<rect x="' + x + '" y="68" width="140" height="175" rx="8" fill="' + (isRogue ? '#24111b' : '#0f1b2e') + '" stroke="' + (isRogue ? '#f43f5e' : '#2c4263') + '" stroke-width="2"/>';
+        slots += '<text x="' + (x + 14) + '" y="96" fill="' + (isRogue ? '#fda4af' : '#94a3b8') + '" font-family="monospace" font-size="12" font-weight="700">SLOT 4' + String.fromCharCode(65 + i) + '</text>';
+        slots += '<text x="' + (x + 14) + '" y="122" fill="#cbd5e1" font-family="monospace" font-size="11">' + (isRogue ? 'KRS-FPGA-7X' : 'STD-OPT-AMP') + '</text>';
+        slots += '<text x="' + (x + 14) + '" y="144" fill="#64748b" font-family="monospace" font-size="10">' + (isRogue ? 'UNLISTED TAP' : 'VERIFIED OEM') + '</text>';
+      }
+      var hotspotC = isStd
+        ? '<g class="hotspot" data-hotspot="EX-C"><rect x="385" y="68" width="140" height="175" rx="8" fill="rgba(244,63,94,0.16)" stroke="#eab308" stroke-width="2.5"/><text x="394" y="228" fill="#eab308" font-family="monospace" font-size="11" font-weight="700">[CLICK] HM-409</text></g>'
+        : '<text x="55" y="276" fill="#64748b" font-family="monospace" font-size="12">Switch to [Standard View] for visual rack hardware inspection.</text>';
+      return '<svg viewBox="0 0 760 310" role="img" aria-label="Chiba Rack B4">' + bgGrid + header + slots + hotspotC + '</svg>';
+    }
+
+    if (exId === "EX-D") {
+      var doc = '<rect x="110" y="52" width="540" height="218" rx="10" fill="#0d1728" stroke="#334b6e" stroke-width="2"/>'
+        + '<text x="140" y="88" fill="#eab308" font-family="monospace" font-size="14" font-weight="700">OTEMACHI CLEARINGHOUSE — HANDOVER CERTIFICATE</text>'
+        + '<text x="140" y="120" fill="#cbd5e1" font-family="monospace" font-size="12">Signer: Kenji Takahashi (Compliance Director, 42F)</text>'
+        + '<text x="140" y="146" fill="#cbd5e1" font-family="monospace" font-size="12">Chiba Cleanroom Door Lock: 02:26:00 JST</text>'
+        + '<text x="140" y="176" fill="' + (isLat ? '#fda4af' : '#94a3b8') + '" font-family="monospace" font-size="12">Digital Obsidian Seal Applied: 02:45:12 JST (+19m REMOTE IP)</text>';
+      var hotspotD = isLat
+        ? '<g class="hotspot" data-hotspot="EX-D"><rect x="132" y="158" width="496" height="34" rx="6" fill="rgba(234,179,8,0.2)" stroke="#eab308" stroke-width="2"/><text x="140" y="226" fill="#eab308" font-family="monospace" font-size="12" font-weight="700">[CLICK] REMOTE APPROVAL DELTA (+19m AFTER DOOR LOCK)</text></g>'
+        : '<text x="140" y="226" fill="#64748b" font-family="monospace" font-size="12">Activate [Latency Delta (+11ms)] lens to audit clock timestamps.</text>';
+      return '<svg viewBox="0 0 760 310" role="img" aria-label="Handover Seal">' + bgGrid + header + doc + hotspotD + '</svg>';
+    }
+
+    // EX-E
+    var dump = '<rect x="44" y="54" width="672" height="216" rx="10" fill="#08101e" stroke="#263d5e" stroke-width="2"/>'
+      + '<text x="66" y="88" fill="#22d3ee" font-family="monospace" font-size="12">L2_HEADER_REWRITE :: MAC=00:1B:44:11:3A:B7 -> TRUNK_4_HOLD_11MS</text>'
+      + '<text x="66" y="118" fill="#94a3b8" font-family="monospace" font-size="12">WATCHDOG_SCRUB :: ARMED (AUTO-ZERO ON OS PROBE)</text>'
+      + '<text x="66" y="154" fill="' + (isPkt ? '#6ee7b7' : '#475569') + '" font-family="monospace" font-size="13" font-weight="700">BUILD_SIG :: krs-fpga-v2.9-sato // SIGNER: RENJI.SATO@KUROSHIO</text>'
+      + '<text x="66" y="186" fill="' + (isPkt ? '#fda4af' : '#475569') + '" font-family="monospace" font-size="12">KEY_ESCROW_ACK :: CHIBA_CONSOLE_BADGE [HM-409]</text>';
+    var hotspotE = isPkt
+      ? '<g class="hotspot" data-hotspot="EX-E"><rect x="58" y="134" width="644" height="66" rx="8" fill="rgba(16,185,129,0.14)" stroke="#10b981" stroke-width="2.5"/><text x="66" y="236" fill="#6ee7b7" font-family="monospace" font-size="12" font-weight="700">[CLICK] EXTRACT CRYPTOGRAPHIC BUILD SIGNATURE</text></g>'
+      : '<text x="66" y="236" fill="#64748b" font-family="monospace" font-size="12">Firmware header obfuscated — enable [Layer-2 Packet Probe] lens.</text>';
+    return '<svg viewBox="0 0 760 310" role="img" aria-label="FPGA Firmware Dump">' + bgGrid + header + dump + hotspotE + '</svg>';
+  }
+
+  function renderExhibitView() {
+    var grid = document.getElementById("exhibitButtons");
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+
+    EXHIBITS.forEach(function (ex) {
+      var btn = document.createElement("button");
+      var ok = !!state.verifiedExhibits[ex.id];
+      btn.className = "ex-btn" + (state.selectedExhibit === ex.id ? " selected" : "") + (ok ? " verified" : "");
+      var sp = document.createElement("span");
+      sp.className = "code";
+      sp.textContent = ex.id + (ok ? " ✓" : "");
+      btn.appendChild(sp);
+      btn.appendChild(document.createTextNode(ex.shortTitle));
+      btn.addEventListener("click", function () {
+        state.selectedExhibit = ex.id;
+        renderExhibitView();
+      });
+      grid.appendChild(btn);
+    });
+
+    document.querySelectorAll(".lens-btn").forEach(function (b) {
+      if (b.getAttribute("data-lens") === state.activeLens) b.classList.add("active");
+      else b.classList.remove("active");
+    });
+
+    var current = EXHIBITS.filter(function (e) { return e.id === state.selectedExhibit; })[0];
+    var stage = document.getElementById("svgStage");
+    stage.innerHTML = buildExhibitSvg(current.id, state.activeLens);
+
+    var hs = stage.querySelector("[data-hotspot]");
+    if (hs) {
+      hs.addEventListener("click", function () {
+        if (!state.verifiedExhibits[current.id]) {
+          state.verifiedExhibits[current.id] = true;
+          updateHud();
+          renderExhibitView();
+        }
+      });
+    }
+
+    var notes = document.getElementById("exhibitNotes");
+    var verified = !!state.verifiedExhibits[current.id];
+    notes.innerHTML = "<strong>" + current.title + "</strong><p style='margin-top:6px;color:#cbd5e1;'>" + current.summary + "</p>"
+      + "<p style='margin-top:8px;color:" + (verified ? "#6ee7b7" : "#eab308") + ";font-family:var(--mono);font-size:12px;'>"
+      + (verified ? current.clueText : ("OPERATOR HINT: " + current.hint)) + "</p>";
+  }
+
+  function renderInterrogationView() {
+    var box = document.getElementById("suspectButtons");
+    while (box.firstChild) box.removeChild(box.firstChild);
+
+    SUSPECTS.forEach(function (s) {
+      var btn = document.createElement("button");
+      var cracked = !!state.crackedSuspects[s.id];
+      btn.className = "sus-btn" + (state.selectedSuspect === s.id ? " selected" : "") + (cracked ? " cracked" : "");
+      btn.innerHTML = "<div class='sus-name'>" + s.name + "</div><div class='sus-role'>" + s.role + "</div>"
+        + "<div class='sus-status'>" + (cracked ? "CONTRADICTION BROKEN ✓" : "ALIBI ACTIVE — CHALLENGE") + "</div>";
+      btn.addEventListener("click", function () {
+        state.selectedSuspect = s.id;
+        document.getElementById("interrogateFeedback").className = "feedback";
+        renderInterrogationView();
+      });
+      box.appendChild(btn);
+    });
+
+    var sus = SUSPECTS.filter(function (x) { return x.id === state.selectedSuspect; })[0];
+    var cracked = !!state.crackedSuspects[sus.id];
+    var panel = document.getElementById("dialoguePanel");
+
+    var html = "<div class='section-h'>" + sus.name + " — " + sus.role + "</div>";
+    html += "<div class='quote'>" + sus.statement + "</div>";
+    if (cracked) {
+      html += "<div class='quote confession'><strong>CONFESSION LOGGED:</strong> " + sus.confession + "</div>";
+    } else {
+      var verifiedList = EXHIBITS.filter(function (e) { return !!state.verifiedExhibits[e.id]; });
+      html += "<div style='font-size:12px;color:var(--muted);margin-top:10px;font-family:var(--mono);'>PRESENT VERIFIED EXHIBIT TO SHATTER ALIBI:</div>";
+      if (verifiedList.length === 0) {
+        html += "<p style='margin-top:8px;color:#eab308;font-size:13px;'>No verified exhibits yet! Scan at least one exhibit in Tab 02 first.</p>";
+      } else {
+        html += "<div class='action-row' id='presentBtns'></div>";
+      }
+    }
+    panel.innerHTML = html;
+
+    var pRow = document.getElementById("presentBtns");
+    if (pRow) {
+      EXHIBITS.filter(function (e) { return !!state.verifiedExhibits[e.id]; }).forEach(function (ex) {
+        var b = document.createElement("button");
+        b.className = "btn gold";
+        b.textContent = "Present " + ex.id + ": " + ex.shortTitle;
+        b.addEventListener("click", function () {
+          var fb = document.getElementById("interrogateFeedback");
+          if (ex.id === sus.weaknessExhibit) {
+            state.crackedSuspects[sus.id] = true;
+            fb.className = "feedback ok";
+            fb.textContent = "DIRECT HIT! " + ex.id + " shattered " + sus.name + "'s statement (+10 Audit Score).";
+            updateHud();
+            renderInterrogationView();
+          } else {
+            state.mistakes += 1;
+            fb.className = "feedback err";
+            fb.textContent = "NO CONTRADICTION (-2 Audit Penalty): " + sus.wrongHint;
+            updateHud();
+          }
+        });
+        pRow.appendChild(b);
+      });
+    }
+  }
+
+  function evaluateVerdict() {
+    var m = document.getElementById("selMastermind").value;
+    var a = document.getElementById("selAccomplice").value;
+    var p = document.getElementById("selProtocol").value;
+    var container = document.getElementById("endingContainer");
+
+    if (!m || !a || !p) {
+      container.innerHTML = "<div class='feedback err'>Please select Primary Architect, Physical Accomplice, and Containment Protocol before authorizing.</div>";
+      return;
+    }
+
+    state.verdictSubmitted = true;
+    var perfect = (m === "renji" && a === "haruka" && p === "mirror");
+    var partial = (m === "renji" && p !== "delay");
+
+    var title = "";
+    var body = "";
+    if (perfect) {
+      state.verdictBonus = 20;
+      title = "ENDING A — THE ZERO-LATENCY CHECKMATE (CANON VICTORY)";
+      body = "At 08:59:50 JST, Elena Park injects a deterministic mirror packet into Backup Trunk 4 while Priya Subramanian freezes Kuroshio's Cayman escrow node. Renji Sato's 11-millisecond dark-pool arbitrage loop collapses in real time, recovering all $27.4M with zero market downtime. Haruka Mori turns state witness, and Kenji Takahashi faces internal compliance reform. Yet deep inside Renji's encrypted logs, one final signal points westward toward London's Canary Wharf...";
+    } else if (partial) {
+      state.verdictBonus = 10;
+      title = "ENDING B — EMERGENCY TRUNK BLACKOUT (PARTIAL CONTAINMENT)";
+      body = "You exposed Renji Sato's Tokyo Dark Pool algorithm, halting the $27.4M siphon—but either the wrong hardware accomplice slipped away or severing Trunk 4 triggered a 14-minute US-Japan liquidity halt. Tokyo FSA opens a formal inquiry while Kuroshio's offshore shell vanishes into the fog.";
+    } else {
+      state.verdictBonus = 0;
+      title = "ENDING C — 09:00 AM FINALITY LOCK (GHOST ESCAPE)";
+      body = "The Tokyo market bell rings at 09:00:00 JST. While Otemachi security detains the wrong suspect or waits too long, the rogue FPGA card inside Chiba Rack-B4 self-scrubs its Layer-2 silicon memory and flushes $27.4M across three offshore dark pools. Reset your audit session and re-examine Exhibits A through E.";
+    }
+
+    updateHud();
+    var finalScore = calcScore();
+    var rank = finalScore >= 95 ? "RANK S — LEAD FORENSIC ARCHITECT" : (finalScore >= 75 ? "RANK A — SENIOR AUDITOR" : (finalScore >= 50 ? "RANK B — FIELD ANALYST" : "RANK C — AUDIT INCOMPLETE"));
+
+    container.innerHTML = "<div class='ending-box'>"
+      + "<div class='rank-badge'>" + rank + " (" + finalScore + "/100)</div>"
+      + "<div class='section-h' style='color:#22d3ee;'>" + title + "</div>"
+      + "<p style='font-size:14px;color:#e2e8f0;margin-bottom:14px;'>" + body + "</p>"
+      + "<div class='promo-card' style='margin-top:10px;'>"
+      + "<h4>UNLOCK THE FULL NOVEL &amp; BOOK 3 FINALE</h4>"
+      + "<p>Read the complete 8-chapter silicon-layer thriller <strong><em>The Tokyo Latency Protocol</em> ($4.99)</strong> and follow Elena Park into London in <strong><em>The Canary Wharf Blackout</em></strong> via the <strong><em>Elena Park Complete Trilogy Box Set</em> ($9.99)</strong>.</p>"
+      + "<a class='promo-link' href='https://quantong4.gumroad.com/?utm_source=itchio&amp;utm_medium=html5_ending&amp;utm_campaign=itch05_tokyo' target='_blank' rel='noopener noreferrer'>Visit Laabe Studio on Gumroad &rarr;</a>"
+      + "</div></div>";
+  }
+
+  function resetAll() {
+    state.verifiedExhibits = {};
+    state.crackedSuspects = {};
+    state.verdictSubmitted = false;
+    state.verdictBonus = 0;
+    state.mistakes = 0;
+    state.selectedExhibit = "EX-A";
+    state.activeLens = "standard";
+    state.selectedSuspect = "kenji";
+    document.getElementById("selMastermind").value = "";
+    document.getElementById("selAccomplice").value = "";
+    document.getElementById("selProtocol").value = "";
+    document.getElementById("endingContainer").innerHTML = "";
+    document.getElementById("interrogateFeedback").className = "feedback";
+    updateHud();
+    switchTab("briefing");
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(function (b) {
+    b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
+  });
+  document.querySelectorAll(".lens-btn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.activeLens = b.getAttribute("data-lens");
+      renderExhibitView();
+    });
+  });
+  document.getElementById("startScanBtn").addEventListener("click", function () { switchTab("exhibits"); });
+  document.getElementById("resetGameBtn").addEventListener("click", resetAll);
+  document.getElementById("submitVerdictBtn").addEventListener("click", evaluateVerdict);
+
+  updateHud();
+})();
+</script>
+</body>
+</html>

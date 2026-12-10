@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passkey Mirage: WebAuthn Noir — Laabe Studio (ITCH26)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0e1626;
+    --panel-2: #121e33;
+    --border: #243757;
+    --cyan: #38e8ff;
+    --emerald: #34f5b5;
+    --amber: #ffb84d;
+    --crimson: #ff4d6d;
+    --text: #e6f0ff;
+    --muted: #8ea5c7;
+    --mono: "Menlo", "Consolas", "SFMono-Regular", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #132240 0%, #070b14 58%, #04070d 100%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.5;
+    padding: 16px;
+  }
+  .shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 12px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(90deg, rgba(16,28,50,0.95), rgba(10,18,34,0.95));
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    padding: 12px 18px;
+  }
+  .brand h1 {
+    font-size: 20px;
+    letter-spacing: 0.6px;
+    color: #ffffff;
+  }
+  .brand h1 span { color: var(--cyan); }
+  .brand p {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .hud-stats {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: #0b1322;
+    border: 1px solid var(--border);
+    color: var(--cyan);
+  }
+  .pill.warn { color: var(--amber); border-color: #66491d; }
+  .pill.danger { color: var(--crimson); border-color: #702133; }
+  .pill.ok { color: var(--emerald); border-color: #1d634c; }
+
+  .act-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .act-tab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .act-tab strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+  .act-tab.active {
+    background: linear-gradient(135deg, #132744, #0f1d35);
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(56, 232, 255, 0.16);
+  }
+  .act-tab.active strong { color: var(--cyan); }
+
+  .grid-main {
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .card {
+    background: rgba(14, 22, 38, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--cyan);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .story-box {
+    font-size: 14px;
+    color: #dbe8ff;
+    background: #09101d;
+    border: 1px solid #1c2c47;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .story-box p { margin-bottom: 8px; }
+  .story-box p:last-child { margin-bottom: 0; }
+  .code-quote {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    background: #10192b;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .console-wrap {
+    background: #060a12;
+    border: 1px solid #20324f;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .console-head {
+    background: #0d1626;
+    padding: 6px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #1d2e4a;
+  }
+  .console-out {
+    height: 230px;
+    overflow-y: auto;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    white-space: pre-wrap;
+    color: #cde3ff;
+  }
+  .log-cmd { color: var(--cyan); font-weight: bold; }
+  .log-ok { color: var(--emerald); }
+  .log-warn { color: var(--amber); }
+  .log-err { color: var(--crimson); }
+  .cmd-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #0b1220;
+    border-top: 1px solid #1b2b45;
+  }
+  .btn {
+    background: #14243e;
+    color: #dff4ff;
+    border: 1px solid #2c4a75;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn:hover { background: #1c3358; border-color: var(--cyan); }
+  .btn.done { background: #113029; border-color: var(--emerald); color: var(--emerald); }
+  .btn.primary { background: #124056; border-color: var(--cyan); color: #ffffff; font-weight: bold; }
+  .btn.danger { background: #461724; border-color: var(--crimson); color: #ffd4dc; }
+  .cmd-input-row {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #080e1a;
+    border-top: 1px solid #182740;
+  }
+  .cmd-input-row input {
+    flex: 1;
+    background: #0d1626;
+    border: 1px solid #284066;
+    border-radius: 5px;
+    color: #ffffff;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+
+  .side-stack { display: grid; gap: 12px; }
+  .proof-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .proof-item {
+    background: #09111f;
+    border: 1px solid #1d2e4b;
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .proof-item.locked {
+    border-color: var(--emerald);
+    background: rgba(20, 62, 50, 0.35);
+    color: #d6fff0;
+  }
+  .proof-item .tag {
+    display: block;
+    font-size: 10px;
+    color: var(--amber);
+    margin-bottom: 2px;
+  }
+  .proof-item.locked .tag { color: var(--emerald); }
+
+  .suspect-list { display: grid; gap: 8px; }
+  .suspect-card {
+    background: #0a1222;
+    border: 1px solid #203250;
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .suspect-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .suspect-name { font-size: 13px; font-weight: bold; color: #f0f6ff; }
+  .suspect-role { font-size: 11px; font-family: var(--mono); color: var(--muted); }
+  .meter-track {
+    height: 7px;
+    background: #142036;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 5px 0;
+  }
+  .meter-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--crimson));
+    width: 15%;
+    transition: width 0.25s ease;
+  }
+  .suspect-note { font-size: 11px; color: #b5cae8; }
+
+  .verdict-panel {
+    margin-top: 10px;
+    background: #0b1426;
+    border: 1px solid #2c4770;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .verdict-options { display: grid; gap: 8px; margin-top: 8px; }
+  .verdict-result {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #08191e;
+    border: 1px solid var(--emerald);
+    display: none;
+  }
+  .verdict-result.visible { display: block; }
+  .verdict-rank {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--emerald);
+    margin-bottom: 6px;
+  }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #0a1220;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>PASSKEY MIRAGE: <span>WEBAUTHN NOIR</span></h1>
+      <p>CASE #SF-FIDO-2027 // ZERO-CLOUD CBOR ATTESTATION &amp; SIGNCOUNT CLONE FORENSICS // ITCH26</p>
+    </div>
+    <div class="hud-stats">
+      <div class="pill danger" id="hudClock">WIRE CUTOFF: 08:40 MIN</div>
+      <div class="pill warn" id="hudProofs">PROOFS LOCKED: 0 / 6</div>
+      <div class="pill ok" id="hudMode">OFFLINE ZERO-CDN ENGINE</div>
+    </div>
+  </header>
+
+  <nav class="act-bar" id="actBar">
+    <button class="act-tab active" data-act="1"><strong>ACT I // 02:40 UTC</strong>Vault CBOR Alarm</button>
+    <button class="act-tab" data-act="2"><strong>ACT II // 02:44 UTC</strong>SignCount Anomaly</button>
+    <button class="act-tab" data-act="3"><strong>ACT III // 02:48 UTC</strong>Cross-Examination</button>
+    <button class="act-tab" data-act="4"><strong>ACT IV // 02:52 UTC</strong>Tribunal Verdict</button>
+  </nav>
+
+  <main class="grid-main">
+    <section class="card">
+      <div class="card-title">
+        <span id="actHeading">ACT I — SAN FRANCISCO CUSTODY VAULT: FORGED CBOR ATTESTATION</span>
+        <span id="actTag" style="color: var(--amber);">VAULT SHARD #09 ($42.0M WIRE)</span>
+      </div>
+
+      <div class="story-box" id="storyBox"></div>
+
+      <div class="verdict-panel" id="verdictPanel" style="display:none; margin-top:0; margin-bottom:12px;">
+        <div class="card-title" style="margin-bottom:4px;">
+          <span>FINAL TRIBUNAL ACTION — LOCK BEFORE 03:00 UTC CLEARING WINDOW</span>
+          <span style="color:var(--crimson);">IRREVERSIBLE</span>
+        </div>
+        <p style="font-size:12px; color:#c8dcf7;">
+          Select the exact culprit and remediation protocol to authorize the air-gapped HSM kill-switch. Your locked proofs determine your forensic rank (S / A / B / F).
+        </p>
+        <div class="verdict-options">
+          <button class="btn primary" data-verdict="marcus_clone">
+            [INDICT MARCUS CHEN] Freeze $42M wire, revoke AAGUID 00000000-0000-0000-0000-000000000000 &amp; cloned ECDSA keypair (signCount rollback 148 -&gt; 12), pin FIDO MDS3 root
+          </button>
+          <button class="btn" data-verdict="elena_proxy">
+            [INDICT ELENA ROSTOVA] Blame TLS reverse-proxy Origin header mismatch &amp; reset RP ID policy only
+          </button>
+          <button class="btn danger" data-verdict="approve_wire">
+            [OVERRIDE &amp; RELEASE WIRE] Accept self-attested "none" fmt passkey because userVerification flag was set
+          </button>
+        </div>
+        <div class="verdict-result" id="verdictResult"></div>
+      </div>
+
+      <div class="console-wrap">
+        <div class="console-head">
+          <span>webauthn-noir@airgap:~$ offline-fido2-auditor (tool_69 / PasskeyGuard Pro CLI)</span>
+          <span id="consoleStatus">READY</span>
+        </div>
+        <div class="console-out" id="consoleOut"></div>
+        <div class="cmd-buttons" id="cmdButtons">
+          <button class="btn" data-cmd="decode cbor">decode cbor</button>
+          <button class="btn" data-cmd="audit signcount">audit signcount</button>
+          <button class="btn" data-cmd="verify rp-hash">verify rp-hash</button>
+          <button class="btn" data-cmd="inspect aaguid">inspect aaguid</button>
+          <button class="btn" data-cmd="correlate vault-log">correlate vault-log</button>
+          <button class="btn" data-cmd="verify cert-chain">verify cert-chain</button>
+        </div>
+        <div class="cmd-input-row">
+          <input type="text" id="cmdInput" placeholder="Type forensic command (e.g. decode cbor, audit signcount, help)..." autocomplete="off">
+          <button class="btn primary" id="runCmdBtn">RUN</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-stack">
+      <div class="card">
+        <div class="card-title">
+          <span>CRYPTOGRAPHIC EVIDENCE LOCKER</span>
+          <span id="lockerRatio" style="color:var(--emerald);">0 / 6 VERIFIED</span>
+        </div>
+        <div class="proof-grid" id="proofGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>SUSPECT EXPOSURE MATRIX</span>
+          <span style="color:var(--muted);">LIVE CORRELATION</span>
+        </div>
+        <div class="suspect-list" id="suspectList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>OFFLINE ECOSYSTEM COMPANIONS</span>
+          <span style="color:var(--cyan);">ZERO-CLOUD</span>
+        </div>
+        <p style="font-size:12px; color:#c4d8f5; margin-bottom:8px;">
+          Every CBOR tag, authenticatorData byte offset, and signCount clone check in this mystery mirrors our real browser-offline auditing suite:
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn" id="openToolBtn">tool_69: WebAuthn Inspector</button>
+          <button class="btn" id="openProBtn">LS-47: PasskeyGuard Pro</button>
+          <button class="btn" id="openSubBtn">Substack S26 Issue #83</button>
+        </div>
+        <div id="linkNote" style="margin-top:8px; font-family:var(--mono); font-size:11px; color:var(--emerald);"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span>Laabe Studio (QuanTong Master Inc) // ITCH26: Passkey Mirage (100% Zero-CDN Offline HTML5)</span>
+    <span>Companion Matrix: <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener">laabe-studio.pages.dev/tools/</a> (76 Offline Tools v19.0)</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const ACTS = {
+    1: {
+      heading: "ACT I — SAN FRANCISCO CUSTODY VAULT: FORGED CBOR ATTESTATION",
+      tag: "VAULT SHARD #09 ($42.0M WIRE)",
+      clock: "WIRE CUTOFF: 08:40 MIN",
+      html: [
+        "<p>02:40 UTC. Fog presses against the Embarcadero glass. Your offline <span class='code-quote'>PasskeyGuard</span> sentinel slams a crimson lock on Treasury Custody Vault #09: a <span class='code-quote'>$42,000,000</span> cross-bank settlement was just co-signed by a newly registered hardware passkey claiming to be CFO Nadia Lin's FIPS-3 YubiKey.</p>",
+        "<p>The authentication server accepted the assertion because the <span class='code-quote'>UP</span> and <span class='code-quote'>UV</span> bits in <span class='code-quote'>authData[32]</span> were flipped to 1. Yet the raw registration payload contains a suspicious CBOR attestation statement. Start by running <span class='code-quote'>decode cbor</span> and <span class='code-quote'>inspect aaguid</span> in the offline console below.</p>"
+      ].join("")
+    },
+    2: {
+      heading: "ACT II — SIGNCOUNT ROLLBACK & PHISHING ORIGIN SPOOFING",
+      tag: "HARDWARE CLONE DETECTED",
+      clock: "WIRE CUTOFF: 05:15 MIN",
+      html: [
+        "<p>02:44 UTC. If a hardware token's private ECDSA P-256 key was extracted or emulated inside a rogue software authenticator, its monotonic signature counter (<span class='code-quote'>signCount</span>, bytes 33..36 of <span class='code-quote'>authData</span>) betrays the duplicate.</p>",
+        "<p>Cross-check the assertion counter with <span class='code-quote'>audit signcount</span> and verify whether the SHA-256 Relying Party hash matches <span class='code-quote'>vault.pacific-custody.internal</span> using <span class='code-quote'>verify rp-hash</span>.</p>"
+      ].join("")
+    },
+    3: {
+      heading: "ACT III — AIR-GAPPED VAULT LOG CORRELATION & INTERROGATION",
+      tag: "3 SUSPECTS ON DUTY",
+      clock: "WIRE CUTOFF: 02:30 MIN",
+      html: [
+        "<p>02:48 UTC. Three insiders hold physical badge access to the cold-staging rack where FIPS tokens are enrolled: <strong>Marcus Chen</strong> (IAM Hardware Provisioner), <strong>Elena Rostova</strong> (Edge Proxy Architect), and <strong>Devon Brooks</strong> (Settlement SRE).</p>",
+        "<p>Run <span class='code-quote'>correlate vault-log</span> and <span class='code-quote'>verify cert-chain</span> to pin down who injected an unverified self-signed attestation certificate and flashed a soft-emulator with CFO Nadia Lin's credential ID.</p>"
+      ].join("")
+    },
+    4: {
+      heading: "ACT IV — EMERGENCY TRIBUNAL VERDICT & HSM KILL-SWITCH",
+      tag: "FINAL AUTHORIZATION",
+      clock: "WIRE CUTOFF: 00:55 MIN",
+      html: [
+        "<p>02:52 UTC. The Federal clearing batch locks in 55 seconds. Board Counsel demands an immediate, cryptographically grounded indictment before authorizing the HSM kill-switch.</p>",
+        "<p>Review your 6 cryptographic proofs and suspect exposure scores on the right, then execute the final tribunal verdict below.</p>"
+      ].join("")
+    }
+  };
+
+  const PROOFS = [
+    { id: "cbor_fmt", label: "CBOR fmt='packed' Spoof", detail: "Self-attestation downgraded with forged alg -7" },
+    { id: "signcount", label: "signCount Rollback 148->12", detail: "Cloned authenticator failed monotonic counter check" },
+    { id: "rphash", label: "rpIdHash Origin Mismatch", detail: "Hash bound to lookalike vault-pacific-custody.net" },
+    { id: "aaguid", label: "Zeroed AAGUID 0000..0000", detail: "Software emulator masked as FIPS hardware key" },
+    { id: "vaultlog", label: "Rack-B Enrollment Override", detail: "Marcus Chen disabled MDS3 check at 02:11 UTC" },
+    { id: "certchain", label: "Rogue Attestation Root", detail: "x5c leaf signed by local dev CA, not FIDO MDS3" }
+  ];
+
+  const SUSPECTS = [
+    {
+      id: "marcus",
+      name: "Marcus Chen",
+      role: "IAM Hardware Provisioner (Rack-B)",
+      baseScore: 22,
+      note: "Maintains the offline FIDO2 token staging bench and MDS3 metadata bundle."
+    },
+    {
+      id: "elena",
+      name: "Elena Rostova",
+      role: "Edge Reverse-Proxy Architect",
+      baseScore: 18,
+      note: "Authored the Nginx mTLS header forwarding rules for custody gateways."
+    },
+    {
+      id: "devon",
+      name: "Devon Brooks",
+      role: "Settlement SRE On-Call",
+      baseScore: 14,
+      note: "Triggered the manual clearing batch retry after the 02:35 UTC timeout."
+    }
+  ];
+
+  const COMMANDS = {
+    "decode cbor": {
+      proof: "cbor_fmt",
+      suspectBoost: { marcus: 18, elena: 6, devon: 2 },
+      output: [
+        "[CBOR-DECODE] Parsing attestationObject (418 bytes, deterministic RFC 8949)...",
+        "  fmt      : 'packed' (WARNING: x5c chain fails FIDO Alliance MDS3 root)",
+        "  authData : 196 bytes | flags=0x45 (UP=1, UV=1, AT=1, ED=0)",
+        "  credId   : 8f31c9a0e44b71d0...9a22 (matches CFO Nadia Lin's registered ID!)",
+        "  coseKey  : kty=2 (EC2), alg=-7 (ES256), crv=1 (P-256)",
+        "[PROOF LOCKED] CBOR attestation was crafted to mimic hardware 'packed' format."
+      ]
+    },
+    "audit signcount": {
+      proof: "signcount",
+      suspectBoost: { marcus: 22, elena: 2, devon: 4 },
+      output: [
+        "[SIGNCOUNT-AUDIT] Inspecting authData[33..36] big-endian uint32 counter...",
+        "  Last known legitimate hardware signature (23:18 UTC) : signCount = 148",
+        "  Incoming $42.0M wire co-signature (02:39 UTC)        : signCount = 12",
+        "  DELTA: -136 (CRITICAL ROLLBACK — W3C WebAuthn Sec 7.2 Step 21 CLONE ALERT)",
+        "[PROOF LOCKED] Monotonic signCount regression confirms a cloned authenticator!"
+      ]
+    },
+    "verify rp-hash": {
+      proof: "rphash",
+      suspectBoost: { marcus: 12, elena: 14, devon: 0 },
+      output: [
+        "[RPID-HASH] Computing SHA-256(rpId) against authData[0..31]...",
+        "  Expected (vault.pacific-custody.internal) : 4a8d91f0c2e7...b109",
+        "  Observed in assertion authData[0..31]     : 9c11e3ab04f8...772e",
+        "  Reverse lookup match                      : vault-pacific-custody.net (rogue proxy)",
+        "[PROOF LOCKED] Assertion rpIdHash does not match the production custody RP ID."
+      ]
+    },
+    "inspect aaguid": {
+      proof: "aaguid",
+      suspectBoost: { marcus: 16, elena: 4, devon: 2 },
+      output: [
+        "[AAGUID-SCAN] Reading attestedCredentialData bytes [37..52]...",
+        "  Expected FIPS-3 YubiKey 5C AAGUID : 73bb0cd4-e502-49b8-9c6f-b59445bf720b",
+        "  Observed Registration AAGUID      : 00000000-0000-0000-0000-000000000000",
+        "  FIDO MDS3 Status                  : UNLISTED SOFTWARE EMULATOR",
+        "[PROOF LOCKED] All-zero AAGUID exposes an uncertified virtual FIDO2 emulator."
+      ]
+    },
+    "correlate vault-log": {
+      proof: "vaultlog",
+      suspectBoost: { marcus: 26, elena: -6, devon: -4 },
+      output: [
+        "[AIRGAP-LOG] Cross-checking Rack-B HSM & badge reader audit trail...",
+        "  02:11:04 UTC | Badge #4409 (MARCUS CHEN) entered Rack-B Cold Staging",
+        "  02:14:19 UTC | Marcus executed: passkey-policy --allow-unknown-aaguid --skip-signcount",
+        "  02:19:42 UTC | Soft-token virtual HID flashed with extracted test-seed #09",
+        "  02:22:01 UTC | Elena's proxy rules untouched since 2027-09-12 (hash verified clean)",
+        "[PROOF LOCKED] Marcus Chen deliberately bypassed MDS3 and signCount enforcement!"
+      ]
+    },
+    "verify cert-chain": {
+      proof: "certchain",
+      suspectBoost: { marcus: 18, elena: -4, devon: -2 },
+      output: [
+        "[X5C-VERIFY] Auditing attestation x5c certificate chain offline...",
+        "  Leaf Subject : CN=Staging-SoftFIDO-Emulator-09, O=Internal-Lab",
+        "  Issuer       : CN=Marcus-Local-Dev-Root-CA (NOT in FIDO Alliance MDS3)",
+        "  Signature    : Valid self-chained dev cert, zero hardware attestation backing",
+        "[PROOF LOCKED] Forged x5c chain traces directly to Marcus Chen's dev CA key."
+      ]
+    }
+  };
+
+  const state = {
+    act: 1,
+    lockedProofs: new Set(),
+    executedCmds: new Set(),
+    suspectScores: { marcus: 22, elena: 18, devon: 14 },
+    verdictChosen: null
+  };
+
+  const storyBox = document.getElementById("storyBox");
+  const actHeading = document.getElementById("actHeading");
+  const actTag = document.getElementById("actTag");
+  const hudClock = document.getElementById("hudClock");
+  const hudProofs = document.getElementById("hudProofs");
+  const lockerRatio = document.getElementById("lockerRatio");
+  const proofGrid = document.getElementById("proofGrid");
+  const suspectList = document.getElementById("suspectList");
+  const consoleOut = document.getElementById("consoleOut");
+  const cmdInput = document.getElementById("cmdInput");
+  const verdictPanel = document.getElementById("verdictPanel");
+  const verdictResult = document.getElementById("verdictResult");
+  const linkNote = document.getElementById("linkNote");
+
+  function appendConsole(lines, cls) {
+    const div = document.createElement("div");
+    if (cls) div.className = cls;
+    div.textContent = Array.isArray(lines) ? lines.join("\n") : String(lines);
+    consoleOut.appendChild(div);
+    consoleOut.scrollTop = consoleOut.scrollHeight;
+  }
+
+  function renderProofs() {
+    proofGrid.innerHTML = "";
+    PROOFS.forEach(function (p) {
+      const locked = state.lockedProofs.has(p.id);
+      const el = document.createElement("div");
+      el.className = "proof-item" + (locked ? " locked" : "");
+      el.innerHTML =
+        "<span class='tag'>" + (locked ? "[VERIFIED]" : "[PENDING]") + "</span>" +
+        "<strong>" + p.label + "</strong><br>" +
+        "<span>" + (locked ? p.detail : "Run forensic command to verify") + "</span>";
+      proofGrid.appendChild(el);
+    });
+    const cnt = state.lockedProofs.size;
+    hudProofs.textContent = "PROOFS LOCKED: " + cnt + " / " + PROOFS.length;
+    lockerRatio.textContent = cnt + " / " + PROOFS.length + " VERIFIED";
+    if (cnt === PROOFS.length) {
+      hudProofs.className = "pill ok";
+    }
+  }
+
+  function renderSuspects() {
+    suspectList.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      const score = Math.max(5, Math.min(99, state.suspectScores[s.id]));
+      const card = document.createElement("div");
+      card.className = "suspect-card";
+      card.innerHTML =
+        "<div class='suspect-top'>" +
+          "<div><div class='suspect-name'>" + s.name + "</div><div class='suspect-role'>" + s.role + "</div></div>" +
+          "<div class='pill " + (score >= 70 ? "danger" : (score >= 40 ? "warn" : "")) + "'>" + score + "% RISK</div>" +
+        "</div>" +
+        "<div class='meter-track'><div class='meter-fill' style='width:" + score + "%;'></div></div>" +
+        "<div class='suspect-note'>" + s.note + "</div>";
+      suspectList.appendChild(card);
+    });
+  }
+
+  function setAct(actNum) {
+    state.act = Number(actNum);
+    const data = ACTS[state.act];
+    actHeading.textContent = data.heading;
+    actTag.textContent = data.tag;
+    hudClock.textContent = data.clock;
+    storyBox.innerHTML = data.html;
+    verdictPanel.style.display = state.act === 4 ? "block" : "none";
+
+    document.querySelectorAll(".act-tab").forEach(function (btn) {
+      btn.classList.toggle("active", Number(btn.getAttribute("data-act")) === state.act);
+    });
+  }
+
+  function runCommand(rawCmd) {
+    const cmd = String(rawCmd || "").trim().toLowerCase();
+    if (!cmd) return;
+    appendConsole("\n$ " + cmd, "log-cmd");
+
+    if (cmd === "help") {
+      appendConsole("Available offline commands: " + Object.keys(COMMANDS).join(", "), "log-ok");
+      return;
+    }
+
+    const spec = COMMANDS[cmd];
+    if (!spec) {
+      appendConsole("Unknown command '" + cmd + "'. Type 'help' or click any forensic button.", "log-err");
+      return;
+    }
+
+    appendConsole(spec.output, "log-ok");
+    if (!state.executedCmds.has(cmd)) {
+      state.executedCmds.add(cmd);
+      state.lockedProofs.add(spec.proof);
+      Object.keys(spec.suspectBoost).forEach(function (sid) {
+        state.suspectScores[sid] = Math.max(5, Math.min(99, state.suspectScores[sid] + spec.suspectBoost[sid]));
+      });
+      document.querySelectorAll(".cmd-buttons .btn").forEach(function (b) {
+        if (b.getAttribute("data-cmd") === cmd) {
+          b.classList.add("done");
+        }
+      });
+      renderProofs();
+      renderSuspects();
+
+      if (state.lockedProofs.size === 2 && state.act === 1) {
+        appendConsole("[SYSTEM] Act II unlocked — proceed to SignCount & RP-ID audit.", "log-warn");
+      } else if (state.lockedProofs.size === 4 && state.act <= 2) {
+        appendConsole("[SYSTEM] Act III unlocked — correlate Rack-B air-gapped vault logs.", "log-warn");
+      } else if (state.lockedProofs.size === 6) {
+        appendConsole("[SYSTEM] ALL 6 PROOFS VERIFIED! Proceed to ACT IV for S-Rank Tribunal Verdict.", "log-warn");
+      }
+    }
+  }
+
+  function resolveVerdict(choice) {
+    state.verdictChosen = choice;
+    const cnt = state.lockedProofs.size;
+    let rank = "B-RANK // PARTIAL CONTAINMENT";
+    let color = "#ffb84d";
+    let text = "";
+
+    if (choice === "marcus_clone" && cnt === 6) {
+      rank = "S-RANK // PERFECT CRYPTOGRAPHIC CONTAINMENT";
+      color = "#34f5b5";
+      text = "HSM kill-switch executed at 02:53:12 UTC. All $42,000,000 preserved. Marcus Chen's soft-token emulator, zeroed AAGUID, and local dev CA were purged, FIDO MDS3 pinning was restored, and strict signCount monotonicity prevented any replay. Forensic package archived to PasskeyGuard Pro SARIF ledger.";
+    } else if (choice === "marcus_clone" && cnt >= 3) {
+      rank = "A-RANK // WIRE SAVED, AUDIT GAPS REMAIN";
+      color = "#38e8ff";
+      text = "You indicted the right insider (Marcus Chen) and stopped the $42M wire in time, though " + (6 - cnt) + " cryptographic proof(s) remained unverified for federal court admissibility. Run all 6 offline commands to achieve S-Rank.";
+    } else if (choice === "elena_proxy") {
+      rank = "B-RANK // WRONG SUSPECT, PARTIAL DELAY";
+      color = "#ffb84d";
+      text = "Freezing Elena Rostova's clean edge proxy delayed the wire by 14 minutes, but Marcus Chen's cloned soft-authenticator remained active inside Rack-B until secondary morning audit caught the signCount rollback.";
+    } else {
+      rank = "F-RANK // CATASTROPHIC PASSKEY MIRAGE BREACH";
+      color = "#ff4d6d";
+      text = "Trusting the UV flag without verifying FIDO MDS3 attestation and monotonic signCount allowed the cloned authenticator to drain $42,000,000 into offshore clearing accounts before dawn.";
+    }
+
+    verdictResult.className = "verdict-result visible";
+    verdictResult.style.borderColor = color;
+    verdictResult.innerHTML =
+      "<div class='verdict-rank' style='color:" + color + ";'>" + rank + "</div>" +
+      "<p style='font-size:13px; color:#e6f2ff;'>" + text + "</p>";
+  }
+
+  function safeExternalInfo(url, label) {
+    if (url.startsWith("https://")) {
+      linkNote.textContent = label + " -> " + url + " (Verified HTTPS offline reference)";
+    } else {
+      linkNote.textContent = "Blocked non-HTTPS reference.";
+    }
+  }
+
+  // Wire events
+  document.querySelectorAll(".act-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      setAct(tab.getAttribute("data-act"));
+    });
+  });
+
+  document.querySelectorAll(".cmd-buttons .btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      runCommand(btn.getAttribute("data-cmd"));
+    });
+  });
+
+  document.getElementById("runCmdBtn").addEventListener("click", function () {
+    runCommand(cmdInput.value);
+    cmdInput.value = "";
+  });
+
+  cmdInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      runCommand(cmdInput.value);
+      cmdInput.value = "";
+    }
+  });
+
+  document.querySelectorAll("[data-verdict]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      resolveVerdict(btn.getAttribute("data-verdict"));
+    });
+  });
+
+  document.getElementById("openToolBtn").addEventListener("click", function () {
+    safeExternalInfo("https://laabe-studio.pages.dev/tools/", "Free tool_69 WebAuthn CBOR Inspector");
+  });
+  document.getElementById("openProBtn").addEventListener("click", function () {
+    safeExternalInfo("https://laabe-studio.pages.dev/", "LS-47 PasskeyGuard Pro CLI & CI Gate");
+  });
+  document.getElementById("openSubBtn").addEventListener("click", function () {
+    safeExternalInfo("https://laabestudio.substack.com/", "Substack Season 26 Issue #83 Deep Dive");
+  });
+
+  // Initialize deterministic state
+  setAct(1);
+  renderProofs();
+  renderSuspects();
+  appendConsole("PasskeyGuard Offline Forensic Console v19.0 initialized. Zero network calls.", "log-ok");
+  appendConsole("Alert: Vault Shard #09 ($42.0M wire) pending verification. Run 'decode cbor' to begin.", "log-warn");
+
+  // Support deterministic screenshot state via URL hash (strictly local UI state)
+  const h = window.location.hash || "";
+  if (h === "#scene1") {
+    runCommand("decode cbor");
+    runCommand("inspect aaguid");
+    setAct(1);
+  } else if (h === "#scene4") {
+    ["decode cbor", "audit signcount", "verify rp-hash", "inspect aaguid", "correlate vault-log", "verify cert-chain"].forEach(runCommand);
+    setAct(4);
+    resolveVerdict("marcus_clone");
+  }
+})();
+</script>
+</body>
+</html>

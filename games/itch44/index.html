@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sovereign Fault: The HSM Breach -- ITCH44 EU Sovereign Cloud KMS &amp; SOC2 Forensics</title>
+<style>
+  :root {
+    --bg: #070914;
+    --panel: #0f1426;
+    --panel2: #171f3a;
+    --border: #2a3a66;
+    --accent: #b77cff;
+    --mint: #3be8c4;
+    --amber: #f6b942;
+    --cyan: #5bc6ff;
+    --danger: #ff5574;
+    --text: #e2e8fa;
+    --muted: #8b9cc4;
+    --mono: "Menlo", "Consolas", "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 22% 8%, #1d1b42 0%, var(--bg) 64%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8, 10, 22, 0.96);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+  }
+  .brand .sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .pill {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--panel);
+  }
+  .pill strong { color: var(--amber); }
+  .pill.ok strong { color: var(--mint); }
+  .pill.bad strong { color: var(--danger); }
+  button.btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 11px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button.btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #232d54;
+  }
+  button.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.btn.primary {
+    border-color: var(--mint);
+    color: #051512;
+    background: var(--mint);
+    font-weight: 700;
+  }
+  button.btn.warn {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  button.btn.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.35fr 0.95fr;
+    gap: 14px;
+    padding: 14px 18px;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: rgba(15, 20, 38, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 14px;
+    font-family: var(--mono);
+    color: var(--cyan);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .act-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .act-tab {
+    padding: 7px 6px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .act-tab.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #211c48;
+    font-weight: 700;
+  }
+  .narrative {
+    background: #0a0e1d;
+    border-left: 3px solid var(--accent);
+    padding: 12px 14px;
+    border-radius: 4px;
+    font-size: 13.5px;
+    line-height: 1.62;
+  }
+  .narrative code {
+    font-family: var(--mono);
+    color: var(--amber);
+    background: rgba(246, 185, 66, 0.12);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .probe-btn {
+    text-align: left;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    background: #11182e;
+    border-radius: 6px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .probe-btn:hover { border-color: var(--cyan); background: #192444; }
+  .probe-btn.ran { border-color: var(--mint); background: #0f262c; }
+  .probe-btn .cmd { color: var(--mint); font-weight: 700; display: block; }
+  .probe-btn .desc { color: var(--muted); font-size: 11px; margin-top: 3px; display: block; }
+  .terminal {
+    background: #050710;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 11px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.52;
+    color: #c5f2e6;
+    min-height: 220px;
+    max-height: 310px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .suspect {
+    background: #0b1123;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .suspect-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .suspect .role { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .bar-wrap {
+    height: 7px;
+    background: #1a2340;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--accent), var(--danger));
+    transition: width 0.25s;
+  }
+  .gate {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    background: #0b1123;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .gate.armed {
+    border-color: var(--mint);
+    background: #0c2526;
+  }
+  .gate .meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .tribunal-box {
+    background: #090e1e;
+    border: 1px solid var(--amber);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .tribunal-box h3 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--amber);
+  }
+  .accuse-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .verdict {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    display: none;
+  }
+  .verdict.show { display: block; }
+  .verdict.grade-S { background: #0a2923; border: 1px solid var(--mint); color: #ccffef; }
+  .verdict.grade-A { background: #122142; border: 1px solid var(--cyan); color: #d6f0ff; }
+  .verdict.grade-B { background: #2c220a; border: 1px solid var(--amber); color: #ffebba; }
+  .verdict.grade-F { background: #300d17; border: 1px solid var(--danger); color: #ffd4dc; }
+  footer {
+    border-top: 1px solid var(--border);
+    background: rgba(8, 10, 22, 0.96);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .eco-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .eco-links a {
+    color: var(--mint);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--mint);
+  }
+  .eco-links a:hover { color: var(--amber); border-bottom-color: var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>SOVEREIGN FAULT: THE HSM BREACH</h1>
+    <div class="sub">ITCH44 // EU SOVEREIGN CLOUD KMS KEY EXFIL &amp; SOC2 AUDIT TAMPER FORENSICS // 100% OFFLINE</div>
+  </div>
+  <div class="hud">
+    <div class="pill" id="hud-act">ACT: <strong>1 / 4</strong></div>
+    <div class="pill" id="hud-clues">PROBES: <strong>0 / 6</strong></div>
+    <div class="pill" id="hud-gates">SOVEREIGNGUARD: <strong>0 / 3</strong></div>
+    <div class="pill bad" id="hud-leak">HSM KEY BOUNDARY: <strong>BREACHED</strong></div>
+    <button class="btn" id="btn-save">SAVE</button>
+    <button class="btn" id="btn-load">LOAD</button>
+    <button class="btn danger" id="btn-reset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>AIR-GAPPED FORENSIC CONSOLE // EU-SOVEREIGN-FRANKFURT-01</span>
+      <span id="clock-tag">01:14:38 UTC</span>
+    </h2>
+
+    <div class="act-tabs" id="act-tabs">
+      <button class="act-tab active" data-act="1">ACT 1: HSM ALERT</button>
+      <button class="act-tab" data-act="2">ACT 2: KMS POLICY DIFF</button>
+      <button class="act-tab" data-act="3">ACT 3: SOC2 MERKLE AUDIT</button>
+      <button class="act-tab" data-act="4">ACT 4: SOVEREIGN TRIBUNAL</button>
+    </div>
+
+    <div class="narrative" id="narrative-box"></div>
+    <div class="probe-grid" id="probe-grid"></div>
+    <div class="terminal" id="terminal-out"></div>
+  </section>
+
+  <aside class="card">
+    <h2>
+      <span>SUSPECT EXPOSURE MATRIX</span>
+      <span>EU GDPR / HIPAA / SOC2 CC6</span>
+    </h2>
+
+    <div id="suspects-box"></div>
+
+    <h2 style="margin-top:4px;">
+      <span>SOVEREIGNGUARD REMEDIATION GATES</span>
+      <span>LIVE CONTAINMENT</span>
+    </h2>
+
+    <div id="gates-box"></div>
+
+    <div class="tribunal-box">
+      <h3>ACT 4 FINAL INDICTMENT TRIBUNAL</h3>
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;">
+        Run all 6 offline forensic CLI probes and arm all 3 <b>SovereignGuard</b> containment gates before issuing your indictment to lock Ending S before the EU DPA &amp; SOC2 Type II auditor window closes.
+      </div>
+      <div class="accuse-row">
+        <button class="btn warn" data-accuse="katrin">INDICT DR. KATRIN WEISS (EU HSM Custodian)</button>
+        <button class="btn warn" data-accuse="henrik">INDICT HENRIK LINDHOLM (SOC2 Compliance Lead)</button>
+        <button class="btn warn" data-accuse="devon">INDICT DEVON MERCER (Cross-Region SRE Contractor)</button>
+      </div>
+      <div class="verdict" id="verdict-box"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <div>Laabe Studio (QuanTong Master Inc) // Offline Single-File HTML5 Build // Save Key: <code>itch44_sovereign_fault_v1</code></div>
+  <div class="eco-links">
+    <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free Sovereign Cloud HSM &amp; SOC2 Auditor (tool_200)</a>
+    <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">SovereignGuard HIPAA &amp; SOC2 Pro CLI (LS-99)</a>
+    <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #155 Deep Dive</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "itch44_sovereign_fault_v1";
+
+  var ACTS = {
+    1: {
+      clock: "01:14:38 UTC",
+      text: "Fog coils over the Frankfurt Tier-IV sovereign vault. At 01:14 UTC, the FIPS 140-3 Level 3 Hardware Security Module partition <code>hsm-eu-clinical-prod</code> fires a silent key-wrap anomaly. A customer-managed clinical encryption key (<code>cmk-eu-phi-master-09</code>) marked non-exportable under EU Sovereign Cloud residency rules just generated an unauthorized <code>WrapKey</code> transcript -- and the SOC2 Type II continuous evidence bucket shows a 14-minute hash gap."
+    },
+    2: {
+      clock: "01:28:11 UTC",
+      text: "Act 2 -- KMS Residency & FIPS Slot Forensics: Inspect the PKCS#11 attribute flags on <code>hsm-eu-clinical-prod</code> and trace the cross-account KMS key policy delta. Someone flipped <code>CKA_EXTRACTABLE=true</code> via a shadow quorum override and added an external US-East relay principal while masking the CloudTrail digest."
+    },
+    3: {
+      clock: "01:43:54 UTC",
+      text: "Act 3 -- SOC2 Type II Evidence Chain & Geo-Egress Audit: Cross-check the immutable WORM Merkle log against S3 Object Lock retention headers and EU sovereign egress GeoIP flows. Discover who forged the SOC2 CC6.1 green attestation and routed wrapped key material across the Atlantic."
+    },
+    4: {
+      clock: "01:57:02 UTC",
+      text: "Act 4 -- SovereignGuard Containment & Indictment Tribunal: Arm all 3 <b>SovereignGuard</b> remediation gates (FIPS Non-Extractable Quorum Lock, EU Geo-Fenced KMS Boundary, Immutable WORM SOC2 Merkle Seal) and indict the saboteur before the 02:00 UTC clinical replication batch executes."
+    }
+  };
+
+  var PROBES = [
+    {
+      id: "hsm_audit",
+      cmd: "hsm-audit-diff --partition hsm-eu-clinical-prod",
+      desc: "Diff FIPS 140-3 HSM quorum logs against baseline",
+      suspects: { katrin: 15, henrik: 10, devon: 30 },
+      output: [
+        "$ hsm-audit-diff --partition hsm-eu-clinical-prod --window 60m",
+        "[ALERT] 01:02:19 UTC | Event: C_WrapKey | Key: cmk-eu-phi-master-09",
+        "[DIFF ] Quorum Token #1: svc-breakglass-sre (delegated to contractor devon.mercer)",
+        "[DIFF ] Quorum Token #2: Replay of expired maintenance ticket CHG-88412 (override flag)",
+        "[NOTE ] Dr. Katrin Weiss hardware YubiHSM smartcard remained offline in Frankfurt vault."
+      ]
+    },
+    {
+      id: "kms_policy",
+      cmd: "kms-policy-trace --key cmk-eu-phi-master-09",
+      desc: "Trace cross-region KMS key policy & principal grants",
+      suspects: { katrin: 5, henrik: 20, devon: 35 },
+      output: [
+        "$ kms-policy-trace --key cmk-eu-phi-master-09 --verify-residency eu-central-1",
+        "[VIOLATION] Statement 'TempDRReplication' grants kms:ReEncryptTo + kms:CreateGrant",
+        "[TARGET   ] External Principal: arn:aws:iam::992044118820:role/us-east-shadow-relay",
+        "[CONDITION] Missing aws:RequestedRegion == 'eu-central-1' sovereign lock!",
+        "[COMMIT   ] Policy pushed from Terraform runner 'sre-contractor-bastion-07' (Devon Mercer SSH FP)."
+      ]
+    },
+    {
+      id: "soc2_merkle",
+      cmd: "soc2-merkle-verify --bucket eu-soc2-worm-evidence",
+      desc: "Verify SHA-256 Merkle chain on SOC2 Type II evidence",
+      suspects: { katrin: 5, henrik: 25, devon: 30 },
+      output: [
+        "$ soc2-merkle-verify --bucket eu-soc2-worm-evidence --control CC6.1,CC7.2",
+        "[FAIL] Block #44091 (01:00 UTC) -> Block #44092 (01:14 UTC) parent hash MISMATCH!",
+        "[FIND] Evidence collector cron paused 14m via API key 'soc2-ci-bot' (scoped by Henrik, stolen via SSM).",
+        "[FIND] Synthetic green JSON snapshot injected with Object Lock mode=GOVERNANCE instead of COMPLIANCE.",
+        "[TRACE] Injection origin IP: 10.244.19.88 (sre-contractor-bastion-07, session user: dmercer)."
+      ]
+    },
+    {
+      id: "eu_egress",
+      cmd: "eu-egress-geoip --cluster eu-sovereign-frankfurt-01",
+      desc: "Inspect cross-border TLS egress & GeoIP residency",
+      suspects: { katrin: 0, henrik: 10, devon: 35 },
+      output: [
+        "$ eu-egress-geoip --cluster eu-sovereign-frankfurt-01 --strict-eu",
+        "[BREACH] Outbound mTLS tunnel to 198.51.100.204:8443 (ASN US-VA-ASHBURN, outside EEA!)",
+        "[BYTES ] 48.2 KiB encrypted PKCS#8 wrapped key blob transferred at 01:04:08 UTC.",
+        "[ROUTE ] Bypassed EU Sovereign Proxy using temporary route-table entry RTB-EXEMPT-99.",
+        "[OWNER ] RTB-EXEMPT-99 tagged 'finops-latency-test' by devon.mercer@ext-sre.invalid."
+      ]
+    },
+    {
+      id: "fips_slot",
+      cmd: "fips-slot-inspect --slot 0x09 --check-extractable",
+      desc: "Inspect PKCS#11 CKA_EXTRACTABLE & CKA_SENSITIVE bits",
+      suspects: { katrin: 10, henrik: 5, devon: 35 },
+      output: [
+        "$ fips-slot-inspect --slot 0x09 --check-extractable",
+        "[SLOT 0x09] Label: cmk-eu-phi-master-09 | Algo: AES-256-GCM | FIPS 140-3 L3",
+        "[CRITICAL ] CKA_EXTRACTABLE = TRUE  (Policy mandates FALSE on all sovereign keys!)",
+        "[CRITICAL ] CKA_WRAP_WITH_TRUSTED = FALSE (Allowed untrusted external wrapping key!)",
+        "[AUDIT    ] Attribute template modified during 00:59 UTC rotation script by dmercer."
+      ]
+    },
+    {
+      id: "hipaa_dlp",
+      cmd: "hipaa-phi-dlp --stream clinical-eu-mirror",
+      desc: "Check HIPAA PHI tokenization & cross-border DLP alert",
+      suspects: { katrin: 5, henrik: 15, devon: 30 },
+      output: [
+        "$ hipaa-phi-dlp --stream clinical-eu-mirror --verify-baa",
+        "[STATUS ] Clinical PHI database rows remain encrypted at rest inside eu-central-1.",
+        "[WARNING] Shadow US-East relay attempted first snapshot decrypt probe at 01:13:55 UTC.",
+        "[IMPACT ] Revoking cmk-eu-phi-master-09 & sealing SovereignGuard gates stops full PHI disclosure!",
+        "[LINK   ] Cross-check automated HIPAA/SOC2 rules with free tool_200 and LS-99."
+      ]
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_fips",
+      name: "Gate 1: FIPS 140-3 Non-Extractable Quorum Lock",
+      meta: "Enforce CKA_EXTRACTABLE=false, CKA_WRAP_WITH_TRUSTED=true & rotate cmk-eu-phi-master-09"
+    },
+    {
+      id: "gate_geo",
+      name: "Gate 2: EU Sovereign KMS Geo-Fenced Boundary",
+      meta: "Revoke us-east-shadow-relay grant, delete RTB-EXEMPT-99 & enforce RequestedRegion=eu-central-1"
+    },
+    {
+      id: "gate_worm",
+      name: "Gate 3: Immutable SOC2 WORM Merkle Evidence Seal",
+      meta: "Switch S3 Object Lock to COMPLIANCE mode, rotate soc2-ci-bot & anchor SHA-256 chain"
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "katrin",
+      name: "Dr. Katrin Weiss",
+      role: "EU Sovereign HSM Principal Custodian (Frankfurt Vault)",
+      base: 10
+    },
+    {
+      id: "henrik",
+      name: "Henrik Lindholm",
+      role: "Compliance Automation Lead (SOC2 Type II & HIPAA BAA)",
+      base: 15
+    },
+    {
+      id: "devon",
+      name: "Devon Mercer",
+      role: "External Cross-Region SRE Contractor (Terraform / Bastion-07)",
+      base: 15
+    }
+  ];
+
+  var state = {
+    act: 1,
+    ranProbes: [],
+    armedGates: [],
+    verdict: null,
+    log: [
+      "=== LAABE STUDIO AIR-GAPPED SOVEREIGN FORENSIC CONSOLE v4.4 ===",
+      "[01:14:38 UTC] ALERT: FIPS 140-3 HSM partition hsm-eu-clinical-prod emitted unauthorized WrapKey.",
+      "[01:14:40 UTC] ALERT: SOC2 Type II Merkle evidence bucket shows 14-minute hash continuity gap.",
+      "[READY] Select an offline CLI probe above to collect cryptographic evidence."
+    ]
+  };
+
+  function calcExposure(sid) {
+    var score = 0;
+    for (var i = 0; i < SUSPECTS.length; i++) {
+      if (SUSPECTS[i].id === sid) score = SUSPECTS[i].base;
+    }
+    for (var j = 0; j < state.ranProbes.length; j++) {
+      var pid = state.ranProbes[j];
+      for (var k = 0; k < PROBES.length; k++) {
+        if (PROBES[k].id === pid) {
+          score += (PROBES[k].suspects[sid] || 0);
+        }
+      }
+    }
+    return Math.min(100, score);
+  }
+
+  function render() {
+    var actObj = ACTS[state.act] || ACTS[1];
+    document.getElementById("clock-tag").textContent = actObj.clock;
+    document.getElementById("narrative-box").innerHTML = actObj.text;
+    document.getElementById("hud-act").innerHTML = "ACT: <strong>" + state.act + " / 4</strong>";
+    document.getElementById("hud-clues").innerHTML = "PROBES: <strong>" + state.ranProbes.length + " / 6</strong>";
+    document.getElementById("hud-gates").innerHTML = "SOVEREIGNGUARD: <strong>" + state.armedGates.length + " / 3</strong>";
+
+    var leakEl = document.getElementById("hud-leak");
+    if (state.armedGates.length === 3) {
+      leakEl.className = "pill ok";
+      leakEl.innerHTML = "HSM KEY BOUNDARY: <strong>SEALED</strong>";
+    } else {
+      leakEl.className = "pill bad";
+      leakEl.innerHTML = "HSM KEY BOUNDARY: <strong>BREACHED</strong>";
+    }
+
+    var tabs = document.querySelectorAll(".act-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      var a = parseInt(tabs[i].getAttribute("data-act"), 10);
+      tabs[i].className = "act-tab" + (a === state.act ? " active" : "");
+    }
+
+    var pgrid = document.getElementById("probe-grid");
+    pgrid.innerHTML = "";
+    for (var p = 0; p < PROBES.length; p++) {
+      (function (pr) {
+        var ran = state.ranProbes.indexOf(pr.id) !== -1;
+        var b = document.createElement("button");
+        b.className = "probe-btn" + (ran ? " ran" : "");
+        b.innerHTML = '<span class="cmd">' + (ran ? "[VERIFIED] " : "> ") + pr.cmd + '</span><span class="desc">' + pr.desc + '</span>';
+        b.addEventListener("click", function () {
+          if (state.ranProbes.indexOf(pr.id) === -1) {
+            state.ranProbes.push(pr.id);
+          }
+          state.log.push("");
+          for (var li = 0; li < pr.output.length; li++) {
+            state.log.push(pr.output[li]);
+          }
+          if (state.ranProbes.length >= 2 && state.act === 1) state.act = 2;
+          if (state.ranProbes.length >= 4 && state.act === 2) state.act = 3;
+          if (state.ranProbes.length >= 6 && state.act === 3) state.act = 4;
+          render();
+        });
+        pgrid.appendChild(b);
+      })(PROBES[p]);
+    }
+
+    var sbox = document.getElementById("suspects-box");
+    sbox.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      var su = SUSPECTS[s];
+      var exp = calcExposure(su.id);
+      var div = document.createElement("div");
+      div.className = "suspect";
+      div.style.marginBottom = "8px";
+      div.innerHTML =
+        '<div class="suspect-top"><strong>' + su.name + '</strong><span style="color:var(--amber);">EXPOSURE: ' + exp + '%</span></div>' +
+        '<div class="role">' + su.role + '</div>' +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + exp + '%;"></div></div>';
+      sbox.appendChild(div);
+    }
+
+    var gbox = document.getElementById("gates-box");
+    gbox.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gt) {
+        var armed = state.armedGates.indexOf(gt.id) !== -1;
+        var row = document.createElement("div");
+        row.className = "gate" + (armed ? " armed" : "");
+        row.style.marginBottom = "7px";
+        var info = document.createElement("div");
+        info.innerHTML = "<strong>" + gt.name + '</strong><div class="meta">' + gt.meta + "</div>";
+        var btn = document.createElement("button");
+        btn.className = armed ? "btn primary" : "btn";
+        btn.textContent = armed ? "ARMED" : "ARM GATE";
+        btn.disabled = armed;
+        btn.addEventListener("click", function () {
+          if (state.armedGates.indexOf(gt.id) === -1) {
+            state.armedGates.push(gt.id);
+            state.log.push("[SOVEREIGNGUARD] Armed " + gt.name + " -- Policy enforced in eu-central-1.");
+            render();
+          }
+        });
+        row.appendChild(info);
+        row.appendChild(btn);
+        gbox.appendChild(row);
+      })(GATES[g]);
+    }
+
+    var term = document.getElementById("terminal-out");
+    term.textContent = state.log.join("\n");
+    term.scrollTop = term.scrollHeight;
+
+    var vBox = document.getElementById("verdict-box");
+    if (state.verdict) {
+      vBox.className = "verdict show grade-" + state.verdict.grade;
+      vBox.innerHTML = state.verdict.html;
+    } else {
+      vBox.className = "verdict";
+      vBox.innerHTML = "";
+    }
+  }
+
+  function issueVerdict(suspectId) {
+    var probes = state.ranProbes.length;
+    var gates = state.armedGates.length;
+    var grade = "F";
+    var title = "";
+    var detail = "";
+
+    if (suspectId === "devon" && probes === 6 && gates === 3) {
+      grade = "S";
+      title = "ENDING S -- PERFECT SOVEREIGN CONTAINMENT & ZERO PHI DISCLOSURE";
+      detail = "Devon Mercer arrested with airtight FIPS 140-3 CKA_EXTRACTABLE diff, Terraform KMS policy commit, EU GeoIP trace, and S3 Object Lock tamper log. All 3 SovereignGuard gates sealed before the 02:00 UTC replication batch -- zero clinical PHI decrypted and clean EU GDPR + SOC2 Type II audit.";
+    } else if (suspectId === "devon" && (gates >= 2 || probes >= 3)) {
+      grade = "A";
+      title = "ENDING A -- SABOTEUR INDICTED, PARTIAL SOVEREIGN REMEDIATION";
+      detail = "You accurately exposed Devon Mercer as the cross-region SRE infiltrator, but incomplete probe evidence or un-armed SovereignGuard gates triggered a formal SOC2 Type II exception memo and mandatory 72-hour DPA notification.";
+    } else if (suspectId === "devon") {
+      grade = "B";
+      title = "ENDING B -- RIGHT SUSPECT, INSUFFICIENT CRYPTOGRAPHIC CHAIN";
+      detail = "Devon Mercer was suspended, yet without full PKCS#11, Merkle WORM, and GeoIP forensics plus SovereignGuard sealing, external counsel challenged the chain of custody during key rotation.";
+    } else {
+      grade = "F";
+      title = "ENDING F -- WRONGFUL INDICTMENT & CROSS-BORDER KEY BREACH";
+      detail = "You indicted an innocent custodian while Devon Mercer's rogue us-east-shadow-relay decrypted the 02:00 UTC clinical mirror using the wrapped HSM key. Resulted in catastrophic EU GDPR Article 33 & HIPAA breach escalation.";
+    }
+
+    state.verdict = {
+      grade: grade,
+      html: "<strong>" + title + "</strong><br>Probes Verified: " + probes + "/6 | SovereignGuard Gates Armed: " + gates + "/3<br>" + detail
+    };
+    state.log.push("[TRIBUNAL VERDICT] " + title);
+    render();
+  }
+
+  var tabs = document.querySelectorAll(".act-tab");
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener("click", function () {
+      state.act = parseInt(this.getAttribute("data-act"), 10);
+      render();
+    });
+  }
+
+  var accuseBtns = document.querySelectorAll("[data-accuse]");
+  for (var j = 0; j < accuseBtns.length; j++) {
+    accuseBtns[j].addEventListener("click", function () {
+      issueVerdict(this.getAttribute("data-accuse"));
+    });
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      state.log.push("[SYSTEM] Investigation state saved to LocalStorage (" + SAVE_KEY + ").");
+      render();
+    } catch (e) {
+      state.log.push("[SYSTEM] Save skipped: LocalStorage unavailable.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        state.log.push("[SYSTEM] Restored saved investigation snapshot.");
+      } else {
+        state.log.push("[SYSTEM] No saved snapshot found.");
+      }
+      render();
+    } catch (e) {
+      state.log.push("[SYSTEM] Load failed.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = {
+      act: 1,
+      ranProbes: [],
+      armedGates: [],
+      verdict: null,
+      log: [
+        "=== LAABE STUDIO AIR-GAPPED SOVEREIGN FORENSIC CONSOLE v4.4 ===",
+        "[01:14:38 UTC] Session reset. FIPS 140-3 HSM anomaly active in hsm-eu-clinical-prod."
+      ]
+    };
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

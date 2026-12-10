@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golden Gate #300: Final Vault Noir | Laabe Studio</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0e1627;
+    --panel-alt: #131f36;
+    --border: #24385c;
+    --gold: #f5b841;
+    --crimson: #ef4444;
+    --cyan: #2dd4bf;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    background: radial-gradient(circle at 20% 0%, #172442 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.55;
+    padding: 18px;
+  }
+  .shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+    background: rgba(14, 22, 39, 0.94);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    background: linear-gradient(90deg, #0b1222 0%, #19243d 60%, #2a181c 100%);
+    border-bottom: 2px solid var(--gold);
+  }
+  .brand-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+  }
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .pill {
+    border: 1px solid var(--border);
+    background: #0a1120;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    color: var(--cyan);
+  }
+  .pill.gold { color: var(--gold); border-color: rgba(245, 184, 65, 0.45); }
+  .pill.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+  .btn-sm {
+    background: #16233d;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.78rem;
+  }
+  .btn-sm:hover { border-color: var(--gold); color: var(--gold); }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    min-height: 620px;
+  }
+  @media (max-width: 860px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); }
+  }
+  .stage {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .sidebar {
+    background: #090f1d;
+    border-left: 1px solid var(--border);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .act-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .act-step {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0a1223;
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .act-step.active {
+    border-color: var(--gold);
+    background: rgba(245, 184, 65, 0.14);
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .act-step.done {
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  .scene-banner {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    background: linear-gradient(135deg, #101b33 0%, #0a1020 100%);
+  }
+  .scene-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 6px;
+  }
+  .scene-title {
+    font-size: 1.3rem;
+    color: #f8fafc;
+    margin-bottom: 8px;
+  }
+  .narrative {
+    font-size: 0.92rem;
+    color: #cbd5e1;
+    white-space: pre-line;
+  }
+  .console-box {
+    background: #050912;
+    border: 1px solid #1e3154;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.82rem;
+    overflow-x: auto;
+  }
+  .console-head {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.74rem;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #16233d;
+    padding-bottom: 6px;
+  }
+  .packet-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #1a2b4a;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #0b1326;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .packet-row:hover { border-color: var(--cyan); background: #101c36; }
+  .packet-row.flagged { border-color: var(--gold); background: rgba(245, 184, 65, 0.12); }
+  .packet-row.clean-hit { border-color: var(--ok); background: rgba(34, 197, 94, 0.1); }
+  .packet-code {
+    font-size: 0.8rem;
+    color: #f1f5f9;
+    word-break: break-all;
+  }
+  .packet-meta {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .badge {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .badge.warn { border-color: var(--crimson); color: #fca5a5; }
+  .badge.ok { border-color: var(--ok); color: #86efac; }
+  .badge.gold { border-color: var(--gold); color: var(--gold); }
+  .choices {
+    display: grid;
+    gap: 10px;
+  }
+  .choice-btn {
+    text-align: left;
+    padding: 13px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: #1a2a47;
+    transform: translateY(-1px);
+  }
+  .choice-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .choice-sub {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .side-title {
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+  .clue-item {
+    border: 1px solid #1e3154;
+    background: #0d1629;
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    font-size: 0.77rem;
+  }
+  .clue-name { color: var(--cyan); font-weight: 700; margin-bottom: 3px; }
+  .clue-desc { color: var(--muted); }
+  .meter-wrap {
+    background: #060b16;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    height: 12px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .meter-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--gold));
+    width: 100%;
+    transition: width 0.25s;
+  }
+  .dialog-box {
+    border-left: 3px solid var(--gold);
+    background: #0c1528;
+    padding: 12px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.86rem;
+    color: #e2e8f0;
+  }
+  .dialog-speaker {
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 0.78rem;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .ending-card {
+    border: 2px solid var(--gold);
+    background: linear-gradient(160deg, #16223c 0%, #0b1120 100%);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .ending-rank {
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .ending-name {
+    font-size: 1.45rem;
+    color: var(--gold);
+    margin: 6px 0 12px 0;
+  }
+  .bridge-svg {
+    width: 100%;
+    height: 92px;
+    display: block;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #0b152b 0%, #1d263b 65%, #070d19 100%);
+    border: 1px solid #1e3154;
+  }
+  footer {
+    padding: 12px 22px;
+    border-top: 1px solid var(--border);
+    background: #070c17;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <div class="brand-title">GOLDEN GATE #300: FINAL VAULT NOIR</div>
+      <div class="brand-sub">SAN FRANCISCO FORENSIC DATA CRIME DESK  |  4-ACT MULTI-ENDING INTERACTIVE MYSTERY</div>
+    </div>
+    <div class="hud">
+      <span class="pill gold" id="hudAct">ACT I / IV</span>
+      <span class="pill" id="hudClues">CLUES: 0 / 6</span>
+      <span class="pill danger" id="hudIntegrity">VAULT INTEGRITY: 100%</span>
+      <button class="btn-sm" id="btnAudio" type="button">AUDIO: OFF</button>
+      <button class="btn-sm" id="btnReset" type="button">NEW CASE</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <main class="stage" id="stage"></main>
+
+    <aside class="sidebar">
+      <div>
+        <div class="side-title">Bridge Telemetry</div>
+        <svg class="bridge-svg" viewBox="0 0 280 92" aria-label="Golden Gate silhouette">
+          <rect x="0" y="66" width="280" height="26" fill="#060d1c"></rect>
+          <path d="M0 58 Q70 28 74 22 Q140 62 206 22 Q210 28 280 58" fill="none" stroke="#ef4444" stroke-width="2"></path>
+          <line x1="0" y1="62" x2="280" y2="62" stroke="#f5b841" stroke-width="2.5"></line>
+          <rect x="70" y="16" width="8" height="50" fill="#dc2626"></rect>
+          <rect x="202" y="16" width="8" height="50" fill="#dc2626"></rect>
+          <line x1="68" y1="30" x2="80" y2="30" stroke="#fca5a5" stroke-width="2"></line>
+          <line x1="200" y1="30" x2="212" y2="30" stroke="#fca5a5" stroke-width="2"></line>
+          <circle cx="74" cy="14" r="2.2" fill="#f5b841"></circle>
+          <circle cx="206" cy="14" r="2.2" fill="#f5b841"></circle>
+          <text x="10" y="83" fill="#64748b" font-size="9" font-family="monospace">SECTOR 300 // MARIN HEADLANDS FOG: DENSE</text>
+        </svg>
+        <div style="font-size:0.75rem;color:var(--muted);display:flex;justify-content:space-between;">
+          <span>Ledger Integrity</span>
+          <span id="meterLabel">100%</span>
+        </div>
+        <div class="meter-wrap"><div class="meter-fill" id="meterFill"></div></div>
+      </div>
+
+      <div>
+        <div class="side-title">Forensic Evidence Locker</div>
+        <div id="clueList">
+          <div class="clue-item"><div class="clue-desc">No verified evidence locked yet. Inspect Act I ingestion bytes to begin.</div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="side-title">Case Dossier</div>
+        <div class="clue-item">
+          <div class="clue-name">Target: Vault #300</div>
+          <div class="clue-desc">At 02:14 PT, a corrupted CSV manifest and rogue SQL migration nearly poisoned the 300th master SKU ledger beneath Fort Point. Uncover who planted the payload and choose how to seal the vault.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <span>LAABE STUDIO (QUANTONG MASTER INC) // 100% OFFLINE SINGLE-FILE HTML5 EDITION</span>
+    <span id="statusLine">CASE FILE #GG-300 READY</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "gg300_final_vault_noir_v1";
+  var audioCtx = null;
+  var audioEnabled = false;
+
+  var CLUES_DB = {
+    bom_payload: {
+      title: "Clue #1: Poisoned UTF-8 BOM & Formula Injection",
+      desc: "Row 00300 carries hidden 0xEF 0xBB 0xBF prefix + '=HYPERLINK' exfiltration payload disguised as a vendor SKU price update."
+    },
+    leading_zero: {
+      title: "Clue #2: Stripped Leading-Zero Sabotage",
+      desc: "SKU ID '00300' was silently coerced to integer '300', colliding with legacy shadow vault route #300 in the billing switch."
+    },
+    rogue_sql: {
+      title: "Clue #3: Unscoped UPDATE Without WHERE Clause",
+      desc: "Migration 20270625_patch.sql executes UPDATE vault_ledgers SET payout_dest='OFFSHORE_9' with no WHERE predicate."
+    },
+    hash_mismatch: {
+      title: "Clue #4: Forged Dual-Track SHA-256 Receipt",
+      desc: "Track B mirror digest differs on byte 412; signed using Auditor Devon Cho's hardware token at 02:11 PT from Marin relay."
+    },
+    mara_alibi: {
+      title: "Clue #5: Custodian Mara's Cold-Backup Lock",
+      desc: "Mara Vance tripped the offline quarantine switch at 02:14:03 PT, saving 299 prior SKUs before Devon could commit."
+    },
+    devon_motive: {
+      title: "Clue #6: Offshore Escrow Wire Tied to Devon Cho",
+      desc: "Cross-examination exposes Julian Krell as an unwitting CSV template vendor whose file was weaponized by Auditor Devon Cho."
+    }
+  };
+
+  var ACT1_PACKETS = [
+    {
+      id: "p1",
+      code: "[0xEF 0xBB 0xBF]sku_id,price_usd,note -> 300,299.00,\"=HYPERLINK('sftp://relay-9','sync')\"",
+      meta: "Batch #300-A | Uploaded 02:11:19 PT | Header prefix anomaly + spreadsheet formula",
+      corrupt: true,
+      clue: "bom_payload",
+      verdict: "QUARANTINED: Caught UTF-8 BOM header hijack and active formula injection."
+    },
+    {
+      id: "p2",
+      code: "sku_id,price_usd,currency -> LS-034,299.00,USD (UTF-8 LF, 3 cols exact)",
+      meta: "Batch #299-Clean | Verified SHA-256 baseline record",
+      corrupt: false,
+      clue: null,
+      verdict: "FALSE ALARM: Record #299 is clean UTF-8 LF. Avoid quarantining valid ledger rows (-10% integrity)."
+    },
+    {
+      id: "p3",
+      code: "sku_id,routing_code,status -> 300,9001,ACTIVE  // Expected opaque string '00300'",
+      meta: "Batch #300-B | Uploaded 02:11:44 PT | Leading-zero coercion collision",
+      corrupt: true,
+      clue: "leading_zero",
+      verdict: "QUARANTINED: Caught integer coercion stripping '00300' -> '300' to trigger shadow routing."
+    },
+    {
+      id: "p4",
+      code: "sku_id,isbn13,region -> EPUB-078,9781960000781,GLOBAL (RFC 4180 compliant)",
+      meta: "Batch #298-Clean | Standard publishing manifest row",
+      corrupt: false,
+      clue: null,
+      verdict: "FALSE ALARM: EPUB-078 passed RFC 4180 and regex checks cleanly (-10% integrity)."
+    }
+  ];
+
+  var ACT2_LOGS = [
+    {
+      id: "s1",
+      code: "UPDATE vault_ledgers SET payout_dest = 'EXT_RELAY_9', verified = 1; -- NO WHERE CLAUSE",
+      meta: "File: 20270625_patch.sql | Committed via emergency override",
+      corrupt: true,
+      clue: "rogue_sql",
+      verdict: "CRITICAL HIT: Destructive unscoped UPDATE isolated before commit."
+    },
+    {
+      id: "s2",
+      code: "SELECT sku_id, sha256 FROM catalog_master WHERE wave = 26 ORDER BY sku_id LIMIT 50;",
+      meta: "File: audit_read.sql | Deterministic read-only query",
+      corrupt: false,
+      clue: null,
+      verdict: "BENIGN QUERY: Read-only paginated audit query. Integrity penalized (-10%)."
+    },
+    {
+      id: "s3",
+      code: "TRACK_A_SHA256=9f81..44a0 != TRACK_B_SHA256=9f81..99e7 | SIGNED_BY: TOKEN_CHO_04 (02:11 PT)",
+      meta: "File: dual_track_diff.log | Fort Point Bunker Mirror Gate",
+      corrupt: true,
+      clue: "hash_mismatch",
+      verdict: "CRITICAL HIT: Dual-track parity fracture directly implicates Token CHO_04."
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "mara",
+      name: "Mara Vance -- Night Vault Custodian",
+      role: "Operates the Fort Point air-gapped storage racks",
+      statement: "\"I was running the 02:00 AM checksum sweep when the intake buffer spiked. I slammed the hardware quarantine breaker at 02:14:03 PT. If I wanted to steal Vault #300, why would I lock myself out of the write bus?\"",
+      challengeClue: "hash_mismatch",
+      challengePrompt: "Verify Mara's breaker timestamp against the dual-track parity log",
+      challengeResponse: "Confirmed. The Fort Point physical relay log shows Mara pulled the write-blocker three minutes AFTER Token CHO_04 forged the mirror digest. She actually saved the first 299 SKUs.",
+      unlockClue: "mara_alibi"
+    },
+    {
+      id: "julian",
+      name: "Julian Krell -- External Catalog Vendor",
+      role: "Supplied the Q2 spreadsheet export template",
+      statement: "\"Look, I exported my pricing table from an old spreadsheet app -- sure, maybe it dropped some leading zeros on SKU 00300. Sloppy? Maybe. Criminal? I don't even have SQL privileges or a bunker signing token!\"",
+      challengeClue: "bom_payload",
+      challengePrompt: "Confront Julian with the BOM + HYPERLINK formula injection",
+      challengeResponse: "Julian turns pale and produces his original signed email attachment from 18:40 PT: his file had no BOM and no formula payload. Someone inside the bunker weaponized his CSV after midnight to frame him.",
+      unlockClue: null
+    },
+    {
+      id: "devon",
+      name: "Devon Cho -- Senior Compliance Auditor",
+      role: "Holds dual-track signing Token CHO_04 and migration override keys",
+      statement: "\"Classic vendor incompetence. Julian's dirty CSV tripped the automated ETL script, and Mara panicked. Sign off on my emergency repair patch so Vault #300 opens before the morning bell.\"",
+      challengeClue: "rogue_sql",
+      challengePrompt: "Present the unscoped SQL UPDATE + forged Token CHO_04 digest",
+      challengeResponse: "Devon's composure fractures. The 'emergency repair patch' lacks a WHERE clause by design -- paired with the leading-zero collision on SKU 00300, it redirects every payout from all 300 SKUs to EXT_RELAY_9, while blaming Julian's dirty CSV as cover.",
+      unlockClue: "devon_motive"
+    }
+  ];
+
+  function defaultState() {
+    return {
+      act: 1,
+      integrity: 100,
+      clues: [],
+      inspectedAct1: {},
+      inspectedAct2: {},
+      questioned: {},
+      challenged: {},
+      lastMsg: "02:18 PT. Fog wraps the Golden Gate towers. Vault #300 is frozen in quarantine. Inspect the 4 raw CSV packets below and flag ONLY the 2 poisoned payloads.",
+      ending: null
+    };
+  }
+
+  var state = loadState();
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.act === "number") {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      // Ignore storage errors in sandboxed iframes
+    }
+    return defaultState();
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+
+  function beep(freq, dur, type) {
+    if (!audioEnabled) return;
+    try {
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {
+      // Audio unavailable
+    }
+  }
+
+  function addClue(key) {
+    if (key && state.clues.indexOf(key) === -1) {
+      state.clues.push(key);
+    }
+  }
+
+  function hasClue(key) {
+    return state.clues.indexOf(key) !== -1;
+  }
+
+  function adjustIntegrity(delta) {
+    state.integrity = Math.max(20, Math.min(100, state.integrity + delta));
+  }
+
+  function renderHud() {
+    var romans = ["I", "II", "III", "IV"];
+    document.getElementById("hudAct").textContent = "ACT " + (romans[state.act - 1] || "IV") + " / IV";
+    document.getElementById("hudClues").textContent = "CLUES: " + state.clues.length + " / 6";
+    document.getElementById("hudIntegrity").textContent = "VAULT INTEGRITY: " + state.integrity + "%";
+    document.getElementById("meterLabel").textContent = state.integrity + "%";
+    document.getElementById("meterFill").style.width = state.integrity + "%";
+    document.getElementById("btnAudio").textContent = audioEnabled ? "AUDIO: ON (432Hz)" : "AUDIO: OFF";
+
+    var list = document.getElementById("clueList");
+    if (state.clues.length === 0) {
+      list.innerHTML = "<div class='clue-item'><div class='clue-desc'>No verified evidence locked yet. Flag poisoned CSV rows in Act I.</div></div>";
+    } else {
+      list.innerHTML = state.clues.map(function (k) {
+        var c = CLUES_DB[k];
+        return "<div class='clue-item'><div class='clue-name'>" + c.title + "</div><div class='clue-desc'>" + c.desc + "</div></div>";
+      }).join("");
+    }
+  }
+
+  function renderActBar() {
+    var labels = [
+      "I. CSV Byte Gate",
+      "II. SQL & Parity Audit",
+      "III. Suspect Matrix",
+      "IV. Vault #300 Verdict"
+    ];
+    return "<div class='act-bar'>" + labels.map(function (lbl, idx) {
+      var n = idx + 1;
+      var cls = "act-step";
+      if (state.act === n) cls += " active";
+      else if (state.act > n) cls += " done";
+      return "<div class='" + cls + "'>" + lbl + "</div>";
+    }).join("") + "</div>";
+  }
+
+  function renderAct1() {
+    var foundCount = (hasClue("bom_payload") ? 1 : 0) + (hasClue("leading_zero") ? 1 : 0);
+    var rowsHtml = ACT1_PACKETS.map(function (p) {
+      var done = !!state.inspectedAct1[p.id];
+      var cls = "packet-row" + (done ? (p.corrupt ? " flagged" : " clean-hit") : "");
+      var badge = done ? (p.corrupt ? "<span class='badge gold'>QUARANTINED</span>" : "<span class='badge ok'>CLEAN</span>") : "<span class='badge'>INSPECT</span>";
+      return "<div class='" + cls + "' data-p1='" + p.id + "'>" +
+        "<div><div class='packet-code'>" + escapeHtml(p.code) + "</div><div class='packet-meta'>" + escapeHtml(p.meta) + "</div></div>" +
+        badge + "</div>";
+    }).join("");
+
+    return renderActBar() +
+      "<div class='scene-banner'>" +
+      "<div class='scene-tag'>ACT I // FORT POINT INGESTION PERIMETER</div>" +
+      "<div class='scene-title'>The Poisoned CSV Manifest</div>" +
+      "<div class='narrative'>Rain lashes the steel catwalks beneath the Golden Gate south anchorage. Inside Vault #300, the final 300-SKU commercial ledger tripped an emergency halt.\n\nAudit the 4 intercepted CSV records below. Flag the 2 poisoned payloads while leaving valid records untouched.</div>" +
+      "</div>" +
+      "<div class='dialog-box'><div class='dialog-speaker'>FORENSIC LOG</div>" + escapeHtml(state.lastMsg) + "</div>" +
+      "<div class='console-box'><div class='console-head'><span>CSV_HYGIENE_GATE // RFC-4180 SCANNER</span><span>POISONED FOUND: " + foundCount + " / 2</span></div>" + rowsHtml + "</div>" +
+      "<div class='choices'>" +
+      "<button class='choice-btn' id='btnToAct2' " + (foundCount < 2 ? "disabled" : "") + ">Proceed to Act II: SQL Migration & Dual-Track Parity Console" +
+      "<span class='choice-sub'>" + (foundCount < 2 ? "Isolate both poisoned CSV payloads first to unlock the bunker SQL console." : "Both ingestion anomalies locked. Descend into the Vault #300 ledger bay.") + "</span></button>" +
+      "</div>";
+  }
+
+  function renderAct2() {
+    var foundCount = (hasClue("rogue_sql") ? 1 : 0) + (hasClue("hash_mismatch") ? 1 : 0);
+    var rowsHtml = ACT2_LOGS.map(function (s) {
+      var done = !!state.inspectedAct2[s.id];
+      var cls = "packet-row" + (done ? (s.corrupt ? " flagged" : " clean-hit") : "");
+      var badge = done ? (s.corrupt ? "<span class='badge warn'>ISOLATED</span>" : "<span class='badge ok'>SAFE</span>") : "<span class='badge'>AUDIT</span>";
+      return "<div class='" + cls + "' data-p2='" + s.id + "'>" +
+        "<div><div class='packet-code'>" + escapeHtml(s.code) + "</div><div class='packet-meta'>" + escapeHtml(s.meta) + "</div></div>" +
+        badge + "</div>";
+    }).join("");
+
+    return renderActBar() +
+      "<div class='scene-banner'>" +
+      "<div class='scene-tag'>ACT II // CORE LEDGER & MIRROR PARITY BAY</div>" +
+      "<div class='scene-title'>The Unscoped Migration & Broken SHA-256</div>" +
+      "<div class='narrative'>Dirty CSV rows were only the diversion. Beneath the ingestion layer, someone pushed an emergency SQL script and altered the Track B cryptographic mirror.\n\nAudit the 3 system logs below and isolate the 2 hostile artifacts.</div>" +
+      "</div>" +
+      "<div class='dialog-box'><div class='dialog-speaker'>SQL & PARITY MONITOR</div>" + escapeHtml(state.lastMsg) + "</div>" +
+      "<div class='console-box'><div class='console-head'><span>SQL_LINTER + SHA256_DIFF // VAULT #300</span><span>HOSTILE ARTIFACTS: " + foundCount + " / 2</span></div>" + rowsHtml + "</div>" +
+      "<div class='choices'>" +
+      "<button class='choice-btn' id='btnToAct3' " + (foundCount < 2 ? "disabled" : "") + ">Proceed to Act III: Suspect Cross-Examination Room" +
+      "<span class='choice-sub'>" + (foundCount < 2 ? "Isolate both hostile SQL/parity records to summon the three keyholders." : "Hardware token signature captured. Confront Mara Vance, Julian Krell, and Devon Cho.") + "</span></button>" +
+      "</div>";
+  }
+
+  function renderAct3() {
+    var qCount = Object.keys(state.questioned).length;
+    var cards = SUSPECTS.map(function (s) {
+      var asked = !!state.questioned[s.id];
+      var chall = !!state.challenged[s.id];
+      var html = "<div class='console-box' style='margin-bottom:4px;'>" +
+        "<div class='console-head'><span>" + escapeHtml(s.name) + "</span><span>" + escapeHtml(s.role) + "</span></div>";
+      if (!asked) {
+        html += "<button class='choice-btn' data-ask='" + s.id + "'>Take Initial Statement<span class='choice-sub'>Record testimony and log alibi timestamps.</span></button>";
+      } else {
+        html += "<div class='narrative' style='margin-bottom:10px;'>" + escapeHtml(s.statement) + "</div>";
+        if (!chall) {
+          html += "<button class='choice-btn' data-chall='" + s.id + "'>CONFRONT WITH EVIDENCE: " + escapeHtml(s.challengePrompt) +
+            "<span class='choice-sub'>Cross-check testimony against forensic artifacts.</span></button>";
+        } else {
+          html += "<div class='dialog-box'><div class='dialog-speaker'>CROSS-EXAMINATION RESULT</div>" + escapeHtml(s.challengeResponse) + "</div>";
+        }
+      }
+      html += "</div>";
+      return html;
+    }).join("");
+
+    var readyVerdict = qCount >= 2;
+    return renderActBar() +
+      "<div class='scene-banner'>" +
+      "<div class='scene-tag'>ACT III // FORT POINT INTERROGATION SUITE</div>" +
+      "<div class='scene-title'>Three Keyholders in the Fog</div>" +
+      "<div class='narrative'>All three personnel with access to Wave-26 stand inside the briefing room. Question each suspect and press them with your verified evidence to expose the real architect of the Vault #300 sabotage.</div>" +
+      "</div>" +
+      "<div class='dialog-box'><div class='dialog-speaker'>INVESTIGATOR NOTES</div>" + escapeHtml(state.lastMsg) + "</div>" +
+      cards +
+      "<div class='choices'>" +
+      "<button class='choice-btn' id='btnToAct4' " + (!readyVerdict ? "disabled" : "") + ">Proceed to Act IV: Deliver Final Verdict on Vault #300" +
+      "<span class='choice-sub'>" + (readyVerdict ? "Tip: Challenge both Mara and Devon to collect all 6/6 clues for Ending S." : "Question at least 2 suspects before entering the Verdict Chamber.") + "</span></button>" +
+      "</div>";
+  }
+
+  function renderAct4() {
+    if (state.ending) {
+      return renderEnding();
+    }
+    return renderActBar() +
+      "<div class='scene-banner'>" +
+      "<div class='scene-tag'>ACT IV // FINAL VAULT #300 SEALING PROTOCOL</div>" +
+      "<div class='scene-title'>Dawn Over San Francisco Bay -- Choose Your Verdict</div>" +
+      "<div class='narrative'>05:40 PT. Sunrise cuts through the Marin fog. The 300-SKU global launch opens in twenty minutes. Your ruling permanently seals Vault #300 and determines the fate of the studio.</div>" +
+      "</div>" +
+      "<div class='choices'>" +
+      "<button class='choice-btn' data-end='S'>[VERDICT 1] Indict Auditor Devon Cho, Roll Back to Mara's Cold Snapshot, & Enforce Zero-Dependency CI Gates" +
+      "<span class='choice-sub'>Requires clear evidence chain (Devon's rogue SQL + forged Token CHO_04). Restores 100% Track A/B parity.</span></button>" +
+      "<button class='choice-btn' data-end='A'>[VERDICT 2] Silently Quarantine the Bad Rows and Open Vault #300 Without Naming an Insider" +
+      "<span class='choice-sub'>Protects the launch schedule today, but leaves Token CHO_04 active inside compliance.</span></button>" +
+      "<button class='choice-btn' data-end='B'>[VERDICT 3] Arrest Vendor Julian Krell and Approve Devon's Emergency SQL Patch" +
+      "<span class='choice-sub'>Blames external CSV formatting while authorizing the unscoped migration script.</span></button>" +
+      "<button class='choice-btn' data-end='C'>[VERDICT 4] Accept Devon's Quiet Split Offer and Suppress the Dual-Track SHA-256 Diff" +
+      "<span class='choice-sub'>Walk away into the Golden Gate fog with an offshore routing key.</span></button>" +
+      "</div>";
+  }
+
+  function renderEnding() {
+    var endings = {
+      S: {
+        rank: "ENDING S // TRUE CANONICAL ENDING",
+        title: "The Clean Vault (300 / 300 Verified)",
+        body: "You revoke Token CHO_04 on the spot and hand the cryptographic diff plus unscoped SQL log to federal cyber-fraud investigators. Mara Vance restores the clean air-gapped Track A snapshot, verifies all 300 SKUs with zero non-ASCII errors and 100% Track A/B SHA-256 parity, and deploys permanent zero-dependency CSV & SQL gates at every ingestion perimeter. As sunlight hits the Golden Gate towers, Laabe Studio crosses 300/300 SKUs completely spotless."
+      },
+      A: {
+        rank: "ENDING A // PRAGMATIC ENDING",
+        title: "Silent Quarantine",
+        body: "You purge the poisoned CSV rows and block the rogue SQL migration quietly, allowing the 300-SKU milestone launch to proceed on schedule without scandal. Yet without indicting Devon Cho, his compromised compliance token lingers in the shadows. The ledger survives today -- but you sleep with one eye on the SHA-256 monitor."
+      },
+      B: {
+        rank: "ENDING B // TRAGIC ENDING",
+        title: "Poisoned Ledger",
+        body: "Convinced that sloppy vendor spreadsheets caused the outage, you detain Julian Krell and approve Devon's 'emergency patch.' Three seconds after execution, the unscoped UPDATE rewrites payout routing across all 300 SKUs. By the time the morning bell rings, Devon Cho has vanished across the bay."
+      },
+      C: {
+        rank: "ENDING C // NOIR CORRUPTION ENDING",
+        title: "Fog Over Marin",
+        body: "You silence the parity alarm and pocket an encrypted hardware key to EXT_RELAY_9. The public sees a gleaming 300-SKU storefront, while a shadow siphon bleeds every invoice beneath the surface. The Golden Gate fog swallows another investigator who forgot why quality gates exist."
+      }
+    };
+    var chosen = endings[state.ending] || endings.A;
+    var bonusNote = (state.ending === "S" && state.clues.length === 6)
+      ? "PERFECT FORENSIC RATING: 6/6 Clues Verified | Vault Integrity " + state.integrity + "%"
+      : "CASE SUMMARY: " + state.clues.length + "/6 Clues Verified | Vault Integrity " + state.integrity + "%";
+
+    return renderActBar() +
+      "<div class='ending-card'>" +
+      "<div class='ending-rank'>" + chosen.rank + "</div>" +
+      "<div class='ending-name'>" + chosen.title + "</div>" +
+      "<div class='narrative' style='margin-bottom:16px;'>" + chosen.body + "</div>" +
+      "<div class='dialog-box'><div class='dialog-speaker'>FINAL DOSSIER METRICS</div>" + bonusNote + "</div>" +
+      "</div>" +
+      "<div class='choices'>" +
+      "<button class='choice-btn' id='btnReplay'>Replay Case File #GG-300 (Explore All 4 Endings)<span class='choice-sub'>Resets clues, testimony, and verdict state cleanly.</span></button>" +
+      "</div>";
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function render() {
+    var stage = document.getElementById("stage");
+    if (state.act === 1) stage.innerHTML = renderAct1();
+    else if (state.act === 2) stage.innerHTML = renderAct2();
+    else if (state.act === 3) stage.innerHTML = renderAct3();
+    else stage.innerHTML = renderAct4();
+
+    renderHud();
+    bindStageEvents();
+    saveState();
+  }
+
+  function bindStageEvents() {
+    var p1Els = document.querySelectorAll("[data-p1]");
+    p1Els.forEach(function (el) {
+      el.addEventListener("click", function () {
+        var id = el.getAttribute("data-p1");
+        if (state.inspectedAct1[id]) return;
+        var pkt = ACT1_PACKETS.filter(function (x) { return x.id === id; })[0];
+        if (!pkt) return;
+        state.inspectedAct1[id] = true;
+        state.lastMsg = pkt.verdict;
+        if (pkt.corrupt) {
+          addClue(pkt.clue);
+          beep(432, 0.14, "triangle");
+        } else {
+          adjustIntegrity(-10);
+          beep(196, 0.18, "sawtooth");
+        }
+        render();
+      });
+    });
+
+    var p2Els = document.querySelectorAll("[data-p2]");
+    p2Els.forEach(function (el) {
+      el.addEventListener("click", function () {
+        var id = el.getAttribute("data-p2");
+        if (state.inspectedAct2[id]) return;
+        var log = ACT2_LOGS.filter(function (x) { return x.id === id; })[0];
+        if (!log) return;
+        state.inspectedAct2[id] = true;
+        state.lastMsg = log.verdict;
+        if (log.corrupt) {
+          addClue(log.clue);
+          beep(512, 0.14, "triangle");
+        } else {
+          adjustIntegrity(-10);
+          beep(180, 0.18, "sawtooth");
+        }
+        render();
+      });
+    });
+
+    var askEls = document.querySelectorAll("[data-ask]");
+    askEls.forEach(function (el) {
+      el.addEventListener("click", function () {
+        var sid = el.getAttribute("data-ask");
+        state.questioned[sid] = true;
+        state.lastMsg = "Recorded formal testimony from " + sid.toUpperCase() + ". Now confront with forensic evidence.";
+        beep(384, 0.1, "sine");
+        render();
+      });
+    });
+
+    var challEls = document.querySelectorAll("[data-chall]");
+    challEls.forEach(function (el) {
+      el.addEventListener("click", function () {
+        var sid = el.getAttribute("data-chall");
+        var s = SUSPECTS.filter(function (x) { return x.id === sid; })[0];
+        if (!s) return;
+        state.challenged[sid] = true;
+        if (s.unlockClue) addClue(s.unlockClue);
+        state.lastMsg = s.challengeResponse;
+        beep(576, 0.16, "triangle");
+        render();
+      });
+    });
+
+    var btn2 = document.getElementById("btnToAct2");
+    if (btn2) {
+      btn2.addEventListener("click", function () {
+        state.act = 2;
+        state.lastMsg = "Entered Core Ledger Bay. Audit the SQL migration and SHA-256 mirror logs.";
+        beep(432, 0.12, "sine");
+        render();
+      });
+    }
+
+    var btn3 = document.getElementById("btnToAct3");
+    if (btn3) {
+      btn3.addEventListener("click", function () {
+        state.act = 3;
+        state.lastMsg = "Interrogation room sealed. Question Mara, Julian, and Devon.";
+        beep(432, 0.12, "sine");
+        render();
+      });
+    }
+
+    var btn4 = document.getElementById("btnToAct4");
+    if (btn4) {
+      btn4.addEventListener("click", function () {
+        state.act = 4;
+        state.lastMsg = "Final Verdict Chamber unlocked. Choose how to seal Vault #300.";
+        beep(648, 0.18, "triangle");
+        render();
+      });
+    }
+
+    var endEls = document.querySelectorAll("[data-end]");
+    endEls.forEach(function (el) {
+      el.addEventListener("click", function () {
+        var code = el.getAttribute("data-end");
+        if (code === "S" && !hasClue("devon_motive") && !hasClue("rogue_sql")) {
+          state.ending = "A";
+        } else {
+          state.ending = code;
+        }
+        document.getElementById("statusLine").textContent = "VERDICT SEALED // ENDING " + state.ending;
+        beep(code === "S" ? 648 : 216, 0.25, "triangle");
+        render();
+      });
+    });
+
+    var btnReplay = document.getElementById("btnReplay");
+    if (btnReplay) {
+      btnReplay.addEventListener("click", function () {
+        state = defaultState();
+        document.getElementById("statusLine").textContent = "CASE FILE #GG-300 RESET";
+        render();
+      });
+    }
+  }
+
+  document.getElementById("btnAudio").addEventListener("click", function () {
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) beep(432, 0.12, "sine");
+    renderHud();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", function () {
+    state = defaultState();
+    document.getElementById("statusLine").textContent = "CASE FILE #GG-300 RESET";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

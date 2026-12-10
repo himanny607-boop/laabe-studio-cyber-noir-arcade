@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Broker Zero: The Poisoned Topic -- Kafka &amp; Redis Lua RCE Cyber-Noir</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --panel: #0e1624;
+    --panel2: #121d2f;
+    --border: #233856;
+    --accent: #38d9a9;
+    --warn: #f59f00;
+    --danger: #ff5c77;
+    --cyan: #4dabf7;
+    --text: #dce7f5;
+    --muted: #849bb8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px;
+    background: radial-gradient(circle at 20% 10%, #102036 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    line-height: 1.5;
+  }
+  .shell { max-width: 1220px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    padding: 14px 18px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 14px;
+  }
+  .brand h1 { margin: 0; font-size: 20px; color: var(--accent); letter-spacing: 0.6px; }
+  .brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    padding: 5px 10px; border-radius: 5px; font-size: 12px;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .pill b { color: var(--cyan); }
+  .pill.warn b { color: var(--warn); }
+  .pill.ok b { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 14px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 14px; color: var(--cyan);
+    border-bottom: 1px solid var(--border); padding-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .act-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 5px;
+    background: var(--panel2); color: var(--muted); cursor: pointer; font-size: 12px;
+  }
+  .tab.active { border-color: var(--accent); color: var(--accent); font-weight: bold; }
+  .story-box {
+    background: #0a101b; border-left: 3px solid var(--accent);
+    padding: 12px 14px; border-radius: 4px; font-size: 13px; margin-bottom: 12px;
+  }
+  .cmd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+  @media (max-width: 600px) { .cmd-grid { grid-template-columns: 1fr; } }
+  button {
+    background: #142238; color: var(--text); border: 1px solid #2b456b;
+    padding: 8px 10px; border-radius: 5px; cursor: pointer; font-family: inherit;
+    font-size: 12px; text-align: left; transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover { border-color: var(--accent); background: #192c47; }
+  button.done { border-color: var(--accent); color: var(--accent); }
+  button.gate { border-color: var(--warn); color: #ffd479; }
+  button.gate.armed { border-color: var(--accent); background: #0f2c27; color: var(--accent); }
+  button.danger { border-color: var(--danger); color: #ff99aa; }
+  .terminal {
+    background: #05080d; border: 1px solid #1d2f49; border-radius: 6px;
+    padding: 12px; height: 260px; overflow-y: auto; font-size: 12px;
+    white-space: pre-wrap; color: #a7f3d0;
+  }
+  .suspect {
+    border: 1px solid var(--border); background: var(--panel2);
+    border-radius: 6px; padding: 10px; margin-bottom: 8px;
+  }
+  .suspect-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+  .bar-bg { height: 8px; background: #09101a; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--danger)); transition: width 0.25s; }
+  .small { font-size: 11px; color: var(--muted); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .verdict-box {
+    border: 1px solid var(--accent); background: #0b1f1c; padding: 12px;
+    border-radius: 6px; margin-top: 10px; display: none;
+  }
+  footer {
+    margin-top: 14px; padding: 14px 18px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 12px;
+  }
+  .links { display: flex; gap: 14px; flex-wrap: wrap; }
+  .links a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .links a:hover { color: #ffffff; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>BROKER ZERO: THE POISONED TOPIC</h1>
+      <p>ITCH47 Offline Cyber-Noir Forensics -- Apache Kafka No-ACL Hijack &amp; Redis Lua RCE Escape</p>
+    </div>
+    <div class="hud">
+      <div class="pill">ACT <b id="hud-act">1/4</b></div>
+      <div class="pill">PROBES <b id="hud-probes">0/6</b></div>
+      <div class="pill ok">STREAMGUARD <b id="hud-gates">0/3</b></div>
+      <div class="pill warn">INTEGRITY <b id="hud-score">100</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Case File &amp; 4-Act Investigation</h2>
+        <div class="act-tabs" id="act-tabs"></div>
+        <div class="story-box" id="story-box"></div>
+        <div class="cmd-grid" id="cmd-grid"></div>
+        <div class="terminal" id="terminal"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Suspect Exposure Matrix</h2>
+        <div id="suspects-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>StreamGuard Containment Gates (3)</h2>
+        <div id="gates-box" class="controls" style="flex-direction:column;"></div>
+        <div class="controls" style="margin-top:12px;">
+          <button id="btn-save">Save Checkpoint</button>
+          <button id="btn-load">Load Checkpoint</button>
+          <button id="btn-reset" class="danger">Reset Case</button>
+        </div>
+        <div class="verdict-box" id="verdict-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="small">Laabe Studio (QuanTong Master Inc) -- 100% Offline Single-File HTML5 Forensic Noir (Zero CDN)</div>
+    <div class="links">
+      <a href="https://laabe-studio.pages.dev/tools/tool_221/" target="_blank" rel="noopener noreferrer">Free Kafka ACL &amp; Redis Lua Guard (tool_221)</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-108/" target="_blank" rel="noopener noreferrer">StreamGuard Kafka/Redis Pro CLI (LS-108)</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-167/" target="_blank" rel="noopener noreferrer">Substack Issue #167 Deep Dive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const SAVE_KEY = "laabe_itch47_broker_zero_v1";
+
+  const ACTS = [
+    {
+      id: 1,
+      title: "Act 1: Midnight Partition Drift",
+      brief: "02:14 UTC. Settlement cluster 'meridian-kafka-01' silently replayed 18,400 ledger events on topic 'payments.cleared.v3'. Broker logs show a PLAINTEXT listener on 0.0.0.0:9092 with allow.everyone.if.no.acl.found=true. Run your first forensic probes to expose the broker misconfiguration."
+    },
+    {
+      id: 2,
+      title: "Act 2: The Rogue Consumer Group",
+      brief: "02:39 UTC. An unregistered consumer group 'cg-shadow-rebalance' committed offset 0 on partition 7 while injecting crafted JSON headers into the dead-letter topic. Downstream workers cache those headers directly inside Redis 7.2."
+    },
+    {
+      id: 3,
+      title: "Act 3: Lua Sandbox Escape",
+      brief: "03:05 UTC. Redis cache node 'redis-edge-04' logged a burst of EVALSHA calls followed by CONFIG SET dir /var/spool/cron and MODULE LOAD /tmp/libstream.so. Protected-mode was disabled and default ACL user retained +@dangerous permissions."
+    },
+    {
+      id: 4,
+      title: "Act 4: StreamGuard Tribunal",
+      brief: "03:30 UTC. All forensic evidence is on the table. Arm all 3 StreamGuard containment gates and indict the true architect behind the Kafka no-ACL hijack and Redis Lua RCE chain."
+    }
+  ];
+
+  const PROBES = [
+    {
+      id: "kafka-acl-audit",
+      label: "$ kafka-acl-audit --broker meridian-01",
+      suspect: "vance",
+      delta: 38,
+      output: "[KAFKA-ACL-AUDIT] server.properties -> authorizer.class.name=StandardAuthorizer\n" +
+              "  [CRITICAL] allow.everyone.if.no.acl.found=true (fallback grants wildcard READ/WRITE)\n" +
+              "  [CRITICAL] Topic 'payments.cleared.v3' has 0 explicit ACL bindings.\n" +
+              "  [TRACE] Config commit 9f41a2 signed by M. Vance during emergency failover."
+    },
+    {
+      id: "broker-listener-scan",
+      label: "$ broker-listener-scan --ports 9092,9093",
+      suspect: "vance",
+      delta: 32,
+      output: "[LISTENER-SCAN] listeners=PLAINTEXT://0.0.0.0:9092,SASL_SSL://0.0.0.0:9093\n" +
+              "  [HIGH] Unauthenticated PLAINTEXT port 9092 reachable from internal jumpnet 10.44.8.0/24.\n" +
+              "  [TRACE] Change ticket CHG-8841 bypassed mTLS review (approved by M. Vance)."
+    },
+    {
+      id: "topic-offset-diff",
+      label: "$ topic-offset-diff --topic payments.cleared.v3",
+      suspect: "kors",
+      delta: 30,
+      output: "[OFFSET-DIFF] Consumer group 'cg-shadow-rebalance' rewound partition 7 by 18,400 offsets.\n" +
+              "  [PAYLOAD] Header x-cache-lua-hook contains hex-encoded EVALSHA stub.\n" +
+              "  [TRACE] Source IP 10.44.8.19 maps to contractor staging pod owned by E. Kors."
+    },
+    {
+      id: "redis-lua-ast",
+      label: "$ redis-lua-ast --capture redis-edge-04.rdb",
+      suspect: "vance",
+      delta: 35,
+      output: "[REDIS-LUA-AST] SHA1 88e4c1d... invoked package.loadlib & io.popen via unsafe cjson shim.\n" +
+              "  [CRITICAL] Post-exploitation payload ran: CONFIG SET dbfilename root && MODULE LOAD /tmp/libstream.so.\n" +
+              "  [TRACE] SSH key fingerprint uploading libstream.so matches M. Vance's YubiKey backup."
+    },
+    {
+      id: "redis-config-dump",
+      label: "$ redis-config-dump --acl-check",
+      suspect: "lin",
+      delta: 25,
+      output: "[REDIS-CONFIG] protected-mode no | bind 0.0.0.0 | requirepass '' (empty)\n" +
+              "  [CRITICAL] ACL user 'default' active with +@all +@dangerous (EVAL, CONFIG, MODULE, SLAVEOF).\n" +
+              "  [NOTE] S. Lin filed Jira SEC-4102 three weeks ago warning of this exact exposure; ticket was deferred."
+    },
+    {
+      id: "egress-stream-trace",
+      label: "$ egress-stream-trace --pcap 0200-0315.pcap",
+      suspect: "kors",
+      delta: 22,
+      output: "[EGRESS-TRACE] Exfiltration tunnel opened from redis-edge-04 -> 198.51.100.77:443.\n" +
+              "  [FINDING] 42 MB of settlement tokens exfiltrated; staging script reused E. Kors's old container image,\n" +
+              "  but C2 TLS client cert was minted by M. Vance's privileged broker-admin token."
+    }
+  ];
+
+  const SUSPECTS = [
+    { id: "vance", name: "Marcus Vance", role: "Principal Streaming Architect", guilty: true, note: "Disabled Kafka ACL fallback, left PLAINTEXT 9092 open, minted C2 cert & uploaded libstream.so." },
+    { id: "kors", name: "Elena Kors", role: "External Pipeline Contractor", guilty: false, note: "Her stale staging container was hijacked as a pivot, no direct C2 or YubiKey link." },
+    { id: "lin", name: "Sora Lin", role: "Cache Reliability Engineer", guilty: false, note: "Flagged Redis protected-mode & ACL risks in SEC-4102 weeks before the breach." }
+  ];
+
+  const GATES = [
+    { id: "gate-kafka-acl", label: "Gate 1: Enforce Kafka SASL_SSL + allow.everyone.if.no.acl.found=false" },
+    { id: "gate-redis-acl", label: "Gate 2: Lock Redis ACL (default off, -@dangerous, rename CONFIG/MODULE)" },
+    { id: "gate-lua-sandbox", label: "Gate 3: Purge libstream.so, Enable Protected-Mode & Isolate Egress" }
+  ];
+
+  let state = {
+    act: 1,
+    probes: [],
+    gates: [],
+    exposure: { vance: 10, kors: 15, lin: 10 },
+    log: ["[BOOT] Broker Zero Forensic Console ready (100% Offline Engine).", "[INFO] Select CLI probes below to investigate Kafka & Redis logs."],
+    verdict: null
+  };
+
+  function saveState() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      appendLog("[SYSTEM] Investigation checkpoint saved to LocalStorage.");
+    } catch (e) {
+      appendLog("[WARN] LocalStorage unavailable in current sandbox.");
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) { appendLog("[SYSTEM] No saved checkpoint found."); return; }
+      state = JSON.parse(raw);
+      appendLog("[SYSTEM] Checkpoint restored.");
+      render();
+    } catch (e) {
+      appendLog("[WARN] Failed to load checkpoint.");
+    }
+  }
+
+  function resetState() {
+    state = {
+      act: 1,
+      probes: [],
+      gates: [],
+      exposure: { vance: 10, kors: 15, lin: 10 },
+      log: ["[BOOT] Case reset. Broker Zero Forensic Console ready."],
+      verdict: null
+    };
+    render();
+  }
+
+  function appendLog(line) {
+    state.log.push(line);
+    const term = document.getElementById("terminal");
+    if (term) {
+      term.textContent = state.log.join("\n\n");
+      term.scrollTop = term.scrollHeight;
+    }
+  }
+
+  function runProbe(probeId) {
+    const p = PROBES.find(function (x) { return x.id === probeId; });
+    if (!p) return;
+    if (state.probes.indexOf(probeId) === -1) {
+      state.probes.push(probeId);
+      state.exposure[p.suspect] = Math.min(100, (state.exposure[p.suspect] || 0) + p.delta);
+      if (state.probes.length >= 2 && state.act < 2) state.act = 2;
+      if (state.probes.length >= 4 && state.act < 3) state.act = 3;
+      if (state.probes.length >= 5 && state.act < 4) state.act = 4;
+      appendLog(p.label + "\n" + p.output);
+    } else {
+      appendLog("[CACHE] Re-displaying probe " + p.id + ":\n" + p.output);
+    }
+    render();
+  }
+
+  function toggleGate(gateId) {
+    if (state.gates.indexOf(gateId) === -1) {
+      state.gates.push(gateId);
+      appendLog("[STREAMGUARD] Armed " + gateId + " -> Policy enforced.");
+    }
+    render();
+  }
+
+  function indict(suspectId) {
+    const s = SUSPECTS.find(function (x) { return x.id === suspectId; });
+    if (!s) return;
+    const pCount = state.probes.length;
+    const gCount = state.gates.length;
+    let rank = "F";
+    let summary = "";
+    if (s.guilty && pCount === 6 && gCount === 3) {
+      rank = "S";
+      summary = "PERFECT CONTAINMENT (Rank S): Marcus Vance indicted with airtight Kafka ACL + Redis Lua RCE chain, and all 3 StreamGuard gates armed.";
+    } else if (s.guilty && pCount >= 4 && gCount >= 2) {
+      rank = "A";
+      summary = "SOLID VERDICT (Rank A): Marcus Vance indicted, though partial forensic coverage left minor blind spots.";
+    } else if (s.guilty) {
+      rank = "B";
+      summary = "HASTY ARREST (Rank B): Correct culprit Marcus Vance, but insufficient probes or unarmed StreamGuard gates allowed residual risk.";
+    } else {
+      rank = "F";
+      summary = "WRONGFUL INDICTMENT (Rank F): " + s.name + " was not the mastermind. The poisoned Kafka topic and Redis Lua RCE backdoor persisted.";
+    }
+    state.verdict = { rank: rank, suspect: s.name, summary: summary };
+    appendLog("[TRIBUNAL] " + summary);
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-act").textContent = state.act + "/4";
+    document.getElementById("hud-probes").textContent = state.probes.length + "/6";
+    document.getElementById("hud-gates").textContent = state.gates.length + "/3";
+    const integrity = Math.max(0, 100 - (6 - state.probes.length) * 5 - (3 - state.gates.length) * 10);
+    document.getElementById("hud-score").textContent = String(integrity);
+
+    const tabs = document.getElementById("act-tabs");
+    tabs.innerHTML = "";
+    ACTS.forEach(function (a) {
+      const btn = document.createElement("button");
+      btn.className = "tab" + (state.act === a.id ? " active" : "");
+      btn.textContent = a.title;
+      btn.onclick = function () { state.act = a.id; render(); };
+      tabs.appendChild(btn);
+    });
+
+    const curAct = ACTS.find(function (a) { return a.id === state.act; }) || ACTS[0];
+    document.getElementById("story-box").textContent = curAct.brief;
+
+    const cmdGrid = document.getElementById("cmd-grid");
+    cmdGrid.innerHTML = "";
+    PROBES.forEach(function (p) {
+      const btn = document.createElement("button");
+      const done = state.probes.indexOf(p.id) !== -1;
+      btn.className = done ? "done" : "";
+      btn.textContent = (done ? "[OK] " : "") + p.label;
+      btn.onclick = function () { runProbe(p.id); };
+      cmdGrid.appendChild(btn);
+    });
+
+    const sBox = document.getElementById("suspects-box");
+    sBox.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      const exp = state.exposure[s.id] || 0;
+      const div = document.createElement("div");
+      div.className = "suspect";
+      div.innerHTML =
+        "<div class='suspect-head'><strong>" + s.name + "</strong><span>" + exp + "% Exposure</span></div>" +
+        "<div class='small' style='margin-bottom:5px;'>" + s.role + "</div>" +
+        "<div class='bar-bg'><div class='bar-fill' style='width:" + exp + "%'></div></div>";
+      const btn = document.createElement("button");
+      btn.textContent = "Indict " + s.name;
+      btn.onclick = function () { indict(s.id); };
+      div.appendChild(btn);
+      sBox.appendChild(div);
+    });
+
+    const gBox = document.getElementById("gates-box");
+    gBox.innerHTML = "";
+    GATES.forEach(function (g) {
+      const armed = state.gates.indexOf(g.id) !== -1;
+      const btn = document.createElement("button");
+      btn.className = "gate" + (armed ? " armed" : "");
+      btn.textContent = (armed ? "[ARMED] " : "[UNARMED] ") + g.label;
+      btn.onclick = function () { toggleGate(g.id); };
+      gBox.appendChild(btn);
+    });
+
+    const vBox = document.getElementById("verdict-box");
+    if (state.verdict) {
+      vBox.style.display = "block";
+      vBox.innerHTML = "<strong>ENDING RANK " + state.verdict.rank + "</strong><br>" + state.verdict.summary;
+    } else {
+      vBox.style.display = "none";
+    }
+
+    const term = document.getElementById("terminal");
+    term.textContent = state.log.join("\n\n");
+    term.scrollTop = term.scrollHeight;
+  }
+
+  document.getElementById("btn-save").onclick = saveState;
+  document.getElementById("btn-load").onclick = loadState;
+  document.getElementById("btn-reset").onclick = resetState;
+  render();
+})();
+</script>
+</body>
+</html>

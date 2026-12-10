@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RACK 9: The 14-Millisecond Alibi — Elena Park Terminal Mystery</title>
+<style>
+:root {
+  --bg: #070b0f;
+  --bg-panel: #0d141b;
+  --bg-card: #111b24;
+  --bg-elev: #16232f;
+  --border: #213644;
+  --border-hi: #22c55e;
+  --text: #e2f1e8;
+  --text-dim: #8aa3b5;
+  --green: #22c55e;
+  --green-soft: #14532d;
+  --amber: #f59e0b;
+  --amber-soft: #451a03;
+  --red: #ef4444;
+  --red-soft: #450a0a;
+  --cyan: #38bdf8;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+body {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(34, 197, 94, 0.025) 0px,
+    rgba(34, 197, 94, 0.025) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+button, input, select {
+  font-family: inherit;
+}
+.mono { font-family: var(--mono); }
+.app-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 12px 14px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Top alert ticker */
+.alert-bar {
+  background: linear-gradient(90deg, #3b0a0a 0%, #581010 50%, #3b0a0a 100%);
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.alert-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fecaca;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  display: inline-block;
+  box-shadow: 0 0 8px var(--red);
+  animation: pulse 1.3s infinite ease-in-out;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.85); }
+}
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.chip {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(7, 11, 15, 0.72);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.chip.ok { border-color: var(--green); color: #86efac; }
+.chip.warn { border-color: var(--amber); color: #fde68a; }
+.chip.danger { border-color: var(--red); color: #fecaca; }
+
+/* Navigation bar */
+.nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+}
+.nav-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 1 1 130px;
+  transition: all 0.15s ease;
+}
+.nav-btn:hover {
+  border-color: var(--green);
+  color: var(--text);
+}
+.nav-btn.active {
+  background: #122b22;
+  border-color: var(--green);
+  color: #bbf7d0;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
+}
+.nav-btn.accent-amber.active {
+  background: #332008;
+  border-color: var(--amber);
+  color: #fde68a;
+}
+
+/* Main Grid */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 920px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.panel-hdr {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-title {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 16px;
+  color: #bbf7d0;
+  letter-spacing: 0.03em;
+}
+.sub-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Buttons */
+.btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.btn:hover { border-color: var(--green); background: #19313d; }
+.btn:active { transform: translateY(1px); }
+.btn-primary {
+  background: #14532d;
+  border-color: var(--green);
+  color: #f0fdf4;
+}
+.btn-primary:hover { background: #166534; }
+.btn-amber {
+  background: #451a03;
+  border-color: var(--amber);
+  color: #fef3c7;
+}
+.btn-amber:hover { background: #78350f; }
+.btn-red {
+  background: #450a0a;
+  border-color: var(--red);
+  color: #fee2e2;
+}
+.btn-red:hover { background: #7f1d1d; }
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 12px;
+}
+
+/* Overview Hook */
+.hero-box {
+  background: linear-gradient(145deg, #0c171d 0%, #101d28 100%);
+  border: 1px solid #264857;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.hero-box h1 {
+  margin: 4px 0 8px;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  color: #f0fdf4;
+}
+.hero-box p {
+  margin: 0 0 12px;
+  color: #cbd5e1;
+  font-size: 14px;
+}
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.anomaly-strip {
+  margin-top: 12px;
+  background: #1f0e11;
+  border: 1px dashed var(--red);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.anomaly-strip strong {
+  color: #fca5a5;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+/* Log Selector & Viewer */
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.subtab {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.subtab.active {
+  border-color: var(--cyan);
+  background: #0e2433;
+  color: #e0f2fe;
+}
+.subtab.verified {
+  border-color: var(--green);
+  color: #86efac;
+}
+.svg-frame {
+  background: #060a0e;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+.log-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.log-line {
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #1b2c38;
+  background: #0a1016;
+  color: #cbd5e1;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.log-line:hover {
+  border-color: var(--amber);
+  background: #131c24;
+}
+.log-line.flagged-ok {
+  border-color: var(--green);
+  background: #0f291c;
+  color: #dcfce7;
+}
+.log-line.flagged-miss {
+  border-color: var(--red);
+  background: #2b1114;
+}
+.line-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #182531;
+  color: #94a3b8;
+}
+.log-line.flagged-ok .line-tag {
+  background: var(--green);
+  color: #052e16;
+  font-weight: 700;
+}
+
+/* Interrogation */
+.suspect-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.suspect-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.claim-card {
+  background: #0a1016;
+  border: 1px solid #223442;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 10px;
+}
+.claim-card.shattered {
+  border-color: var(--green);
+  background: #0c2218;
+}
+.claim-quote {
+  font-size: 14px;
+  color: #f1f5f9;
+  margin: 0 0 10px;
+}
+.confront-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.select-box {
+  min-height: 44px;
+  flex: 1 1 220px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #070c11;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+/* Sidebar Evidence Board */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ev-item {
+  background: #0a1117;
+  border: 1px solid #1d313e;
+  border-radius: 7px;
+  padding: 9px 10px;
+  margin-bottom: 7px;
+  font-size: 12.5px;
+}
+.ev-item.locked {
+  opacity: 0.55;
+  border-style: dashed;
+}
+.ev-item.unlocked {
+  border-color: var(--green);
+  background: #0d2118;
+}
+.ev-code {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--amber);
+  font-size: 11.5px;
+}
+.ev-item.unlocked .ev-code { color: #4ade80; }
+
+/* Feedback Toast / Terminal Console */
+.feedback-banner {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  background: #0a131a;
+  color: #bae6fd;
+}
+.feedback-banner.ok {
+  border-color: var(--green);
+  background: #0c261a;
+  color: #bbf7d0;
+}
+.feedback-banner.err {
+  border-color: var(--red);
+  background: #2c0f12;
+  color: #fecaca;
+}
+.feedback-banner.hint {
+  border-color: var(--amber);
+  background: #2b1a07;
+  color: #fde68a;
+}
+
+/* CLI Bar */
+.cli-panel {
+  background: #060a0e;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.cli-output {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #86efac;
+  max-height: 92px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+}
+.cli-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cli-input {
+  flex: 1 1 200px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #264152;
+  background: #0c141c;
+  color: #e2f1e8;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.cli-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cli-chip {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #233b4a;
+  background: #0e1923;
+  color: #93c5fd;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.cli-chip:hover { border-color: var(--cyan); color: #fff; }
+
+/* Warrant & Endings */
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+.ending-box {
+  background: linear-gradient(155deg, #0b1915 0%, #101b24 100%);
+  border: 2px solid var(--green);
+  border-radius: 10px;
+  padding: 18px;
+}
+.ending-box.rank-a { border-color: var(--amber); }
+.ending-box.rank-b { border-color: var(--red); }
+.rank-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  background: var(--green);
+  color: #052e16;
+}
+.ending-box.rank-a .rank-badge { background: var(--amber); color: #451a03; }
+.ending-box.rank-b .rank-badge { background: var(--red); color: #fff; }
+
+.funnel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.funnel-card {
+  background: #0b1219;
+  border: 1px solid #294658;
+  border-radius: 8px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.funnel-card h4 {
+  margin: 0;
+  font-size: 14px;
+  color: #f8fafc;
+}
+.funnel-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.funnel-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: #14332a;
+  border: 1px solid var(--green);
+  color: #dcfce7;
+  text-decoration: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.funnel-link:hover { background: #166534; }
+
+/* Save Code Drawer */
+.save-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.save-input {
+  flex: 1 1 110px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #070c11;
+  color: #fde68a;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.footer-note {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 6px;
+}
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOP FLASH CRASH ALERT BAR -->
+  <header class="alert-bar">
+    <div class="alert-title">
+      <span class="pulse-dot"></span>
+      <span>UNEXPLAINED $18.4M FLASH CRASH — CANARY WHARF LD4-CORE-09 AUDIT LOCK ACTIVE</span>
+    </div>
+    <div class="status-chips">
+      <span class="chip danger" id="chip-delta">DELTA: 14.02 ms</span>
+      <span class="chip warn" id="chip-evidence">EVIDENCE: 0/5</span>
+      <span class="chip ok" id="chip-alibis">ALIBIS BROKEN: 0/5</span>
+      <span class="chip">100% SILENT</span>
+    </div>
+  </header>
+
+  <!-- PRIMARY NAVIGATION -->
+  <nav class="nav-bar" aria-label="Terminal Sections">
+    <button class="nav-btn active" id="nav-overview" type="button" data-view="overview">[1] BRIEFING</button>
+    <button class="nav-btn" id="nav-logs" type="button" data-view="logs">[2] SERVER LOGS (5)</button>
+    <button class="nav-btn" id="nav-interrogate" type="button" data-view="interrogate">[3] INTERROGATE (3)</button>
+    <button class="nav-btn accent-amber" id="nav-verdict" type="button" data-view="verdict">[4] WARRANT DESK</button>
+  </nav>
+
+  <!-- MAIN WORKSPACE + PERSISTENT EVIDENCE BOARD -->
+  <div class="main-grid">
+    <main class="panel" id="main-panel">
+      <div id="feedback-box" class="feedback-banner">
+        <strong>ELENA PARK // FORENSIC QUANT DESK:</strong> Audit lock engaged at 02:14:00 UTC. Flag the 14.02 ms anomaly below or inspect all 5 server logs.
+      </div>
+
+      <!-- VIEW 1: OVERVIEW / 30-SECOND HOOK -->
+      <section id="view-overview">
+        <div class="hero-box">
+          <div class="sub-label">ELENA PARK CYBER-FINANCE PREQUEL • CASE RACK-09</div>
+          <h1>RACK 9: The 14-Millisecond Alibi</h1>
+          <p>
+            At <strong>02:14:00.014 UTC</strong>, a phantom dark-pool liquidation drained <strong>$18,400,000</strong> from the Canary Wharf matching engine (<code>LD4-CORE-09</code>). The order header claims it originated in <strong>Tokyo (TSE)</strong>—yet it arrived in London just <strong>14.02 milliseconds</strong> after our trigger quote.
+          </p>
+          <p class="mono" style="color:#fde68a;font-size:13px;">
+            PHYSICS CHECK: Light traveling through 9,560 km of silica fiber between London and Tokyo requires a minimum of 78.2 ms one-way (156.4 ms round-trip). Fourteen milliseconds is physically impossible.
+          </p>
+
+          <!-- Immediate 15-second first interactive dopamine loop -->
+          <div class="anomaly-strip">
+            <div>
+              <strong>FIRST ANOMALY DETECTED — ORDER #TK-9041</strong>
+              <div class="mono" style="font-size:12px;color:#cbd5e1;">Observed London↔Tokyo delta: 14.02 ms vs. Speed-of-light fiber floor: 156.40 ms</div>
+            </div>
+            <button class="btn btn-red" id="btn-first-pin" type="button">FLAG 14ms IMPOSSIBILITY</button>
+          </div>
+
+          <div class="quick-actions">
+            <button class="btn btn-primary" type="button" data-jump="logs">INSPECT 5 SERVER LOGS</button>
+            <button class="btn btn-amber" type="button" data-jump="trace">TRACE FIBER LATENCY</button>
+            <button class="btn" type="button" data-jump="interrogate">INTERROGATE 3 ENGINEERS</button>
+          </div>
+        </div>
+
+        <!-- Inline SVG Optical Latency Telemetry Diagram -->
+        <div class="svg-frame">
+          <svg viewBox="0 0 740 165" width="100%" height="auto" role="img" aria-label="London to Tokyo fiber latency comparison diagram">
+            <rect x="0" y="0" width="740" height="165" fill="#060a0e"/>
+            <text x="16" y="24" fill="#4ade80" font-family="monospace" font-size="12" font-weight="bold">LIVE TELEMETRY // TRANS-EURASIAN OPTICAL LINK vs. RECORDED ORDER #TK-9041</text>
+            <!-- Physical fiber arc -->
+            <path d="M 95 105 Q 370 15 645 105" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4"/>
+            <text x="370" y="52" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="12">PHYSICAL FIBER FLOOR: 156.40 ms RTT (c / n_silica)</text>
+            <!-- Spoofed straight red anomaly -->
+            <line x1="95" y1="105" x2="645" y2="105" stroke="#ef4444" stroke-width="3"/>
+            <rect x="275" y="90" width="190" height="26" rx="4" fill="#450a0a" stroke="#ef4444"/>
+            <text x="370" y="107" text-anchor="middle" fill="#fecaca" font-family="monospace" font-size="12" font-weight="bold">RECORDED: 14.02 ms !!</text>
+            <!-- London node -->
+            <circle cx="95" cy="105" r="14" fill="#14532d" stroke="#22c55e" stroke-width="2.5"/>
+            <text x="95" y="138" text-anchor="middle" fill="#dcfce7" font-family="monospace" font-size="12" font-weight="bold">LD4 LONDON</text>
+            <text x="95" y="153" text-anchor="middle" fill="#8aa3b5" font-family="monospace" font-size="10">RACK 9 / CAGE 9</text>
+            <!-- Tokyo node -->
+            <circle cx="645" cy="105" r="14" fill="#451a03" stroke="#f59e0b" stroke-width="2.5"/>
+            <text x="645" y="138" text-anchor="middle" fill="#fde68a" font-family="monospace" font-size="12" font-weight="bold">TSE TOKYO</text>
+            <text x="645" y="153" text-anchor="middle" fill="#8aa3b5" font-family="monospace" font-size="10">AS-9821 RELAY</text>
+          </svg>
+        </div>
+
+        <div class="mono" style="font-size:12.5px;color:var(--text-dim);">
+          OBJECTIVE: Cross-examine all <strong>5 server logs &amp; routing tables</strong>, pin the 5 forensic anomalies, shatter the alibis of <strong>3 engineers</strong>, and file your Audit Warrant to unlock one of 3 endings.
+        </div>
+      </section>
+
+      <!-- VIEW 2: SERVER LOGS & ROUTING TABLES -->
+      <section id="view-logs" class="hidden">
+        <div class="panel-hdr">
+          <h2 class="panel-title">FORENSIC LOG &amp; ROUTING INSPECTOR</h2>
+          <span class="sub-label">CLICK SUSPICIOUS AUDIT LINES TO PIN EVIDENCE</span>
+        </div>
+        <div class="subtabs" id="log-tabs"></div>
+        <div id="log-viewer"></div>
+      </section>
+
+      <!-- VIEW 3: INTERROGATION ROOM -->
+      <section id="view-interrogate" class="hidden">
+        <div class="panel-hdr">
+          <h2 class="panel-title">ENGINEER INTERROGATION TRANSCRIPTS</h2>
+          <span class="sub-label">PAIR PINNED EVIDENCE AGAINST SPOKEN ALIBIS</span>
+        </div>
+        <div class="subtabs" id="suspect-tabs"></div>
+        <div id="suspect-viewer"></div>
+      </section>
+
+      <!-- VIEW 4: AUDIT WARRANT / VERDICT DESK -->
+      <section id="view-verdict" class="hidden">
+        <div class="panel-hdr">
+          <h2 class="panel-title">FCA EMERGENCY AUDIT WARRANT DESK</h2>
+          <span class="sub-label">LOCK IN YOUR FINAL DEDUCTION (3 BRANCHING ENDINGS)</span>
+        </div>
+        <div id="verdict-form-wrap">
+          <p style="font-size:14px;color:#cbd5e1;margin-top:0;">
+            Before the London clearing window reopens at 03:00 UTC, name the financial mastermind, the physical Rack 9 hardware accomplice, and the exact technical mechanism behind the 14.02 ms alibi.
+          </p>
+          <div class="form-group">
+            <label for="sel-mastermind">1. FINANCIAL MASTERMIND (WHO AUTHORIZED THE $18.4M ESCROW SWEEP?)</label>
+            <select id="sel-mastermind" class="select-box">
+              <option value="">-- Select Financial Mastermind --</option>
+              <option value="sloane">Sloane Mercer (Head of Clearing Risk, Canary Wharf)</option>
+              <option value="marcus">Marcus Thorne (VP Low-Latency Infrastructure, London)</option>
+              <option value="kenji">Kenji Sato (Lead FPGA Firmware Engineer, Tokyo)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sel-accomplice">2. RACK 9 HARDWARE ACCOMPLICE (WHO FLASHED FPGA &amp; CLONED THE VAULT HSM?)</label>
+            <select id="sel-accomplice" class="select-box">
+              <option value="">-- Select Rack 9 Accomplice --</option>
+              <option value="marcus">Marcus Thorne (VP Low-Latency Infrastructure)</option>
+              <option value="kenji">Kenji Sato (Lead FPGA Firmware Engineer)</option>
+              <option value="bot">External Unattended Arbitrage Bot</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sel-mechanism">3. ROOT MECHANISM OF THE 14.02 ms IMPOSSIBILITY</label>
+            <select id="sel-mechanism" class="select-box">
+              <option value="">-- Select Technical Mechanism --</option>
+              <option value="ptp">Local Rack-9 Port-44 Loopback + -142.38 ms PTP Clock Spoof Firmware</option>
+              <option value="microwave">Experimental Trans-Eurasian Shortwave Microwave Link</option>
+              <option value="outage">Tokyo Exchange Clock Drift During Submarine Cable Outage</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <button class="btn btn-primary" id="btn-submit-verdict" type="button">ISSUE FCA AUDIT WARRANT</button>
+            <span class="mono" style="font-size:12px;color:var(--text-dim);" id="verdict-readiness"></span>
+          </div>
+        </div>
+        <div id="ending-container" class="hidden"></div>
+      </section>
+    </main>
+
+    <!-- RIGHT SIDEBAR: PERSISTENT EVIDENCE BOARD + HINTS + SAVE CODE -->
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-hdr" style="margin-bottom:10px;padding-bottom:8px;">
+          <h3 class="panel-title" style="font-size:14px;">EVIDENCE BOARD</h3>
+          <span class="mono" style="font-size:11px;color:#4ade80;" id="board-count">0 / 5 PINNED</span>
+        </div>
+        <div id="evidence-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr" style="margin-bottom:10px;padding-bottom:8px;">
+          <h3 class="panel-title" style="font-size:14px;">3-TIER HINT ENGINE</h3>
+          <span class="mono" style="font-size:11px;color:var(--amber);" id="hint-tier-label">TIER 0/3</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-dim);margin:0 0 10px;">
+          Stuck on a log or alibi? Escalate from a light nudge to an exact contradiction match.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-amber btn-sm" id="btn-hint" type="button" style="flex:1;">REQUEST HINT</button>
+          <button class="btn btn-sm" id="btn-hint-reset" type="button">RESET TIER</button>
+        </div>
+        <div id="hint-output" class="mono" style="font-size:12px;color:#fde68a;margin-top:10px;display:none;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr" style="margin-bottom:10px;padding-bottom:8px;">
+          <h3 class="panel-title" style="font-size:14px;">8-CHAR SAVE CODE</h3>
+          <span class="mono" style="font-size:11px;color:var(--cyan);">AUTO-SAVED</span>
+        </div>
+        <div class="save-row">
+          <input type="text" id="save-code-display" class="save-input" readonly aria-label="Current 8-character Save Code">
+          <button class="btn btn-sm" id="btn-copy-code" type="button">COPY</button>
+        </div>
+        <div class="save-row">
+          <input type="text" id="save-code-input" class="save-input" maxlength="8" placeholder="LOAD 8-CHAR" aria-label="Enter 8-character Save Code">
+          <button class="btn btn-primary btn-sm" id="btn-load-code" type="button">LOAD</button>
+        </div>
+        <button class="btn btn-sm" id="btn-reset-game" type="button" style="width:100%;margin-top:8px;">NEW INVESTIGATION</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- RETRO INTERACTIVE TERMINAL PROMPT (DESKTOP + MOBILE CHIPS) -->
+  <section class="cli-panel" aria-label="Forensic Terminal Console">
+    <div id="cli-output" class="cli-output">elena@ld4-core-09:~$ audit --init rack9
+[OK] Mounted 5 read-only forensic logs and 3 witness transcripts. Type 'help' or tap a quick command.</div>
+    <form id="cli-form" class="cli-form">
+      <input type="text" id="cli-input" class="cli-input" placeholder="Type command: help, logs, trace, interrogate, hint, verdict..." autocomplete="off">
+      <button type="submit" class="btn btn-primary">RUN</button>
+    </form>
+    <div class="cli-chips">
+      <button class="cli-chip" type="button" data-cmd="help">help</button>
+      <button class="cli-chip" type="button" data-cmd="logs">logs</button>
+      <button class="cli-chip" type="button" data-cmd="trace">trace</button>
+      <button class="cli-chip" type="button" data-cmd="interrogate">interrogate</button>
+      <button class="cli-chip" type="button" data-cmd="hint">hint</button>
+      <button class="cli-chip" type="button" data-cmd="verdict">verdict</button>
+    </div>
+  </section>
+
+  <footer class="footer-note">
+    RACK 9: The 14-Millisecond Alibi • Official Elena Park Cyber-Thriller Prequel • Laabe Studio (QuanTong Master Inc) • 100% Silent Single-File HTML5
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_rack9_14ms_v1";
+  var ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  var EVIDENCE_DEFS = [
+    {
+      id: "EV01",
+      bit: 0,
+      short: "EV-01: 14.02ms Order Delta",
+      detail: "Order #TK-9041 logged in LD4-CORE-09 just 14.02 ms after trigger quote while claiming Tokyo TSE origin ($18.4M sweep)."
+    },
+    {
+      id: "EV02",
+      bit: 1,
+      short: "EV-02: 156.4ms Fiber Floor & Port-44 Loopback",
+      detail: "Trans-Eurasian optical physics floor is 156.40 ms RTT. Dark-fiber loopback Rack-9-Port-44 spoofed Tokyo AS-9821 locally (0.08 ms RTT)."
+    },
+    {
+      id: "EV03",
+      bit: 2,
+      short: "EV-03: Cage 9 Mantrap Dual Weight (154.2 kg)",
+      detail: "Marcus Thorne (79.8 kg) swiped alone at 02:11:04 UTC, but mantrap floor registered 154.2 kg—two adults entered Cage 9 alongside a manual badge bypass."
+    },
+    {
+      id: "EV04",
+      bit: 3,
+      short: "EV-04: -142.38ms PTP Firmware & Vault HSM",
+      detail: "NIC eth9-fpga flashed with firmware_v4.9_spoof.bin (-142.38 ms PTP offset) using Kenji's retired #HSM-KS-07 stored in London Infra Vault."
+    },
+    {
+      id: "EV05",
+      bit: 4,
+      short: "EV-05: Pre-Crash Risk Override #CHG-9914",
+      detail: "Sloane Mercer's YubiKey signed emergency risk override #CHG-9914 at 02:13:45 UTC—15 seconds BEFORE the 02:14:00 flash crash—routing $18.4M to CL-884-MERIDIAN."
+    }
+  ];
+
+  var LOGS = [
+    {
+      id: "log1",
+      tab: "LOG-01 ORDER BOOK",
+      title: "LD4-CORE-09 Matching Engine — Dark Pool Order Book",
+      evId: "EV01",
+      svg: '<svg viewBox="0 0 700 130" width="100%" height="auto"><rect width="700" height="130" fill="#060a0e"/><text x="14" y="20" fill="#4ade80" font-family="monospace" font-size="11">ORDER BOOK DEPTH // LD4-CORE-09 (02:13:58 - 02:14:02 UTC)</text><polyline points="20,42 130,40 240,44 330,39 360,42 380,108 490,104 600,110 680,106" fill="none" stroke="#ef4444" stroke-width="3"/><polyline points="20,42 130,40 240,44 330,39 360,42" fill="none" stroke="#22c55e" stroke-width="3"/><circle cx="380" cy="108" r="7" fill="none" stroke="#f59e0b" stroke-width="2.5"/><text x="396" y="88" fill="#fde68a" font-family="monospace" font-size="11">02:14:00.014 — #TK-9041 (-$18.4M)</text><text x="396" y="103" fill="#fca5a5" font-family="monospace" font-size="11">DELTA = 14.02 ms (TOKYO TAG)</text></svg>',
+      lines: [
+        { text: "02:13:59.880 UTC | LD4-BOOK | Liquidity steady: GBP/JPY spread 0.4 bps, 412 active quotes.", anomaly: false },
+        { text: "02:14:00.000 UTC | LD4-CORE | Institutional anchor quote #Q-7712 posted on Canary Wharf Rack 9.", anomaly: false },
+        { text: "02:14:00.014 UTC | MATCH-EX | ORDER #TK-9041 [ORIGIN: TOKYO-TSE] executed $18.4M sweep in 14.02 ms delta.", anomaly: true },
+        { text: "02:14:00.410 UTC | RISK-MON | Automated circuit breaker bypassed under active ticket #CHG-9914.", anomaly: false }
+      ]
+    },
+    {
+      id: "log2",
+      tab: "LOG-02 FIBER ROUTE",
+      title: "Trans-Eurasian BGP & Optical Fiber Latency Table",
+      evId: "EV02",
+      svg: '<svg viewBox="0 0 700 130" width="100%" height="auto"><rect width="700" height="130" fill="#060a0e"/><text x="14" y="20" fill="#38bdf8" font-family="monospace" font-size="11">BGP OPTICAL PATH AUDIT // LONDON LD4 &lt;-&gt; TOKYO TSE (9,560 km)</text><rect x="20" y="34" width="310" height="22" fill="#0f293a" stroke="#38bdf8"/><text x="28" y="49" fill="#bae6fd" font-family="monospace" font-size="11">Submarine North Fiber: 156.40 ms RTT [OK]</text><rect x="20" y="64" width="360" height="22" fill="#0f293a" stroke="#38bdf8"/><text x="28" y="79" fill="#bae6fd" font-family="monospace" font-size="11">Siberian Terrestrial : 162.10 ms RTT [OK]</text><rect x="20" y="94" width="490" height="24" fill="#450a0a" stroke="#ef4444"/><text x="28" y="110" fill="#fecaca" font-family="monospace" font-size="11">Rack-9-Port-44 LOOPBACK: 0.08 ms RTT [SPOOFED AS-9821!]</text></svg>',
+      lines: [
+        { text: "PATH-01 | London LD4 <-> Tokyo TSE (Arctic Optical)  | Distance: 9,560 km | Min Physics RTT: 156.40 ms", anomaly: false },
+        { text: "PATH-02 | London LD4 <-> Tokyo TSE (Siberian Rail)   | Distance: 10,120 km | Observed RTT: 162.10 ms", anomaly: false },
+        { text: "PATH-03 | Shortwave Experimental Relay (Status: OFF) | Decommissioned 2025-11 due to ionospheric jitter.", anomaly: false },
+        { text: "PORT-44 | LOCAL DARK-FIBER LOOPBACK on Rack-9-Port-44 | Observed RTT: 0.08 ms | BGP Header: SPOOFED TOKYO AS-9821.", anomaly: true }
+      ]
+    },
+    {
+      id: "log3",
+      tab: "LOG-03 CAGE 9 BADGE",
+      title: "Cage 9 Biometric Access & Mantrap Pressure Audit",
+      evId: "EV03",
+      svg: '<svg viewBox="0 0 700 130" width="100%" height="auto"><rect width="700" height="130" fill="#060a0e"/><text x="14" y="20" fill="#f59e0b" font-family="monospace" font-size="11">CAGE 9 MANTRAP FLOOR SCALE // SINGLE-OCCUPANCY THRESHOLD: 115.0 KG</text><rect x="24" y="42" width="180" height="32" fill="#14532d" stroke="#22c55e"/><text x="34" y="62" fill="#dcfce7" font-family="monospace" font-size="12">BADGE: M. THORNE (79.8kg)</text><rect x="240" y="42" width="420" height="32" fill="#450a0a" stroke="#ef4444"/><text x="252" y="62" fill="#fecaca" font-family="monospace" font-size="12">RECORDED LOAD: 154.2 KG (+74.4 KG TAILGATER!)</text><text x="24" y="102" fill="#94a3b8" font-family="monospace" font-size="11">NOTE: Security Dispatch manually suppressed dual-weight alarm for VIP badge override.</text></svg>',
+      lines: [
+        { text: "01:58:12 UTC | LOBBY-NORTH | Security guard shift rotation logged; CCTV camera C9-B undergoing scheduled reboot.", anomaly: false },
+        { text: "02:11:04 UTC | CAGE-9-DOOR | Biometric swipe: Marcus Thorne (Baseline 79.8 kg) — Mantrap load: 154.2 kg (DUAL ENTRY, alarm manually suppressed).", anomaly: true },
+        { text: "02:11:19 UTC | GARAGE-GATE | Sloane Mercer badge shows OFF-SITE status via manual dispatch override code #VIP-04.", anomaly: false },
+        { text: "02:16:40 UTC | CAGE-9-EXIT | Mantrap exit cycle recorded: 154.1 kg exiting toward private executive elevator.", anomaly: false }
+      ]
+    },
+    {
+      id: "log4",
+      tab: "LOG-04 FPGA / PTP",
+      title: "PTP Hardware Clock Sync & Rack 9 FPGA Firmware Diff",
+      evId: "EV04",
+      svg: '<svg viewBox="0 0 700 130" width="100%" height="auto"><rect width="700" height="130" fill="#060a0e"/><text x="14" y="20" fill="#4ade80" font-family="monospace" font-size="11">PTP IEEE-1588 TIMESTAMP AUDIT // NIC eth9-fpga (RACK 9)</text><text x="20" y="48" fill="#cbd5e1" font-family="monospace" font-size="12">02:12:18 UTC  firmware_v4.8_prod.bin   offset:   0.00 ms  [VERIFIED]</text><rect x="16" y="60" width="668" height="28" fill="#451a03" stroke="#f59e0b"/><text x="24" y="79" fill="#fde68a" font-family="monospace" font-size="12">02:12:19 UTC  firmware_v4.9_spoof.bin  offset: -142.38 ms  [KEY: #HSM-KS-07]</text><text x="20" y="110" fill="#fca5a5" font-family="monospace" font-size="11">MATH: 156.40 ms (Real Fiber) - 142.38 ms (Spoof Offset) = 14.02 ms Phantom Alibi!</text></svg>',
+      lines: [
+        { text: "02:00:00 UTC | PTP-MASTER | GPS rubidium grandmaster locked within +/- 0.002 ms across LD4 racks 1-8.", anomaly: false },
+        { text: "02:12:19 UTC | FPGA-FLASH | NIC eth9-fpga loaded firmware_v4.9_spoof.bin (-142.38 ms clock offset) signed with retired key #HSM-KS-07 (London Infra Vault custody).", anomaly: true },
+        { text: "02:14:05 UTC | FPGA-FLASH | Auto-rollback script restored firmware_v4.8_prod.bin 5 seconds after crash.", anomaly: false },
+        { text: "HSM-VAULT-LOG | 48h PRIOR | Kenji Sato surrendered #HSM-KS-07 to VP Infrastructure Vault before Tokyo flight.", anomaly: false }
+      ]
+    },
+    {
+      id: "log5",
+      tab: "LOG-05 ESCROW TRACE",
+      title: "Dark Pool Settlement & Emergency Override Ticket Audit",
+      evId: "EV05",
+      svg: '<svg viewBox="0 0 700 130" width="100%" height="auto"><rect width="700" height="130" fill="#060a0e"/><text x="14" y="20" fill="#f59e0b" font-family="monospace" font-size="11">SETTLEMENT TIMELINE // TICKET #CHG-9914 vs. FLASH CRASH EXECUTION</text><line x1="40" y1="68" x2="660" y2="68" stroke="#334155" stroke-width="3"/><circle cx="170" cy="68" r="9" fill="#ef4444"/><text x="170" y="48" text-anchor="middle" fill="#fecaca" font-family="monospace" font-size="11">02:13:45 UTC</text><text x="170" y="96" text-anchor="middle" fill="#fde68a" font-family="monospace" font-size="11">SLOANE SIGNS #CHG-9914</text><text x="170" y="112" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10">(-15 SEC PRE-CRASH!)</text><circle cx="480" cy="68" r="9" fill="#22c55e"/><text x="480" y="48" text-anchor="middle" fill="#bbf7d0" font-family="monospace" font-size="11">02:14:00.014 UTC</text><text x="480" y="96" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="11">$18.4M -&gt; CL-884-MERIDIAN</text></svg>',
+      lines: [
+        { text: "02:13:10 UTC | CLEARING | Standard overnight liquidity ceiling set to $2.0M per single counterparty fill.", anomaly: false },
+        { text: "02:13:45 UTC | RISK-DESK | Emergency ticket #CHG-9914 signed by Sloane Mercer YubiKey—disabling circuit breakers 15 seconds BEFORE the 02:14:00 crash.", anomaly: true },
+        { text: "02:14:00.019 UTC | SETTLE | $18,400,000 net profit swept to Cayman synthetic shell CL-884-MERIDIAN.", anomaly: false },
+        { text: "02:15:30 UTC | AUDIT-BOT | Counterparty beneficial-owner lookup blocked under Risk Head executive hold.", anomaly: false }
+      ]
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "marcus",
+      name: "Marcus Thorne",
+      role: "VP of Low-Latency Infrastructure (Canary Wharf, London)",
+      summary: "Controls physical keys to Cage 9, Rack 9 optical cross-connects, and the Infrastructure HSM Vault.",
+      claims: [
+        {
+          id: "C0",
+          bit: 0,
+          quote: "\"Fourteen milliseconds isn't a crime—our new experimental shortwave microwave link from Tokyo shaved off the fiber latency.\"",
+          correctEv: "EV02",
+          shatterText: "CONTRADICTION PROVEN! Log-02 proves the shortwave link was decommissioned in 2025, light-in-fiber cannot beat 156.40 ms RTT, and Rack-9-Port-44 ran a local 0.08 ms dark-fiber loopback spoofing Tokyo AS-9821."
+        },
+        {
+          id: "C1",
+          bit: 1,
+          quote: "\"Yes, I swiped into Cage 9 at 02:11 UTC for routine clock checks, but I was completely alone in that room.\"",
+          correctEv: "EV03",
+          shatterText: "ALIBI SHATTERED! Cage 9's mantrap scale registered 154.2 kg—nearly double Marcus's 79.8 kg baseline—proving a second executive tailgated inside with him."
+        }
+      ]
+    },
+    {
+      id: "kenji",
+      name: "Kenji Sato",
+      role: "Lead FPGA Firmware Engineer (Tokyo / London Rotation)",
+      summary: "Designed the production v4.8 PTP timestamping stack; currently in Tokyo. His retired HSM key signed the rogue patch.",
+      claims: [
+        {
+          id: "C2",
+          bit: 2,
+          quote: "\"Wait—my dev key #HSM-KS-07 signed that firmware? Impossible! I surrendered it to the London Infra Vault 48 hours before flying to Tokyo. Check the PTP diff!\"",
+          correctEv: "EV04",
+          shatterText: "KEY WITNESS VERIFIED! Log-04 confirms #HSM-KS-07 was surrendered to Marcus's London Vault 48 hours prior and used locally on eth9-fpga to inject a -142.38 ms spoof offset. Kenji was framed as the fall guy!"
+        }
+      ]
+    },
+    {
+      id: "sloane",
+      name: "Sloane Mercer",
+      role: "Head of Clearing Risk & Desk Ops (Canary Wharf)",
+      summary: "Holds executive override authority over circuit breakers and dark-pool settlement holds.",
+      claims: [
+        {
+          id: "C3",
+          bit: 3,
+          quote: "\"Ticket #CHG-9914 was a reactive emergency safeguard I signed AFTER the 02:14 flash crash to stabilize clearing liquidity.\"",
+          correctEv: "EV05",
+          shatterText: "SMOKING GUN! Log-05 proves Sloane's YubiKey signed #CHG-9914 at 02:13:45 UTC—a full 15 seconds BEFORE the flash crash triggered—specifically to let $18.4M sweep cleanly to CL-884-MERIDIAN."
+        },
+        {
+          id: "C4",
+          bit: 4,
+          quote: "\"I never set foot near Cage 9 tonight. My corporate badge clearly shows me off-site in the Canary Wharf garage.\"",
+          correctEv: "EV03",
+          shatterText: "COVER BLOWN! Log-03 shows a manual #VIP-04 badge override faked her off-site status while Cage 9's mantrap caught 154.2 kg (Marcus 79.8 kg + Sloane ~74.4 kg) entering together at 02:11 UTC!"
+        }
+      ]
+    }
+  ];
+
+  var state = {
+    view: "overview",
+    activeLog: "log1",
+    activeSuspect: "marcus",
+    evMask: 0,      // 5 bits
+    claimMask: 0,   // 5 bits
+    hintTier: 0,    // 0..3
+    ending: null
+  };
+
+  function hasEv(evId) {
+    for (var i = 0; i < EVIDENCE_DEFS.length; i++) {
+      if (EVIDENCE_DEFS[i].id === evId) {
+        return (state.evMask & (1 << EVIDENCE_DEFS[i].bit)) !== 0;
+      }
+    }
+    return false;
+  }
+
+  function setEv(evId) {
+    for (var i = 0; i < EVIDENCE_DEFS.length; i++) {
+      if (EVIDENCE_DEFS[i].id === evId) {
+        state.evMask |= (1 << EVIDENCE_DEFS[i].bit);
+        return EVIDENCE_DEFS[i];
+      }
+    }
+    return null;
+  }
+
+  function hasClaim(bit) {
+    return (state.claimMask & (1 << bit)) !== 0;
+  }
+
+  function countBits(mask, maxBits) {
+    var c = 0;
+    for (var i = 0; i < maxBits; i++) {
+      if (mask & (1 << i)) c++;
+    }
+    return c;
+  }
+
+  // Deterministic 8-char Save Code encoder/decoder: "R9" + 5 Base32 payload chars + 1 checksum char
+  function encodeSaveCode() {
+    var viewIdx = { overview: 0, logs: 1, interrogate: 2, verdict: 3 }[state.view] || 0;
+    // Pack: evMask (5 bits) | claimMask (5 bits) | hintTier (2 bits) | viewIdx (2 bits) => 14 bits -> spread cleanly across 5 chars with salt
+    var payload = (state.evMask & 31) | ((state.claimMask & 31) << 5) | ((state.hintTier & 3) << 10) | ((viewIdx & 3) << 12);
+    var c0 = ALPHABET[(payload) & 31];
+    var c1 = ALPHABET[(payload >> 5) & 31];
+    var c2 = ALPHABET[(payload >> 10) & 31];
+    var c3 = ALPHABET[((state.evMask ^ 19) + state.claimMask) & 31];
+    var c4 = ALPHABET[((state.claimMask ^ 11) + state.hintTier * 3) & 31];
+    var body = "R9" + c0 + c1 + c2 + c3 + c4;
+    var chk = 0;
+    for (var i = 0; i < body.length; i++) {
+      chk = (chk + body.charCodeAt(i) * (i + 3)) & 31;
+    }
+    return body + ALPHABET[chk];
+  }
+
+  function decodeSaveCode(raw) {
+    var code = String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length !== 8 || code.slice(0, 2) !== "R9") return null;
+    var body = code.slice(0, 7);
+    var chk = 0;
+    for (var i = 0; i < body.length; i++) {
+      chk = (chk + body.charCodeAt(i) * (i + 3)) & 31;
+    }
+    if (ALPHABET[chk] !== code.charAt(7)) return null;
+    var v0 = ALPHABET.indexOf(code.charAt(2));
+    var v1 = ALPHABET.indexOf(code.charAt(3));
+    var v2 = ALPHABET.indexOf(code.charAt(4));
+    if (v0 < 0 || v1 < 0 || v2 < 0) return null;
+    var payload = v0 | (v1 << 5) | (v2 << 10);
+    var evM = payload & 31;
+    var clM = (payload >> 5) & 31;
+    var ht = (payload >> 10) & 3;
+    var vw = (payload >> 12) & 3;
+    var views = ["overview", "logs", "interrogate", "verdict"];
+    return { evMask: evM, claimMask: clM, hintTier: ht, view: views[vw] || "overview" };
+  }
+
+  function persistState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        view: state.view,
+        activeLog: state.activeLog,
+        activeSuspect: state.activeSuspect,
+        evMask: state.evMask,
+        claimMask: state.claimMask,
+        hintTier: state.hintTier
+      }));
+    } catch (e) {
+      // Safe fallback in restricted sandboxes
+    }
+    var disp = document.getElementById("save-code-display");
+    if (disp) disp.value = encodeSaveCode();
+  }
+
+  function loadPersistedState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.evMask === "number") {
+        state.evMask = parsed.evMask & 31;
+        state.claimMask = (parsed.claimMask || 0) & 31;
+        state.hintTier = Math.min(3, Math.max(0, parsed.hintTier || 0));
+        if (parsed.activeLog) state.activeLog = parsed.activeLog;
+        if (parsed.activeSuspect) state.activeSuspect = parsed.activeSuspect;
+        if (parsed.view) state.view = parsed.view;
+      }
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+
+  function setFeedback(msg, kind) {
+    var box = document.getElementById("feedback-box");
+    box.className = "feedback-banner" + (kind ? " " + kind : "");
+    box.textContent = msg;
+  }
+
+  function logCli(text) {
+    var out = document.getElementById("cli-output");
+    out.textContent += "\n" + text;
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function setView(viewName) {
+    state.view = viewName;
+    var views = ["overview", "logs", "interrogate", "verdict"];
+    for (var i = 0; i < views.length; i++) {
+      var v = views[i];
+      var sec = document.getElementById("view-" + v);
+      var btn = document.getElementById("nav-" + v);
+      if (v === viewName) {
+        sec.classList.remove("hidden");
+        btn.classList.add("active");
+      } else {
+        sec.classList.add("hidden");
+        btn.classList.remove("active");
+      }
+    }
+    persistState();
+    renderAll();
+  }
+
+  function renderEvidenceBoard() {
+    var evCount = countBits(state.evMask, 5);
+    var clCount = countBits(state.claimMask, 5);
+    document.getElementById("chip-evidence").textContent = "EVIDENCE: " + evCount + "/5";
+    document.getElementById("chip-alibis").textContent = "ALIBIS BROKEN: " + clCount + "/5";
+    document.getElementById("board-count").textContent = evCount + " / 5 PINNED";
+
+    var firstBtn = document.getElementById("btn-first-pin");
+    if (firstBtn) {
+      if (hasEv("EV01")) {
+        firstBtn.textContent = "PINNED: EV-01 (14.02ms)";
+        firstBtn.className = "btn btn-primary";
+      } else {
+        firstBtn.textContent = "FLAG 14ms IMPOSSIBILITY";
+        firstBtn.className = "btn btn-red";
+      }
+    }
+
+    var list = document.getElementById("evidence-list");
+    var html = "";
+    for (var i = 0; i < EVIDENCE_DEFS.length; i++) {
+      var ev = EVIDENCE_DEFS[i];
+      var unlocked = hasEv(ev.id);
+      html += '<div class="ev-item ' + (unlocked ? "unlocked" : "locked") + '">';
+      html += '<div class="ev-code">' + (unlocked ? "[PINNED] " : "[LOCKED] ") + ev.short + "</div>";
+      html += '<div style="margin-top:3px;color:' + (unlocked ? "#d1fae5" : "#64748b") + ';">' +
+        (unlocked ? ev.detail : "Inspect Log-0" + (i + 1) + " and flag the anomalous line.") + "</div>";
+      html += "</div>";
+    }
+    list.innerHTML = html;
+
+    var readiness = document.getElementById("verdict-readiness");
+    if (readiness) {
+      readiness.textContent = "File strength: " + evCount + "/5 logs pinned, " + clCount + "/5 witness statements confronted.";
+    }
+  }
+
+  function renderLogs() {
+    var tabsEl = document.getElementById("log-tabs");
+    var tabHtml = "";
+    var activeObj = LOGS[0];
+    for (var i = 0; i < LOGS.length; i++) {
+      var lg = LOGS[i];
+      if (lg.id === state.activeLog) activeObj = lg;
+      var done = hasEv(lg.evId);
+      tabHtml += '<button type="button" class="subtab ' +
+        (lg.id === state.activeLog ? "active " : "") +
+        (done ? "verified" : "") +
+        '" data-log="' + lg.id + '">' + lg.tab + (done ? " ✓" : "") + "</button>";
+    }
+    tabsEl.innerHTML = tabHtml;
+
+    var viewer = document.getElementById("log-viewer");
+    var evUnlocked = hasEv(activeObj.evId);
+    var vHtml = '<div class="mono" style="font-size:13.5px;color:#f8fafc;margin-bottom:10px;font-weight:700;">' + activeObj.title + "</div>";
+    vHtml += '<div class="svg-frame">' + activeObj.svg + "</div>";
+    vHtml += '<div class="log-table">';
+    for (var j = 0; j < activeObj.lines.length; j++) {
+      var ln = activeObj.lines[j];
+      var isHit = ln.anomaly && evUnlocked;
+      vHtml += '<button type="button" class="log-line ' + (isHit ? "flagged-ok" : "") + '" data-log-id="' + activeObj.id + '" data-line-idx="' + j + '">';
+      vHtml += "<span>" + ln.text + "</span>";
+      vHtml += '<span class="line-tag">' + (isHit ? "VERIFIED" : "FLAG") + "</span>";
+      vHtml += "</button>";
+    }
+    vHtml += "</div>";
+    viewer.innerHTML = vHtml;
+  }
+
+  function renderSuspects() {
+    var tabsEl = document.getElementById("suspect-tabs");
+    var tabHtml = "";
+    var activeSus = SUSPECTS[0];
+    for (var i = 0; i < SUSPECTS.length; i++) {
+      var s = SUSPECTS[i];
+      if (s.id === state.activeSuspect) activeSus = s;
+      var allBroken = true;
+      for (var k = 0; k < s.claims.length; k++) {
+        if (!hasClaim(s.claims[k].bit)) allBroken = false;
+      }
+      tabHtml += '<button type="button" class="subtab ' +
+        (s.id === state.activeSuspect ? "active " : "") +
+        (allBroken ? "verified" : "") +
+        '" data-suspect="' + s.id + '">' + s.name.toUpperCase() + (allBroken ? " ✓" : "") + "</button>";
+    }
+    tabsEl.innerHTML = tabHtml;
+
+    var unlockedEvs = [];
+    for (var e = 0; e < EVIDENCE_DEFS.length; e++) {
+      if (hasEv(EVIDENCE_DEFS[e].id)) unlockedEvs.push(EVIDENCE_DEFS[e]);
+    }
+
+    var html = '<div class="suspect-card">';
+    html += '<div class="suspect-meta"><div><strong style="font-size:16px;color:#f0fdf4;">' + activeSus.name + '</strong>';
+    html += '<div class="mono" style="font-size:12px;color:var(--amber);">' + activeSus.role + "</div></div></div>";
+    html += '<p style="font-size:13.5px;color:#cbd5e1;margin:0 0 10px;">' + activeSus.summary + "</p>";
+
+    for (var c = 0; c < activeSus.claims.length; c++) {
+      var cl = activeSus.claims[c];
+      var broken = hasClaim(cl.bit);
+      html += '<div class="claim-card ' + (broken ? "shattered" : "") + '">';
+      html += '<p class="claim-quote">' + cl.quote + "</p>";
+      if (broken) {
+        html += '<div class="mono" style="font-size:12.5px;color:#86efac;">' + cl.shatterText + "</div>";
+      } else {
+        html += '<div class="confront-row">';
+        html += '<select class="select-box" id="sel-ev-' + cl.id + '">';
+        html += '<option value="">-- Select Pinned Evidence (' + unlockedEvs.length + ' available) --</option>';
+        for (var u = 0; u < unlockedEvs.length; u++) {
+          html += '<option value="' + unlockedEvs[u].id + '">' + unlockedEvs[u].short + "</option>";
+        }
+        html += "</select>";
+        html += '<button type="button" class="btn btn-amber" data-confront="' + cl.id + '">CONFRONT CLAIM</button>';
+        html += "</div>";
+      }
+      html += "</div>";
+    }
+    html += "</div>";
+    document.getElementById("suspect-viewer").innerHTML = html;
+  }
+
+  function computeHint(tier) {
+    // Find first missing evidence, then first unshattered claim, then warrant advice
+    for (var i = 0; i < LOGS.length; i++) {
+      if (!hasEv(LOGS[i].evId)) {
+        if (tier === 1) return "TIER 1 NUDGE: You still have unpinned anomalies in the server logs. Check timestamps, physical distance limits, and access weights.";
+        if (tier === 2) return "TIER 2 POINTER: Open [" + LOGS[i].tab + "] and look for the line that breaks physics, security policy, or clock sequence.";
+        var targetLine = "";
+        for (var j = 0; j < LOGS[i].lines.length; j++) {
+          if (LOGS[i].lines[j].anomaly) targetLine = LOGS[i].lines[j].text;
+        }
+        return "TIER 3 DIRECT MATCH: In [" + LOGS[i].tab + "], click -> " + targetLine;
+      }
+    }
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      for (var c = 0; c < SUSPECTS[s].claims.length; c++) {
+        var cl = SUSPECTS[s].claims[c];
+        if (!hasClaim(cl.bit)) {
+          if (tier === 1) return "TIER 1 NUDGE: All 5 logs are pinned! Now confront the engineers in the Interrogation tab with your verified evidence.";
+          if (tier === 2) return "TIER 2 POINTER: Interrogate " + SUSPECTS[s].name + " and challenge their statement using your pinned logs.";
+          return "TIER 3 DIRECT MATCH: Confront " + SUSPECTS[s].name + " (" + cl.id + ") using [" + cl.correctEv + "].";
+        }
+      }
+    }
+    if (tier === 1) return "TIER 1 NUDGE: Your forensic file is complete! Head to the Warrant Desk to lock in the mastermind, accomplice, and mechanism.";
+    if (tier === 2) return "TIER 2 POINTER: Remember Kenji was framed with his vaulted HSM key; follow who signed #CHG-9914 before the crash and who entered Cage 9.";
+    return "TIER 3 DIRECT SOLUTION: Mastermind = Sloane Mercer | Accomplice = Marcus Thorne | Mechanism = Local Rack-9 Port-44 Loopback + -142.38 ms PTP Clock Spoof Firmware.";
+  }
+
+  function renderEnding(kind) {
+    var evCount = countBits(state.evMask, 5);
+    var clCount = countBits(state.claimMask, 5);
+    var boxClass = "ending-box";
+    var badge = "ENDING S // TRUE ENDING — S-RANK FORENSIC CLEARANCE";
+    var title = "The Rack 9 Syndicate Exposed";
+    var narrative =
+      "FCA marshals lock down Canary Wharf before the 03:00 UTC clearing bell. Confronted with the -142.38 ms eth9-fpga firmware diff, the 154.2 kg Cage 9 mantrap scale log, and the pre-crash #CHG-9914 YubiKey signature, Marcus Thorne flips immediately—handing over the Cayman escrow keys for CL-884-MERIDIAN. Sloane Mercer is intercepted at Heathrow, Kenji Sato is exonerated, and all $18,400,000 is clawed back before settlement finality. On Elena Park's desk, a new encrypted packet arrives from Tokyo: Rack 9 was only the prototype.";
+
+    if (kind === "A") {
+      boxClass = "ending-box rank-a";
+      badge = "ENDING A // PARTIAL JUSTICE — A-RANK CLEARANCE";
+      title = "The Scapegoat Protocol";
+      narrative =
+        "Your warrant exposes part of the Rack 9 tampering—enough to freeze Marcus Thorne's credentials and flag the impossible 14.02 ms timestamp. Yet without linking Sloane Mercer's pre-crash #CHG-9914 override and dual-entry Cage 9 audit, the clearing desk's executive mastermind quietly purges the Cayman shell trail before morning. The $18.4M vanishes into offshore liquidity, leaving Elena Park hunting a shadow across London and Tokyo.";
+    } else if (kind === "B") {
+      boxClass = "ending-box rank-b";
+      badge = "ENDING B // BLOWN COVER — B-RANK CLEARANCE";
+      title = "Blackout in Canary Wharf";
+      narrative =
+        "Your warrant misidentifies the culprit or physics mechanism. Innocent engineer Kenji Sato is detained in Tokyo while the real insiders trigger an emergency firmware wipe across LD4-CORE-09. Within seconds, Rack 9 goes dark, the $18.4M clearing sweep settles irreversibly, and Elena Park's audit terminal is revoked. Re-examine the 5 server logs and shatter every alibi to uncover the truth!";
+    }
+
+    var html = '<div class="' + boxClass + '">';
+    html += '<span class="rank-badge">' + badge + "</span>";
+    html += '<h2 style="margin:4px 0 10px;color:#f8fafc;">' + title + "</h2>";
+    html += '<p style="font-size:14px;color:#e2e8f0;margin:0 0 10px;">' + narrative + "</p>";
+    html += '<div class="mono" style="font-size:12px;color:#fde68a;margin-bottom:14px;">AUDIT SCORE: ' + evCount + "/5 LOGS PINNED • " + clCount + "/5 ALIBIS SHATTERED • HINT TIER: " + state.hintTier + "/3</div>";
+    html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">';
+    html += '<button type="button" class="btn btn-amber" id="btn-retry-verdict">REVISE WARRANT</button>';
+    html += '<button type="button" class="btn" id="btn-play-again">PLAY AGAIN</button>';
+    html += "</div>";
+
+    // 3-Way Non-Intrusive Cross-Store Funnel Cards
+    html += '<div class="sub-label" style="margin-top:6px;">CONTINUE ELENA PARK\'S INVESTIGATION &amp; STUDIO ECOSYSTEM</div>';
+    html += '<div class="funnel-grid">';
+
+    html += '<div class="funnel-card"><div><h4>Laabe Studio Official Hub &amp; Builder Kits</h4><p>Explore the full Laabe Studio catalog, developer toolkits, and our Deep Work Architecture analog minimalism soundtrack.</p></div>';
+    html += '<a class="funnel-link" href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">VISIT LAABE STUDIO →</a></div>';
+
+    html += '<div class="funnel-card"><div><h4>Elena Park Cyber-Thriller Trilogy &amp; Vault</h4><p>Read the complete trilogy (The Quantum Clearinghouse, The Tokyo Latency Protocol, The Canary Wharf Blackout) and grab creator packs.</p></div>';
+    html += '<a class="funnel-link" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">EXPLORE GUMROAD VAULT →</a></div>';
+
+    html += '<div class="funnel-card"><div><h4>Behind-the-Scenes Devlogs &amp; AI Teardowns</h4><p>Subscribe free on Substack for single-file HTML5 postmortems, local AI production teardowns, and Case 02 launch alerts.</p></div>';
+    html += '<a class="funnel-link" href="https://laabestudio.substack.com" target="_blank" rel="noopener noreferrer">READ ON SUBSTACK →</a></div>';
+
+    html += "</div></div>";
+
+    var wrap = document.getElementById("verdict-form-wrap");
+    var cont = document.getElementById("ending-container");
+    wrap.classList.add("hidden");
+    cont.innerHTML = html;
+    cont.classList.remove("hidden");
+  }
+
+  function renderAll() {
+    renderEvidenceBoard();
+    renderLogs();
+    renderSuspects();
+    document.getElementById("hint-tier-label").textContent = "TIER " + state.hintTier + "/3";
+    document.getElementById("save-code-display").value = encodeSaveCode();
+  }
+
+  // Event Delegation
+  document.addEventListener("click", function (evt) {
+    var target = evt.target;
+    if (!target) return;
+
+    var navBtn = target.closest("[data-view]");
+    if (navBtn) {
+      setView(navBtn.getAttribute("data-view"));
+      return;
+    }
+
+    var jumpBtn = target.closest("[data-jump]");
+    if (jumpBtn) {
+      var dest = jumpBtn.getAttribute("data-jump");
+      if (dest === "trace") {
+        state.activeLog = "log2";
+        setView("logs");
+        setFeedback("Loaded LOG-02: Trans-Eurasian BGP & Optical Route Table. Click the impossible local loopback line.", "");
+      } else {
+        setView(dest);
+      }
+      return;
+    }
+
+    if (target.id === "btn-first-pin") {
+      var pinned = setEv("EV01");
+      if (pinned) {
+        persistState();
+        renderAll();
+        setFeedback("PINNED EV-01: 14.02ms Order Delta! Now open SERVER LOGS (5) to uncover how the Tokyo signal was faked.", "ok");
+        logCli("[PINNED] EV-01: 14.02ms impossibility confirmed on Order #TK-9041.");
+      }
+      return;
+    }
+
+    var logTab = target.closest("[data-log]");
+    if (logTab) {
+      state.activeLog = logTab.getAttribute("data-log");
+      persistState();
+      renderLogs();
+      return;
+    }
+
+    var logLine = target.closest("[data-log-id]");
+    if (logLine) {
+      var lid = logLine.getAttribute("data-log-id");
+      var idx = parseInt(logLine.getAttribute("data-line-idx"), 10);
+      for (var i = 0; i < LOGS.length; i++) {
+        if (LOGS[i].id === lid) {
+          var lineObj = LOGS[i].lines[idx];
+          if (lineObj && lineObj.anomaly) {
+            var ev = setEv(LOGS[i].evId);
+            persistState();
+            renderAll();
+            setFeedback("ANOMALY VERIFIED & PINNED: " + ev.short + " — " + ev.detail, "ok");
+            logCli("[PINNED] " + ev.short);
+          } else {
+            logLine.classList.add("flagged-miss");
+            setFeedback("Baseline telemetry line — no direct contradiction here. Look for broken physics, rogue firmware, or pre-crash timestamps.", "err");
+          }
+          break;
+        }
+      }
+      return;
+    }
+
+    var susTab = target.closest("[data-suspect]");
+    if (susTab) {
+      state.activeSuspect = susTab.getAttribute("data-suspect");
+      persistState();
+      renderSuspects();
+      return;
+    }
+
+    var confBtn = target.closest("[data-confront]");
+    if (confBtn) {
+      var cid = confBtn.getAttribute("data-confront");
+      var sel = document.getElementById("sel-ev-" + cid);
+      var chosen = sel ? sel.value : "";
+      if (!chosen) {
+        setFeedback("Select a pinned evidence item first (inspect the 5 Server Logs to unlock evidence).", "err");
+        return;
+      }
+      for (var s = 0; s < SUSPECTS.length; s++) {
+        for (var c = 0; c < SUSPECTS[s].claims.length; c++) {
+          var cl = SUSPECTS[s].claims[c];
+          if (cl.id === cid) {
+            if (chosen === cl.correctEv) {
+              state.claimMask |= (1 << cl.bit);
+              persistState();
+              renderAll();
+              setFeedback(cl.shatterText, "ok");
+              logCli("[SHATTERED] " + SUSPECTS[s].name + " claim " + cid + " using " + chosen);
+            } else {
+              setFeedback("Evidence mismatch — " + chosen + " does not directly contradict this specific claim. Cross-check your Evidence Board.", "err");
+            }
+            return;
+          }
+        }
+      }
+      return;
+    }
+
+    if (target.id === "btn-hint") {
+      state.hintTier = Math.min(3, state.hintTier + 1);
+      var hText = computeHint(state.hintTier);
+      var hOut = document.getElementById("hint-output");
+      hOut.textContent = hText;
+      hOut.style.display = "block";
+      persistState();
+      renderAll();
+      setFeedback(hText, "hint");
+      return;
+    }
+
+    if (target.id === "btn-hint-reset") {
+      state.hintTier = 0;
+      document.getElementById("hint-output").style.display = "none";
+      persistState();
+      renderAll();
+      return;
+    }
+
+    if (target.id === "btn-copy-code") {
+      var codeVal = encodeSaveCode();
+      var inp = document.getElementById("save-code-display");
+      inp.value = codeVal;
+      inp.select();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(codeVal);
+        }
+      } catch (e) {}
+      setFeedback("Copied 8-character portable Save Code: " + codeVal, "ok");
+      return;
+    }
+
+    if (target.id === "btn-load-code") {
+      var rawCode = document.getElementById("save-code-input").value;
+      var decoded = decodeSaveCode(rawCode);
+      if (!decoded) {
+        setFeedback("Invalid 8-character Save Code. Codes begin with R9 and pass checksum verification.", "err");
+        return;
+      }
+      state.evMask = decoded.evMask;
+      state.claimMask = decoded.claimMask;
+      state.hintTier = decoded.hintTier;
+      state.view = decoded.view;
+      document.getElementById("save-code-input").value = "";
+      persistState();
+      setView(state.view);
+      setFeedback("Progress restored from Save Code (" + countBits(state.evMask, 5) + "/5 evidence, " + countBits(state.claimMask, 5) + "/5 alibis).", "ok");
+      return;
+    }
+
+    if (target.id === "btn-reset-game" || target.id === "btn-play-again") {
+      state.evMask = 0;
+      state.claimMask = 0;
+      state.hintTier = 0;
+      state.activeLog = "log1";
+      state.activeSuspect = "marcus";
+      state.ending = null;
+      document.getElementById("hint-output").style.display = "none";
+      document.getElementById("verdict-form-wrap").classList.remove("hidden");
+      document.getElementById("ending-container").classList.add("hidden");
+      document.getElementById("sel-mastermind").value = "";
+      document.getElementById("sel-accomplice").value = "";
+      document.getElementById("sel-mechanism").value = "";
+      persistState();
+      setView("overview");
+      setFeedback("Fresh audit session initialized. Flag the 14.02 ms anomaly to begin.", "");
+      return;
+    }
+
+    if (target.id === "btn-retry-verdict") {
+      document.getElementById("verdict-form-wrap").classList.remove("hidden");
+      document.getElementById("ending-container").classList.add("hidden");
+      return;
+    }
+
+    if (target.id === "btn-submit-verdict") {
+      var m = document.getElementById("sel-mastermind").value;
+      var a = document.getElementById("sel-accomplice").value;
+      var mech = document.getElementById("sel-mechanism").value;
+      if (!m || !a || !mech) {
+        setFeedback("Complete all three fields on the FCA Audit Warrant before submitting.", "err");
+        return;
+      }
+      var evCount = countBits(state.evMask, 5);
+      var clCount = countBits(state.claimMask, 5);
+      if (m === "sloane" && a === "marcus" && mech === "ptp") {
+        renderEnding(evCount >= 3 && clCount >= 2 ? "S" : "A");
+        setFeedback("FCA WARRANT EXECUTED — Review your forensic outcome below.", "ok");
+        logCli("[WARRANT] Executed against Sloane Mercer & Marcus Thorne (PTP Spoof).");
+      } else if (mech === "ptp" || a === "marcus" || m === "sloane") {
+        renderEnding("A");
+        setFeedback("PARTIAL WARRANT MATCH — One insider slipped through the clearing window.", "hint");
+        logCli("[WARRANT] Partial match executed (Ending A).");
+      } else {
+        renderEnding("B");
+        setFeedback("WARRANT FAILED — Wrong target allowed Rack 9 firmware wipe.", "err");
+        logCli("[WARRANT] Cover blown (Ending B).");
+      }
+      return;
+    }
+
+    var cliChip = target.closest("[data-cmd]");
+    if (cliChip) {
+      runCliCommand(cliChip.getAttribute("data-cmd"));
+      return;
+    }
+  });
+
+  function runCliCommand(raw) {
+    var cmd = String(raw || "").trim().toLowerCase();
+    if (!cmd) return;
+    logCli("elena@ld4-core-09:~$ " + cmd);
+    if (cmd === "help") {
+      logCli("Commands: help | overview | logs | trace | interrogate | board | hint | save | verdict | clear");
+    } else if (cmd === "overview" || cmd === "brief") {
+      setView("overview");
+      logCli("[OK] Switched to Briefing.");
+    } else if (cmd === "logs" || cmd === "inspect") {
+      setView("logs");
+      logCli("[OK] Mounted 5 server logs. Click anomalous lines to pin evidence.");
+    } else if (cmd === "trace" || cmd === "latency") {
+      state.activeLog = "log2";
+      setView("logs");
+      logCli("[TRACE] LD4 <-> TSE optical minimum: 156.40 ms RTT. Check Rack-9-Port-44.");
+    } else if (cmd === "interrogate" || cmd === "suspects") {
+      setView("interrogate");
+      logCli("[OK] Opened 3 engineer transcripts (Marcus, Kenji, Sloane).");
+    } else if (cmd === "board" || cmd === "evidence") {
+      logCli("[BOARD] " + countBits(state.evMask, 5) + "/5 logs pinned | " + countBits(state.claimMask, 5) + "/5 alibis broken.");
+    } else if (cmd === "hint") {
+      document.getElementById("btn-hint").click();
+      logCli("[HINT] Escalated to Tier " + state.hintTier + "/3.");
+    } else if (cmd === "save") {
+      logCli("[SAVE] Portable 8-char code: " + encodeSaveCode());
+    } else if (cmd === "verdict" || cmd === "warrant") {
+      setView("verdict");
+      logCli("[OK] FCA Emergency Warrant Desk ready.");
+    } else if (cmd === "clear") {
+      document.getElementById("cli-output").textContent = "elena@ld4-core-09:~$ clear\n[OK] Terminal buffer cleared.";
+    } else {
+      logCli("[ERR] Unknown command '" + cmd + "'. Type 'help' for valid audit commands.");
+    }
+  }
+
+  document.getElementById("cli-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var inp = document.getElementById("cli-input");
+    runCliCommand(inp.value);
+    inp.value = "";
+  });
+
+  loadPersistedState();
+  setView(state.view);
+})();
+</script>
+</body>
+</html>

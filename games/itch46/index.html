@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Q-Day Ledger: Harvest Now, Decrypt Later -- ITCH46 Cyber-Noir Forensics</title>
+<style>
+:root{
+  --bg:#060a14;--panel:#0d1426;--panel2:#111c33;--line:#1f3458;--cyan:#38e8ff;
+  --amber:#ffbe45;--rose:#ff5478;--emerald:#34f5a8;--text:#dbe8ff;--muted:#88a2c8;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:radial-gradient(circle at 18% 12%,#102042 0%,#060a14 58%,#03060c 100%);color:var(--text);font-family:var(--sans);min-height:100vh;padding:14px;line-height:1.5;}
+.shell{max-width:1240px;margin:0 auto;display:grid;gap:12px;}
+header{background:linear-gradient(135deg,#0d1730,#091022);border:1px solid var(--line);border-radius:10px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;}
+.brand h1{font-size:20px;letter-spacing:0.6px;color:#fff;}
+.brand h1 span{color:var(--cyan);}
+.brand p{font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:2px;}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.pill{background:#091124;border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-family:var(--mono);font-size:12px;color:var(--cyan);}
+.pill.warn{color:var(--amber);border-color:#574018;}
+.pill.ok{color:var(--emerald);border-color:#195941;}
+.btn{background:#122546;color:#e8f3ff;border:1px solid #2b548f;border-radius:6px;padding:6px 11px;font-family:var(--mono);font-size:12px;cursor:pointer;transition:all .15s;}
+.btn:hover{background:#1a3666;border-color:var(--cyan);}
+.btn.primary{background:#0d3b54;border-color:var(--cyan);color:#dffaff;}
+.btn.danger{background:#3d1424;border-color:var(--rose);color:#ffd5df;}
+.btn.active{background:#164a66;border-color:var(--emerald);color:#fff;}
+.main-grid{display:grid;grid-template-columns:1.35fr 0.95fr;gap:12px;}
+@media (max-width:960px){.main-grid{grid-template-columns:1fr;}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;}
+.card h2{font-size:14px;font-family:var(--mono);letter-spacing:0.8px;color:var(--cyan);text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+.acts{display:flex;flex-wrap:wrap;gap:6px;}
+.narrative{background:#080e1d;border:1px solid #182b4a;border-left:3px solid var(--cyan);border-radius:6px;padding:12px;font-size:13.5px;color:#d8e6ff;}
+.narrative strong{color:var(--amber);}
+.terminal{background:#040812;border:1px solid #1d3557;border-radius:8px;padding:10px;font-family:var(--mono);font-size:12px;min-height:230px;max-height:290px;overflow-y:auto;color:#aef7dc;white-space:pre-wrap;}
+.probe-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+@media (max-width:640px){.probe-grid{grid-template-columns:repeat(2,1fr);}}
+.probe-btn{text-align:left;padding:8px 9px;background:#0b1730;border:1px solid #243f6b;border-radius:6px;color:#d6ecff;font-family:var(--mono);font-size:11.5px;cursor:pointer;}
+.probe-btn:hover{border-color:var(--cyan);background:#102246;}
+.probe-btn.done{border-color:var(--emerald);background:#0a2520;color:#b8ffe0;}
+.probe-btn small{display:block;color:var(--muted);font-size:10px;margin-top:2px;}
+.suspect{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:10px;}
+.suspect-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;}
+.suspect-role{font-size:11px;color:var(--muted);margin:2px 0 6px;}
+.bar-bg{height:8px;background:#081020;border-radius:4px;overflow:hidden;border:1px solid #1f3354;}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--rose));transition:width .25s;}
+.gate{background:#0a152b;border:1px solid #213c68;border-radius:7px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.gate.armed{border-color:var(--emerald);background:#08221e;}
+.gate-info{font-size:12px;}
+.gate-info b{display:block;font-family:var(--mono);color:#fff;font-size:12px;}
+.gate-info span{color:var(--muted);font-size:11px;}
+.tribunal{background:#091124;border:1px solid #294675;border-radius:8px;padding:11px;}
+.tribunal-btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;}
+.ending-box{margin-top:9px;padding:10px;border-radius:6px;font-family:var(--mono);font-size:12px;display:none;}
+.ending-box.show{display:block;}
+.ending-S{background:#082b22;border:1px solid var(--emerald);color:#c7ffe8;}
+.ending-A{background:#0e253d;border:1px solid var(--cyan);color:#d7f4ff;}
+.ending-B{background:#2d220a;border:1px solid var(--amber);color:#ffebc2;}
+.ending-F{background:#340d1b;border:1px solid var(--rose);color:#ffd2dd;}
+footer{background:#091122;border:1px solid var(--line);border-radius:10px;padding:11px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);}
+.eco-links{display:flex;flex-wrap:wrap;gap:12px;}
+.eco-links a{color:var(--cyan);text-decoration:none;font-family:var(--mono);font-size:12px;border-bottom:1px dashed #2e6d8a;padding-bottom:1px;}
+.eco-links a:hover{color:#fff;border-bottom-color:var(--emerald);}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1><span>Q-DAY LEDGER</span> // Harvest Now, Decrypt Later</h1>
+      <p>ITCH46 Cyber-Noir Forensics | Post-Quantum CBOM + GitHub Actions pull_request_target + K8s NetPol</p>
+    </div>
+    <div class="hud">
+      <div class="pill" id="hudAct">ACT 1 / 4</div>
+      <div class="pill warn" id="hudClues">PROBES: 0 / 6</div>
+      <div class="pill ok" id="hudGates">QUANTUMGUARD: 0 / 3</div>
+      <button class="btn" id="btnSave" type="button">SAVE</button>
+      <button class="btn" id="btnLoad" type="button">LOAD</button>
+      <button class="btn danger" id="btnReset" type="button">RESET</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <section class="card">
+      <h2>
+        <span>Case Dossier &amp; Air-Gapped Forensic Console</span>
+        <span id="clockBadge">2028-07-18 03:11:09 UTC</span>
+      </h2>
+
+      <div class="acts" id="actTabs"></div>
+      <div class="narrative" id="actNarrative"></div>
+
+      <div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:6px;">
+          RUN AIR-GAPPED CLI PROBES (CLICK TO EXECUTE):
+        </div>
+        <div class="probe-grid" id="probeGrid"></div>
+      </div>
+
+      <div class="terminal" id="terminalOut"></div>
+    </section>
+
+    <aside class="card">
+      <h2><span>Suspect Exposure Matrix</span><span>3 PERSONS OF INTEREST</span></h2>
+      <div id="suspectList" style="display:grid;gap:8px;"></div>
+
+      <h2 style="margin-top:4px;"><span>QuantumGuard Live Remediation Gates</span><span>ZERO-DOWNTIME</span></h2>
+      <div id="gateList" style="display:grid;gap:7px;"></div>
+
+      <div class="tribunal">
+        <div style="font-family:var(--mono);font-size:12px;color:var(--amber);">
+          ACT 4 TRIBUNAL -- ISSUE FORMAL INDICTMENT
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">
+          Collect forensic proofs and arm all 3 QuantumGuard gates before locking the culprit to achieve Rank S.
+        </div>
+        <div class="tribunal-btns" id="tribunalBtns"></div>
+        <div class="ending-box" id="endingBox"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <div>Laabe Studio (QuanTong Master Inc) | 100% Offline Zero-CDN Single-File HTML5 | ITCH46</div>
+    <div class="eco-links">
+      <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free PQC CBOM &amp; GHA Auditor (tool_213)</a>
+      <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">QuantumGuard &amp; K8s NetPol Pro CLI (LS-103)</a>
+      <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #163 Deep Dive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch46_qday_ledger_v1";
+
+  var ACTS = [
+    {
+      id: 1,
+      label: "ACT 1: Cutover Night",
+      clock: "2028-07-18 03:11:09 UTC",
+      html: "<strong>03:11 UTC -- Zurich Quantum Vault Gateway (zrh-pqc-edge-01).</strong> Tonight was the mandatory FIPS 203/204 cutover to <strong>X25519MLKEM768</strong> hybrid TLS and <strong>ML-DSA-65</strong> root attestation. Instead, a shadow tap mirrored 480 GB of legacy <strong>RSA-2048</strong> handshakes out of the vault namespace while the published CBOM still reported 100% post-quantum compliance."
+    },
+    {
+      id: 2,
+      label: "ACT 2: CI/CD Poison",
+      clock: "2028-07-18 03:38:42 UTC",
+      html: "<strong>03:38 UTC -- GitHub Actions Control Plane.</strong> The tampered CBOM signature was minted by an official runner during an external fork PR. Inspecting the workflow AST reveals a privileged <strong>pull_request_target</strong> trigger checking out untrusted fork code (<code>github.event.pull_request.head.sha</code>) with write access to the PKI signing token."
+    },
+    {
+      id: 3,
+      label: "ACT 3: Egress Mirror",
+      clock: "2028-07-18 04:05:17 UTC",
+      html: "<strong>04:05 UTC -- Kubernetes Production Mesh.</strong> Harvest-Now-Decrypt-Later collectors require bulk ciphertext exfiltration. A quiet patch deleted the default-deny egress <strong>NetworkPolicy</strong> on <code>ns/pqc-vault</code> and opened UDP/443 + TCP/8443 to an unverified autonomous relay <code>198.51.100.77/32</code>."
+    },
+    {
+      id: 4,
+      label: "ACT 4: Tribunal",
+      clock: "2028-07-18 04:42:00 UTC",
+      html: "<strong>04:42 UTC -- Emergency Crypto Board.</strong> Cross-reference all six forensic probes against the three suspects, arm all three <strong>QuantumGuard</strong> remediation gates, and indict the insider who staged the RSA downgrade, <code>pull_request_target</code> injection, and egress mirror."
+    }
+  ];
+
+  var PROBES = [
+    {
+      id: "cbom-pqc-diff",
+      cmd: "cbom-pqc-diff",
+      hint: "Diff CycloneDX CBOM vs live cert chain",
+      weights: { vance: 25, korhonen: 15, kestrel: 5 },
+      output: [
+        "$ cbom-pqc-diff --ledger zrh-pqc-edge-01 --strict-fips203",
+        "[ALERT] Declared CBOM algorithm: ML-KEM-768 + ML-DSA-65 (signed 02:54 UTC)",
+        "[ALERT] Live gateway leaf cert : rsaEncryption-2048 (legacy fallback forced!)",
+        "[TRACE] CBOM override flag '--skip-live-probe' committed in release-pipeline v4.6",
+        "[NOTE ] Attestation key ID matches GitHub Actions runner token gha-rel-09."
+      ].join("\n")
+    },
+    {
+      id: "tls-hybrid-handshake",
+      cmd: "tls-hybrid-handshake",
+      hint: "Inspect ClientHello/ServerHello keyshare",
+      weights: { vance: 20, korhonen: 10, kestrel: 10 },
+      output: [
+        "$ tls-hybrid-handshake --target zrh-pqc-edge-01:443 --expect X25519MLKEM768",
+        "[PROBE] ClientHello offered: X25519MLKEM768 (0x11EC), X25519 (0x001D)",
+        "[ALERT] ServerHello forced : RSA-2048 static key exchange (TLS_RSA_WITH_AES_256_GCM_SHA384)",
+        "[ALERT] Perfect Forward Secrecy DISABLED -> 100% vulnerable to Harvest-Now-Decrypt-Later!",
+        "[TRACE] ConfigMap 'ingress-tls-override' patched via CI bot account 'ci-korhonen-rel'."
+      ].join("\n")
+    },
+    {
+      id: "rsa-root-harvest-scan",
+      cmd: "rsa-root-harvest-scan",
+      hint: "Audit HSM root key export & pcap buffer",
+      weights: { vance: 10, korhonen: 20, kestrel: 15 },
+      output: [
+        "$ rsa-root-harvest-scan --hsm-audit /var/log/hsm-zrh.jsonl",
+        "[OK   ] HSM private key non-extractable bit intact (no direct HSM theft).",
+        "[ALERT] 482.4 GB of raw TLS ciphertext PCAP mirrored to sidecar 'pqc-tap-exporter'.",
+        "[TRACE] Sidecar container digest injected by PR #4192 from external fork 'qday-bench'.",
+        "[TRACE] Reviewer approval bypassed via workflow label 'auto-cbom-sync'."
+      ].join("\n")
+    },
+    {
+      id: "gha-prt-ast-audit",
+      cmd: "gha-prt-ast-audit",
+      hint: "Audit .github/workflows pull_request_target",
+      weights: { vance: 5, korhonen: 45, kestrel: 5 },
+      output: [
+        "$ gha-prt-ast-audit .github/workflows/cbom-attestation.yml",
+        "[CRIT ] Trigger: pull_request_target + permissions: { id-token: write, contents: write }",
+        "[CRIT ] Unsafe checkout ref: ${{ github.event.pull_request.head.sha }}",
+        "[CRIT ] Untrusted fork script './scripts/verify_cbom.py' executed with PROD_SIGN_KEY!",
+        "[BLAME] Commit 9c441e8 authored & force-pushed by Nadia Korhonen (02:19 UTC)."
+      ].join("\n")
+    },
+    {
+      id: "mlkem-kem-verify",
+      cmd: "mlkem-kem-verify",
+      hint: "Verify ML-KEM-768 encapsulation vectors",
+      weights: { vance: 5, korhonen: 15, kestrel: 10 },
+      output: [
+        "$ mlkem-kem-verify --kat fips203-mlkem768.json --live-endpoint zrh-pqc-edge-01",
+        "[OK   ] Dr. Aris Vance's ML-KEM-768 library passed 100/100 NIST FIPS 203 KAT vectors.",
+        "[INFO ] Vance's crypto engine was never buggy -- it was bypassed at the CI/CD manifest layer!",
+        "[ALERT] Deployed Helm values.yaml pinned 'pqc.enabled=false' inside PR #4192 artifact."
+      ].join("\n")
+    },
+    {
+      id: "k8s-egress-netpol-trace",
+      cmd: "k8s-egress-netpol-trace",
+      hint: "Trace K8s NetworkPolicy egress flows",
+      weights: { vance: 5, korhonen: 20, kestrel: 20 },
+      output: [
+        "$ k8s-egress-netpol-trace --namespace pqc-vault",
+        "[CRIT ] Default-deny egress NetworkPolicy 'vault-egress-lock' MISSING!",
+        "[CRIT ] Wildcard egress rule allows 0.0.0.0/0 on TCP/8443 & UDP/443.",
+        "[TRACE] Active exfil stream -> 198.51.100.77:8443 (482.4 GB ciphertext mirror).",
+        "[TRACE] Policy deletion applied by ArgoCD sync from poisoned CI pipeline (Nadia Korhonen's workflow)."
+      ].join("\n")
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "vance",
+      name: "Dr. Aris Vance",
+      role: "Chief PKI & FIPS 203/204 Cutover Architect",
+      base: 20
+    },
+    {
+      id: "korhonen",
+      name: "Nadia Korhonen",
+      role: "Staff CI/CD & Release Pipeline Maintainer",
+      base: 15
+    },
+    {
+      id: "kestrel",
+      name: "Devon Kestrel",
+      role: "Edge Telemetry & K8s NetworkPolicy Operator",
+      base: 18
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_pqc",
+      title: "Gate 1: Enforce X25519MLKEM768 Hybrid TLS",
+      desc: "Purge RSA-2048 fallback & bind live CBOM verifier",
+      reqProbe: "tls-hybrid-handshake"
+    },
+    {
+      id: "gate_gha",
+      title: "Gate 2: Quarantine pull_request_target Workflow",
+      desc: "Block head.sha checkout & revoke leaked PROD_SIGN_KEY",
+      reqProbe: "gha-prt-ast-audit"
+    },
+    {
+      id: "gate_netpol",
+      title: "Gate 3: Restore Default-Deny K8s Egress NetPol",
+      desc: "Sever 198.51.100.77:8443 ciphertext harvest stream",
+      reqProbe: "k8s-egress-netpol-trace"
+    }
+  ];
+
+  var state = {
+    act: 1,
+    probesRun: [],
+    gatesArmed: [],
+    verdict: null,
+    log: [
+      "=== QUANTUMGUARD AIR-GAPPED FORENSIC TERMINAL v4.6 ===",
+      "Incident: ZRH-PQC-2028-0718 | Classification: HNDL CIPHERTEXT HARVEST",
+      "Ready. Select any forensic CLI probe above to inspect live artifacts."
+    ]
+  };
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function hasProbe(pid) {
+    return state.probesRun.indexOf(pid) !== -1;
+  }
+
+  function hasGate(gid) {
+    return state.gatesArmed.indexOf(gid) !== -1;
+  }
+
+  function computeExposure(sid) {
+    var s = SUSPECTS.filter(function (x) { return x.id === sid; })[0];
+    var score = s ? s.base : 0;
+    for (var i = 0; i < state.probesRun.length; i++) {
+      var pid = state.probesRun[i];
+      var p = PROBES.filter(function (x) { return x.id === pid; })[0];
+      if (p && p.weights[sid]) {
+        score += p.weights[sid];
+      }
+    }
+    return Math.min(100, score);
+  }
+
+  function appendLog(msg) {
+    state.log.push(msg);
+    if (state.log.length > 40) {
+      state.log = state.log.slice(-40);
+    }
+  }
+
+  function runProbe(pid) {
+    var p = PROBES.filter(function (x) { return x.id === pid; })[0];
+    if (!p) { return; }
+    if (!hasProbe(pid)) {
+      state.probesRun.push(pid);
+    }
+    appendLog("\n" + p.output);
+    if (state.probesRun.length >= 2 && state.act < 2) { state.act = 2; }
+    if (state.probesRun.length >= 4 && state.act < 3) { state.act = 3; }
+    if (state.probesRun.length >= 5 && state.act < 4) { state.act = 4; }
+    render();
+  }
+
+  function toggleGate(gid) {
+    var g = GATES.filter(function (x) { return x.id === gid; })[0];
+    if (!g) { return; }
+    if (!hasProbe(g.reqProbe)) {
+      appendLog("\n[DENIED] Cannot arm " + g.title + " -- run probe '" + g.reqProbe + "' first to validate IOC.");
+      render();
+      return;
+    }
+    if (!hasGate(gid)) {
+      state.gatesArmed.push(gid);
+      appendLog("\n[QUANTUMGUARD] ARMED -> " + g.title + " [ENFORCED / ZERO-DOWNTIME]");
+    }
+    render();
+  }
+
+  function indict(sid) {
+    var probesCount = state.probesRun.length;
+    var gatesCount = state.gatesArmed.length;
+    var rank = "F";
+    var summary = "";
+
+    if (sid === "korhonen" && probesCount === 6 && gatesCount === 3) {
+      rank = "S";
+      summary = "RANK S -- PERFECT QUANTUM CONTAINMENT! You exposed Nadia Korhonen's poisoned pull_request_target workflow (Commit 9c441e8), proved Dr. Vance's ML-KEM-768 library was clean, revoked the forged CBOM attestation, and slammed all 3 QuantumGuard gates shut before Q-Day ciphertext exfiltration completed.";
+    } else if (sid === "korhonen" && gatesCount >= 2) {
+      rank = "A";
+      summary = "RANK A -- CULPRIT INDICTED, PARTIAL HARDENING. Nadia Korhonen was arrested for the pull_request_target & RSA downgrade sabotage, though " + (6 - probesCount) + " forensic probe(s) and " + (3 - gatesCount) + " QuantumGuard gate(s) remain incomplete.";
+    } else if (sid === "korhonen") {
+      rank = "B";
+      summary = "RANK B -- RIGHT SUSPECT, LEAK STILL OPEN. You identified Nadia Korhonen, but failed to arm enough QuantumGuard gates. Harvest-Now-Decrypt-Later collectors captured another 120 GB of RSA-2048 sessions before manual cutover.";
+    } else {
+      var picked = SUSPECTS.filter(function (x) { return x.id === sid; })[0];
+      rank = "F";
+      summary = "RANK F -- WRONGFUL INDICTMENT! " + (picked ? picked.name : sid) + " was framed by the poisoned CI/CD runner. While the board detained the wrong engineer, Nadia Korhonen's fork pipeline exfiltrated the entire legacy RSA archive.";
+    }
+    state.verdict = { rank: rank, summary: summary, suspect: sid };
+    appendLog("\n=== TRIBUNAL VERDICT: RANK " + rank + " ===\n" + summary);
+    render();
+  }
+
+  function render() {
+    el("hudAct").textContent = "ACT " + state.act + " / 4";
+    el("hudClues").textContent = "PROBES: " + state.probesRun.length + " / " + PROBES.length;
+    el("hudGates").textContent = "QUANTUMGUARD: " + state.gatesArmed.length + " / " + GATES.length;
+
+    var curAct = ACTS[state.act - 1] || ACTS[0];
+    el("clockBadge").textContent = curAct.clock;
+    el("actNarrative").innerHTML = curAct.html;
+
+    var tabsHtml = "";
+    for (var i = 0; i < ACTS.length; i++) {
+      var a = ACTS[i];
+      tabsHtml += '<button type="button" class="btn ' + (a.id === state.act ? "active" : "") + '" data-act="' + a.id + '">' + a.label + "</button>";
+    }
+    el("actTabs").innerHTML = tabsHtml;
+
+    var probesHtml = "";
+    for (var j = 0; j < PROBES.length; j++) {
+      var p = PROBES[j];
+      var done = hasProbe(p.id);
+      probesHtml += '<button type="button" class="probe-btn ' + (done ? "done" : "") + '" data-probe="' + p.id + '">' +
+        (done ? "[OK] " : "$ ") + p.cmd + "<small>" + p.hint + "</small></button>";
+    }
+    el("probeGrid").innerHTML = probesHtml;
+
+    var suspHtml = "";
+    for (var k = 0; k < SUSPECTS.length; k++) {
+      var s = SUSPECTS[k];
+      var pct = computeExposure(s.id);
+      suspHtml += '<div class="suspect">' +
+        '<div class="suspect-head"><strong>' + s.name + '</strong><span>EXPOSURE: ' + pct + '%</span></div>' +
+        '<div class="suspect-role">' + s.role + '</div>' +
+        '<div class="bar-bg"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        "</div>";
+    }
+    el("suspectList").innerHTML = suspHtml;
+
+    var gatesHtml = "";
+    for (var m = 0; m < GATES.length; m++) {
+      var g = GATES[m];
+      var armed = hasGate(g.id);
+      gatesHtml += '<div class="gate ' + (armed ? "armed" : "") + '">' +
+        '<div class="gate-info"><b>' + g.title + "</b><span>" + g.desc + "</span></div>" +
+        '<button type="button" class="btn ' + (armed ? "active" : "primary") + '" data-gate="' + g.id + '">' +
+        (armed ? "ARMED" : "ARM GATE") + "</button></div>";
+    }
+    el("gateList").innerHTML = gatesHtml;
+
+    var tribHtml = "";
+    for (var n = 0; n < SUSPECTS.length; n++) {
+      var sx = SUSPECTS[n];
+      tribHtml += '<button type="button" class="btn danger" data-indict="' + sx.id + '">Indict ' + sx.name + "</button>";
+    }
+    el("tribunalBtns").innerHTML = tribHtml;
+
+    var ebox = el("endingBox");
+    if (state.verdict) {
+      ebox.className = "ending-box show ending-" + state.verdict.rank;
+      ebox.textContent = state.verdict.summary;
+    } else {
+      ebox.className = "ending-box";
+      ebox.textContent = "";
+    }
+
+    var term = el("terminalOut");
+    term.textContent = state.log.join("\n");
+    term.scrollTop = term.scrollHeight;
+  }
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button");
+    if (!t) { return; }
+    if (t.dataset.act) {
+      state.act = parseInt(t.dataset.act, 10);
+      render();
+    } else if (t.dataset.probe) {
+      runProbe(t.dataset.probe);
+    } else if (t.dataset.gate) {
+      toggleGate(t.dataset.gate);
+    } else if (t.dataset.indict) {
+      indict(t.dataset.indict);
+    } else if (t.id === "btnSave") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        appendLog("\n[SYSTEM] Case dossier saved to LocalStorage.");
+      } catch (err) {
+        appendLog("\n[WARN] LocalStorage unavailable in sandboxed mode.");
+      }
+      render();
+    } else if (t.id === "btnLoad") {
+      try {
+        var raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          appendLog("\n[SYSTEM] Restored saved investigation state.");
+        } else {
+          appendLog("\n[SYSTEM] No saved dossier found.");
+        }
+      } catch (err) {
+        appendLog("\n[WARN] Failed to load state.");
+      }
+      render();
+    } else if (t.id === "btnReset") {
+      state = {
+        act: 1,
+        probesRun: [],
+        gatesArmed: [],
+        verdict: null,
+        log: [
+          "=== QUANTUMGUARD AIR-GAPPED FORENSIC TERMINAL v4.6 ===",
+          "Session reset. Ready for fresh post-quantum forensics sweep."
+        ]
+      };
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

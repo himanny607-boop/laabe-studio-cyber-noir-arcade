@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cipher 2030: The Harvested Ledger (ITCH54)</title>
+<style>
+:root {
+  --bg: #070b14;
+  --panel: #0d1526;
+  --panel2: #111c33;
+  --border: #1e3357;
+  --cyan: #4de2ff;
+  --amber: #ffbe4f;
+  --crimson: #ff4d6d;
+  --emerald: #44f0a8;
+  --text: #dce9ff;
+  --muted: #7f97be;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(circle at 20% 0%, #101e38 0%, #070b14 62%);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(9, 15, 28, 0.94);
+}
+.brand h1 {
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+}
+.brand p {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--amber);
+}
+.btn {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  padding: 6px 11px;
+  border-radius: 4px;
+  border: 1px solid var(--cyan);
+  background: rgba(77, 226, 255, 0.08);
+  color: var(--cyan);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.btn:hover { background: rgba(77, 226, 255, 0.22); }
+.btn-warn { border-color: var(--amber); color: var(--amber); background: rgba(255, 190, 79, 0.08); }
+.btn-danger { border-color: var(--crimson); color: var(--crimson); background: rgba(255, 77, 109, 0.08); }
+.btn-ok { border-color: var(--emerald); color: var(--emerald); background: rgba(68, 240, 168, 0.10); }
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 14px;
+  padding: 14px 20px;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 960px) {
+  main { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card h2 {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  letter-spacing: 0.05em;
+  color: var(--cyan);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.acts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.act-tab {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 7px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--muted);
+  cursor: pointer;
+  text-align: center;
+}
+.act-tab.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(77, 226, 255, 0.12);
+}
+.narrative {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #cfe0ff;
+  background: #091020;
+  border-left: 3px solid var(--amber);
+  padding: 10px 12px;
+  border-radius: 3px;
+}
+.terminal {
+  background: #040811;
+  border: 1px solid #1b2f52;
+  border-radius: 4px;
+  padding: 10px;
+  font-family: var(--mono);
+  font-size: 0.77rem;
+  line-height: 1.48;
+  height: 280px;
+  overflow-y: auto;
+  color: #9be8ff;
+  white-space: pre-wrap;
+}
+.cmd-bar {
+  display: flex;
+  gap: 8px;
+}
+.cmd-bar input {
+  flex: 1;
+  background: #050a14;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 7px 10px;
+  color: var(--emerald);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+.probe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.probe-btn {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 7px 6px;
+  border-radius: 4px;
+  border: 1px solid #264575;
+  background: #0c1930;
+  color: #a8d8ff;
+  cursor: pointer;
+  text-align: left;
+}
+.probe-btn.done {
+  border-color: var(--emerald);
+  color: var(--emerald);
+  background: rgba(68, 240, 168, 0.08);
+}
+.suspect-card {
+  background: #0a1222;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+}
+.suspect-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  margin-bottom: 5px;
+}
+.bar-wrap {
+  height: 8px;
+  background: #172744;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--crimson));
+  width: 0%;
+  transition: width 0.25s ease;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(255, 190, 79, 0.14);
+  color: var(--amber);
+  border: 1px solid rgba(255, 190, 79, 0.35);
+}
+.gate-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #0a1222;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+.gate-row.sealed {
+  border-color: var(--emerald);
+  background: rgba(68, 240, 168, 0.07);
+}
+.tribunal-box {
+  background: #081122;
+  border: 1px solid #2b4570;
+  border-radius: 5px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tribunal-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ending-banner {
+  padding: 12px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  display: none;
+}
+.ending-banner.show { display: block; }
+.ending-S { background: rgba(68, 240, 168, 0.14); border: 1px solid var(--emerald); color: #c7ffe7; }
+.ending-A { background: rgba(77, 226, 255, 0.14); border: 1px solid var(--cyan); color: #d4f7ff; }
+.ending-B { background: rgba(255, 190, 79, 0.14); border: 1px solid var(--amber); color: #ffebc2; }
+.ending-F { background: rgba(255, 77, 109, 0.14); border: 1px solid var(--crimson); color: #ffd4dc; }
+footer {
+  border-top: 1px solid var(--border);
+  padding: 12px 22px;
+  background: #060a12;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+footer a {
+  color: var(--cyan);
+  text-decoration: none;
+  margin-left: 14px;
+}
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>CIPHER 2030: THE HARVESTED LEDGER [ITCH54]</h1>
+    <p>Post-Quantum HNDL, Airflow DAG Poisoning &amp; Apache Iceberg ACL Noir Investigation -- 100% Offline HTML5</p>
+  </div>
+  <div class="hud">
+    <span class="pill" id="hudAct">ACT 1 / 4</span>
+    <span class="pill" id="hudProbes">PROBES: 0 / 6</span>
+    <span class="pill" id="hudSeals">QUANTUMSEAL: 0 / 3</span>
+    <button class="btn" id="btnSave" type="button">SAVE</button>
+    <button class="btn btn-warn" id="btnLoad" type="button">LOAD</button>
+    <button class="btn btn-danger" id="btnReset" type="button">RESET</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>FORENSIC CASE FILE &amp; OFFLINE CLI TERMINAL</span>
+      <span id="statusBadge" style="color:var(--amber);font-size:0.74rem;">HNDL ALERT ACTIVE</span>
+    </h2>
+    <div class="acts" id="actTabs">
+      <button class="act-tab active" data-act="1" type="button">ACT 1: HNDL WIRETAP</button>
+      <button class="act-tab" data-act="2" type="button">ACT 2: AIRFLOW DAG</button>
+      <button class="act-tab" data-act="3" type="button">ACT 3: ICEBERG ACL</button>
+      <button class="act-tab" data-act="4" type="button">ACT 4: TRIBUNAL</button>
+    </div>
+    <div class="narrative" id="actNarrative"></div>
+    <div class="probe-grid" id="probeGrid"></div>
+    <div class="terminal" id="termOut"></div>
+    <div class="cmd-bar">
+      <input id="cmdInput" type="text" placeholder="Type probe command (e.g., cbom-pqc-scan, help) and press Enter...">
+      <button class="btn" id="btnRunCmd" type="button">EXECUTE</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>
+      <span>SUSPECT EXPOSURE MATRIX &amp; QUANTUMSEAL GATES</span>
+      <span style="color:var(--emerald);font-size:0.74rem;">LAABE STUDIO v5.4</span>
+    </h2>
+    <div id="suspectList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+    <h2 style="margin-top:6px;">
+      <span>QUANTUMSEAL REMEDIATION GATES (3)</span>
+      <span style="color:var(--muted);font-size:0.72rem;">REQUIRED FOR RANK S</span>
+    </h2>
+    <div id="gateList" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+    <div class="tribunal-box">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--amber);">
+        ACT 4 QUANTUMSEAL TRIBUNAL -- INDICT THE HARVEST MASTERMIND:
+      </div>
+      <div class="tribunal-btns" id="tribunalBtns"></div>
+      <div class="ending-banner" id="endingBanner"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>Laabe Studio / QuanTong Master Inc -- 100% Offline Zero-CDN Single-File Noir Engine (ITCH54)</div>
+  <div>
+    Ecosystem:
+    <a href="https://laabe-studio.pages.dev/tools/tool_278/" target="_blank" rel="noopener noreferrer">QuantumSeal Tool #278</a>
+    <a href="https://laabe-studio.pages.dev/pro/ls-128/" target="_blank" rel="noopener noreferrer">Pro Bundle LS-128</a>
+    <a href="https://laabe-studio.pages.dev/substack/issue-195/" target="_blank" rel="noopener noreferrer">Substack Dispatch #195</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch54_cipher2030_save_v1";
+
+  var ACTS = {
+    1: "ACT 1 -- 02:14 UTC, Zurich Clearing Core. A passive optical tap is mirroring encrypted treasury settlement archives for Harvest-Now-Decrypt-Later (HNDL) collection. Run `cbom-pqc-scan` and `tls-kex-trace` to inspect why hybrid ML-KEM-768 negotiation silently fell back to classical RSA-2048.",
+    2: "ACT 2 -- 02:49 UTC, Airflow Orchestration Plane. A nightly settlement ETL DAG (`ledger_pqc_reconcile.py`) injected an unsigned Pickle task that reads raw Fernet keys and writes cleartext metadata into Temporal workflow payloads. Execute `airflow-dag-audit` and `temporal-codec-dump`.",
+    3: "ACT 3 -- 03:22 UTC, Apache Iceberg Lakehouse. The harvested ledger snapshots were staged inside an orphaned Iceberg branch (`audit_mirror_2030`) with wildcard `GRANT SELECT` privileges. Run `iceberg-acl-check` and `mlkem-seal-enforce` to lock down the leak.",
+    4: "ACT 4 -- 04:00 UTC, QuantumSeal Tribunal. Verify all three QuantumSeal remediation gates, review the dynamic suspect exposure matrix, and indict the insider who orchestrated the HNDL downgrade and Iceberg mirror exfiltration."
+  };
+
+  var PROBES = [
+    {
+      cmd: "cbom-pqc-scan",
+      act: 1,
+      title: "CBOM PQC Inventory Scan",
+      output: [
+        "[cbom-pqc-scan] Scanning 42 cryptographic endpoints against NIST FIPS 203 / 204...",
+        "  CRITICAL: settlement-gw-01 advertises RSA-2048 + ECDHE-P256 ONLY (ML-KEM-768 disabled).",
+        "  CHANGE-ID: CHG-9941 committed by S. Lindholm (soren.l) -- bypassed CBOM signing gate.",
+        "  EVIDENCE TAGGED: Soren Lindholm (+38 exposure) | Mireille Tan (+10 exposure)"
+      ],
+      deltas: { soren: 38, mireille: 10, viktor: 0 },
+      tags: { soren: "CBOM-RSA2048-Fallback", mireille: "Unreviewed-PR-Approve" }
+    },
+    {
+      cmd: "tls-kex-trace",
+      act: 1,
+      title: "TLS 1.3 KEX Downgrade Trace",
+      output: [
+        "[tls-kex-trace] Replaying ClientHello/ServerHello captures on eth0-mirror...",
+        "  FINDING: X25519MLKEM768 group stripped by custom Envoy Lua filter `legacy_compat.lua`.",
+        "  SIGNATURE: Filter uploaded with hardware token #SL-884 (Soren Lindholm) at 01:08 UTC.",
+        "  EVIDENCE TAGGED: Soren Lindholm (+32 exposure) | Viktor Okafor (+8 exposure)"
+      ],
+      deltas: { soren: 32, mireille: 0, viktor: 8 },
+      tags: { soren: "MLKEM768-Strip-Filter", viktor: "Edge-Mirror-Tap" }
+    },
+    {
+      cmd: "airflow-dag-audit",
+      act: 2,
+      title: "Airflow DAG Serialization Audit",
+      output: [
+        "[airflow-dag-audit] Auditing /opt/airflow/dags/ledger_pqc_reconcile.py...",
+        "  CRITICAL: Unsafe `pickle.loads()` on XCom payload + hardcoded Airflow Variable secret dump.",
+        "  GIT BLAME: Commit authored by M. Tan, but GPG signature was forged using S. Lindholm's CI runner.",
+        "  EVIDENCE TAGGED: Mireille Tan (+26 exposure) | Soren Lindholm (+14 exposure)"
+      ],
+      deltas: { soren: 14, mireille: 26, viktor: 4 },
+      tags: { mireille: "Airflow-XCom-Pickle", soren: "Forged-CI-Runner-GPG" }
+    },
+    {
+      cmd: "temporal-codec-dump",
+      act: 2,
+      title: "Temporal Payload Codec Dump",
+      output: [
+        "[temporal-codec-dump] Inspecting Temporal namespace `treasury-prod` DataConverter...",
+        "  CRITICAL: Remote PayloadCodec encryption bypassed (`encoding=json/plain`) for 14,200 ledger events.",
+        "  AUDIT LOG: Codec toggle disabled via break-glass API token bound to S. Lindholm's KMS alias.",
+        "  EVIDENCE TAGGED: Soren Lindholm (+16 exposure) | Mireille Tan (+14 exposure)"
+      ],
+      deltas: { soren: 16, mireille: 14, viktor: 0 },
+      tags: { soren: "Temporal-Plaintext-Toggle", mireille: "Codec-Alert-Muted" }
+    },
+    {
+      cmd: "iceberg-acl-check",
+      act: 3,
+      title: "Apache Iceberg ACL & Branch Check",
+      output: [
+        "[iceberg-acl-check] Inspecting Iceberg REST Catalog `prod.clearing_ledger` snapshots...",
+        "  CRITICAL: Hidden WAP branch `audit_mirror_2030` granted `SELECT *` to external role `ext_harvest_ro`.",
+        "  TIMELINE: Branch created 4 minutes after TLS KEX downgrade by Viktor's service account, triggered by Soren's KMS role.",
+        "  EVIDENCE TAGGED: Viktor Okafor (+28 exposure) | Soren Lindholm (+12 exposure)"
+      ],
+      deltas: { soren: 12, mireille: 0, viktor: 28 },
+      tags: { viktor: "Iceberg-Wildcard-Branch", soren: "KMS-Assumed-Role-Chain" }
+    },
+    {
+      cmd: "mlkem-seal-enforce",
+      act: 3,
+      title: "QuantumSeal Pre-Flight Verify",
+      output: [
+        "[mlkem-seal-enforce] Validating NIST FIPS 203 ML-KEM-768 + FIPS 204 ML-DSA-65 readiness...",
+        "  READY: Envoy hybrid KEX profile staged, Airflow signed DAG verifier ready, Iceberg branch revoke queued.",
+        "  STATUS: All 3 QuantumSeal remediation gates unlocked for immediate enforcement in right panel."
+      ],
+      deltas: { soren: 0, mireille: 0, viktor: 0 },
+      tags: {}
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_pqc",
+      label: "Gate 1: Enforce Hybrid X25519MLKEM768 TLS & Purge RSA-2048",
+      reqProbes: ["cbom-pqc-scan", "tls-kex-trace"]
+    },
+    {
+      id: "gate_airflow",
+      label: "Gate 2: Enforce Signed Airflow DAGs & Temporal AES-GCM-MLKEM Codec",
+      reqProbes: ["airflow-dag-audit", "temporal-codec-dump"]
+    },
+    {
+      id: "gate_iceberg",
+      label: "Gate 3: Revoke Iceberg `audit_mirror_2030` & Lock Fine-Grained ACL",
+      reqProbes: ["iceberg-acl-check", "mlkem-seal-enforce"]
+    }
+  ];
+
+  var SUSPECTS_INIT = {
+    soren: { id: "soren", name: "Soren Lindholm", role: "Principal Crypto Architect", exposure: 0, tags: [] },
+    mireille: { id: "mireille", name: "Mireille Tan", role: "Airflow Data Platform Lead", exposure: 0, tags: [] },
+    viktor: { id: "viktor", name: "Viktor Okafor", role: "Iceberg Lakehouse SRE", exposure: 0, tags: [] }
+  };
+
+  function freshState() {
+    return {
+      act: 1,
+      completedProbes: [],
+      sealedGates: [],
+      suspects: JSON.parse(JSON.stringify(SUSPECTS_INIT)),
+      logs: [
+        "=== QUANTUMSEAL FORENSIC CONSOLE v5.4 (OFFLINE) ===",
+        "Incident: HNDL TLS Downgrade + Airflow DAG Poisoning + Iceberg Branch Exfil.",
+        "Click any CLI probe button or type `help` below to begin investigation."
+      ],
+      ending: null
+    };
+  }
+
+  var state = freshState();
+
+  function logLine(msg) {
+    state.logs.push(msg);
+    if (state.logs.length > 140) {
+      state.logs = state.logs.slice(-140);
+    }
+  }
+
+  function runCommand(raw) {
+    var cmd = String(raw || "").trim().toLowerCase();
+    if (!cmd) return;
+    logLine("$ " + cmd);
+
+    if (cmd === "help") {
+      logLine("Available offline CLI probes: " + PROBES.map(function (p) { return p.cmd; }).join(", "));
+      render();
+      return;
+    }
+    if (cmd === "clear") {
+      state.logs = ["=== CONSOLE CLEARED ==="];
+      render();
+      return;
+    }
+
+    var probe = null;
+    for (var i = 0; i < PROBES.length; i++) {
+      if (PROBES[i].cmd === cmd) {
+        probe = PROBES[i];
+        break;
+      }
+    }
+    if (!probe) {
+      logLine("ERR: Unknown command `" + cmd + "`. Type `help` for valid probes.");
+      render();
+      return;
+    }
+
+    var already = state.completedProbes.indexOf(probe.cmd) !== -1;
+    for (var j = 0; j < probe.output.length; j++) {
+      logLine(probe.output[j]);
+    }
+    if (!already) {
+      state.completedProbes.push(probe.cmd);
+      ["soren", "mireille", "viktor"].forEach(function (k) {
+        state.suspects[k].exposure = Math.min(100, state.suspects[k].exposure + (probe.deltas[k] || 0));
+        if (probe.tags[k] && state.suspects[k].tags.indexOf(probe.tags[k]) === -1) {
+          state.suspects[k].tags.push(probe.tags[k]);
+        }
+      });
+      if (probe.act >= state.act && probe.act < 4) {
+        var nextReady = state.completedProbes.length >= probe.act * 2;
+        if (nextReady) {
+          state.act = Math.min(4, probe.act + 1);
+          logLine("[DISPATCH] New dossier unlocked -> ACT " + state.act + ".");
+        }
+      }
+    } else {
+      logLine("[INFO] Probe already logged in forensic evidence vault.");
+    }
+    render();
+  }
+
+  function toggleGate(gateId) {
+    if (state.sealedGates.indexOf(gateId) !== -1) return;
+    var gate = null;
+    for (var i = 0; i < GATES.length; i++) {
+      if (GATES[i].id === gateId) { gate = GATES[i]; break; }
+    }
+    if (!gate) return;
+    var missing = gate.reqProbes.filter(function (p) {
+      return state.completedProbes.indexOf(p) === -1;
+    });
+    if (missing.length > 0) {
+      logLine("[BLOCKED] Cannot seal " + gate.id + ". Run required probes first: " + missing.join(", "));
+      render();
+      return;
+    }
+    state.sealedGates.push(gateId);
+    logLine("[QUANTUMSEAL ENFORCED] " + gate.label + " -- VERIFIED OK.");
+    if (state.sealedGates.length === 3) {
+      state.act = 4;
+      logLine("[TRIBUNAL READY] All 3 QuantumSeal gates active. Proceed to Act 4 Indictment.");
+    }
+    render();
+  }
+
+  function indict(suspectId) {
+    var probesCount = state.completedProbes.length;
+    var sealsCount = state.sealedGates.length;
+    var rank = "F";
+    var summary = "";
+
+    if (suspectId === "soren" && sealsCount === 3 && probesCount === 6) {
+      rank = "S";
+      summary = "RANK S -- PERFECT QUANTUMSEAL CONTAINMENT: You proved Soren Lindholm stripped ML-KEM-768, forged the Airflow CI runner signature, disabled Temporal payload encryption, and spun up the Iceberg mirror via KMS role chaining. All 3 QuantumSeal gates are locked; the 2030 harvest ledger is permanently neutralized.";
+    } else if (suspectId === "soren" && sealsCount >= 2 && probesCount >= 4) {
+      rank = "A";
+      summary = "RANK A -- SOLID INDICTMENT: Soren Lindholm is arrested as the HNDL mastermind, though incomplete gate coverage left minor residual Airflow/Iceberg telemetry to rotate post-incident.";
+    } else if (suspectId === "soren") {
+      rank = "B";
+      summary = "RANK B -- PARTIAL RECOVERY: You identified Soren Lindholm, but acted before completing full QuantumSeal containment. Classical RSA-2048 transcripts remain exposed in the harvest buffer.";
+    } else {
+      var targetName = state.suspects[suspectId] ? state.suspects[suspectId].name : suspectId;
+      rank = "F";
+      summary = "RANK F -- WRONGFUL INDICTMENT: You accused " + targetName + ", who was framed via forged CI GPG keys and assumed KMS roles. Soren Lindholm purged the audit trail and exfiltrated the harvested ledger.";
+    }
+
+    state.ending = { rank: rank, summary: summary, accused: suspectId };
+    logLine("[TRIBUNAL VERDICT] " + summary);
+    render();
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      logLine("[STORAGE] Forensic session saved to LocalStorage.");
+    } catch (err) {
+      logLine("[STORAGE] Save skipped: " + String(err));
+    }
+    render();
+  }
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        logLine("[STORAGE] No saved checkpoint found.");
+      } else {
+        state = JSON.parse(raw);
+        logLine("[STORAGE] Checkpoint restored from LocalStorage.");
+      }
+    } catch (err) {
+      logLine("[STORAGE] Load error: " + String(err));
+    }
+    render();
+  }
+
+  function resetState() {
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state = freshState();
+    render();
+  }
+
+  function render() {
+    document.getElementById("hudAct").textContent = "ACT " + state.act + " / 4";
+    document.getElementById("hudProbes").textContent = "PROBES: " + state.completedProbes.length + " / 6";
+    document.getElementById("hudSeals").textContent = "QUANTUMSEAL: " + state.sealedGates.length + " / 3";
+    document.getElementById("statusBadge").textContent = state.sealedGates.length === 3 ? "QUANTUMSEAL LOCKED" : "HNDL ALERT ACTIVE";
+    document.getElementById("statusBadge").style.color = state.sealedGates.length === 3 ? "var(--emerald)" : "var(--amber)";
+
+    var tabs = document.querySelectorAll(".act-tab");
+    for (var t = 0; t < tabs.length; t++) {
+      var a = Number(tabs[t].getAttribute("data-act"));
+      tabs[t].classList.toggle("active", a === state.act);
+    }
+    document.getElementById("actNarrative").textContent = ACTS[state.act] || ACTS[1];
+
+    var pGrid = document.getElementById("probeGrid");
+    pGrid.innerHTML = "";
+    PROBES.forEach(function (p) {
+      var done = state.completedProbes.indexOf(p.cmd) !== -1;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "probe-btn" + (done ? " done" : "");
+      btn.textContent = (done ? "[OK] " : "> ") + p.cmd;
+      btn.title = p.title;
+      btn.addEventListener("click", function () { runCommand(p.cmd); });
+      pGrid.appendChild(btn);
+    });
+
+    var term = document.getElementById("termOut");
+    term.textContent = state.logs.join("\n");
+    term.scrollTop = term.scrollHeight;
+
+    var sList = document.getElementById("suspectList");
+    sList.innerHTML = "";
+    ["soren", "mireille", "viktor"].forEach(function (k) {
+      var s = state.suspects[k];
+      var card = document.createElement("div");
+      card.className = "suspect-card";
+      var head = document.createElement("div");
+      head.className = "suspect-head";
+      head.innerHTML = "<span><strong>" + s.name + "</strong> -- " + s.role + "</span><span style='color:var(--amber)'>" + s.exposure + "% EXPOSURE</span>";
+      var bw = document.createElement("div");
+      bw.className = "bar-wrap";
+      var bf = document.createElement("div");
+      bf.className = "bar-fill";
+      bf.style.width = s.exposure + "%";
+      bw.appendChild(bf);
+      var tg = document.createElement("div");
+      tg.className = "tags";
+      if (s.tags.length === 0) {
+        tg.innerHTML = "<span style='font-family:var(--mono);font-size:0.68rem;color:var(--muted)'>No forensic tags collected yet</span>";
+      } else {
+        s.tags.forEach(function (tag) {
+          var sp = document.createElement("span");
+          sp.className = "tag";
+          sp.textContent = tag;
+          tg.appendChild(sp);
+        });
+      }
+      card.appendChild(head);
+      card.appendChild(bw);
+      card.appendChild(tg);
+      sList.appendChild(card);
+    });
+
+    var gList = document.getElementById("gateList");
+    gList.innerHTML = "";
+    GATES.forEach(function (g) {
+      var sealed = state.sealedGates.indexOf(g.id) !== -1;
+      var row = document.createElement("div");
+      row.className = "gate-row" + (sealed ? " sealed" : "");
+      var txt = document.createElement("span");
+      txt.textContent = g.label;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = sealed ? "btn btn-ok" : "btn";
+      b.textContent = sealed ? "SEALED" : "ENFORCE";
+      b.disabled = sealed;
+      b.addEventListener("click", function () { toggleGate(g.id); });
+      row.appendChild(txt);
+      row.appendChild(b);
+      gList.appendChild(row);
+    });
+
+    var tBtns = document.getElementById("tribunalBtns");
+    tBtns.innerHTML = "";
+    ["soren", "mireille", "viktor"].forEach(function (k) {
+      var s = state.suspects[k];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-danger";
+      b.textContent = "INDICT " + s.name.toUpperCase();
+      b.addEventListener("click", function () { indict(k); });
+      tBtns.appendChild(b);
+    });
+
+    var eb = document.getElementById("endingBanner");
+    if (state.ending) {
+      eb.className = "ending-banner show ending-" + state.ending.rank;
+      eb.textContent = state.ending.summary;
+    } else {
+      eb.className = "ending-banner";
+      eb.textContent = "";
+    }
+  }
+
+  document.getElementById("actTabs").addEventListener("click", function (ev) {
+    var btn = ev.target.closest(".act-tab");
+    if (!btn) return;
+    state.act = Number(btn.getAttribute("data-act"));
+    render();
+  });
+
+  document.getElementById("btnRunCmd").addEventListener("click", function () {
+    var inp = document.getElementById("cmdInput");
+    runCommand(inp.value);
+    inp.value = "";
+  });
+
+  document.getElementById("cmdInput").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      runCommand(ev.target.value);
+      ev.target.value = "";
+    }
+  });
+
+  document.getElementById("btnSave").addEventListener("click", saveState);
+  document.getElementById("btnLoad").addEventListener("click", loadState);
+  document.getElementById("btnReset").addEventListener("click", resetState);
+
+  render();
+})();
+</script>
+</body>
+</html>

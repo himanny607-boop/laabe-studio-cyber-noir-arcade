@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Proto Fracture: The Wire-Type Alibi | Laabe Studio (ITCH28)</title>
+<style>
+  :root {
+    --bg: #080c16;
+    --panel: #0f1729;
+    --panel2: #142038;
+    --border: #25385a;
+    --cyan: #34e0d2;
+    --amber: #f5b342;
+    --red: #ff5964;
+    --green: #3ddc97;
+    --violet: #9b8cff;
+    --text: #e6eefc;
+    --muted: #8ea4c8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 18% 12%, #132240 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.48;
+  }
+  .shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 14px 18px 20px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(15, 23, 41, 0.94);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    margin-bottom: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: 0.4px;
+    color: #f3f8ff;
+  }
+  .brand .sub {
+    font-size: 12px;
+    color: var(--cyan);
+    font-family: var(--mono);
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .pill {
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+  .pill.warn { border-color: var(--amber); color: var(--amber); }
+  .pill.ok { border-color: var(--green); color: var(--green); }
+  .pill.crit { border-color: var(--red); color: var(--red); }
+  .controls button, .btn {
+    background: #1a2a47;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .controls button:hover, .btn:hover {
+    border-color: var(--cyan);
+    background: #21365c;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, #125c6b, #1a7c8c);
+    border-color: var(--cyan);
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .btn.amber {
+    background: linear-gradient(135deg, #74490d, #9b6414);
+    border-color: var(--amber);
+    color: #fff6e5;
+    font-weight: 700;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+  }
+  @media (max-width: 920px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: rgba(15, 23, 41, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-bottom: 12px;
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--cyan);
+    font-family: var(--mono);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .story-box {
+    background: #0a1020;
+    border: 1px solid #1e2f4f;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    color: #dbe8fc;
+    margin-bottom: 10px;
+  }
+  .story-box p { margin: 0 0 8px; }
+  .story-box p:last-child { margin-bottom: 0; }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .choice-btn {
+    text-align: left;
+    padding: 9px 12px;
+    background: #13203a;
+    border: 1px solid #2b426b;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .choice-btn:hover {
+    border-color: var(--cyan);
+    background: #1a2d52;
+  }
+  .choice-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+  .hex-input {
+    width: 100%;
+    background: #070b14;
+    border: 1px solid #2a4066;
+    border-radius: 7px;
+    color: var(--cyan);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .wire-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    margin-top: 6px;
+  }
+  .wire-table th, .wire-table td {
+    border: 1px solid #223556;
+    padding: 5px 7px;
+    text-align: left;
+  }
+  .wire-table th {
+    background: #12203a;
+    color: var(--muted);
+  }
+  .badge-wt {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .wt-ok { background: #123c35; color: var(--green); }
+  .wt-bad { background: #481822; color: var(--red); }
+  .wt-warn { background: #463210; color: var(--amber); }
+  .console-out {
+    background: #060a12;
+    border: 1px solid #203252;
+    border-radius: 7px;
+    padding: 9px 10px;
+    height: 150px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #bfe4ff;
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+  }
+  .cmd-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+  .cmd-bar input {
+    flex: 1;
+    background: #070b14;
+    border: 1px solid #2a4066;
+    border-radius: 7px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .cmd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .suspect-row {
+    margin-bottom: 8px;
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .bar-bg {
+    height: 8px;
+    background: #0a1020;
+    border: 1px solid #223556;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--amber));
+    transition: width 0.25s;
+  }
+  .bar-fill.high {
+    background: linear-gradient(90deg, var(--amber), var(--red));
+  }
+  .proof-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .proof-item {
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #23375a;
+    background: #0b1324;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .proof-item.locked {
+    border-color: var(--green);
+    background: #0d2b26;
+    color: var(--green);
+  }
+  .verdict-banner {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 2px solid var(--green);
+    background: linear-gradient(135deg, rgba(16, 56, 48, 0.85), rgba(15, 23, 41, 0.96));
+    margin-bottom: 10px;
+  }
+  .verdict-banner.rank-f { border-color: var(--red); background: linear-gradient(135deg, rgba(64, 18, 28, 0.85), rgba(15, 23, 41, 0.96)); }
+  .verdict-banner.rank-b { border-color: var(--amber); background: linear-gradient(135deg, rgba(64, 44, 14, 0.85), rgba(15, 23, 41, 0.96)); }
+  .rank-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 6px;
+    background: rgba(52, 224, 210, 0.18);
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+  }
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(12, 18, 34, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .footer a {
+    color: var(--cyan);
+    text-decoration: none;
+    font-family: var(--mono);
+    margin-left: 10px;
+  }
+  .footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <h1>PROTO FRACTURE: THE WIRE-TYPE ALIBI</h1>
+      <div class="sub">ITCH28 // OFFLINE GRPC &amp; PROTOBUF VARINT FORENSICS NOIR // LAABE STUDIO</div>
+    </div>
+    <div class="hud">
+      <div class="pill" id="hudAct">ACT 1 / 4</div>
+      <div class="pill warn" id="hudClock">18:00 TO LOCK</div>
+      <div class="pill ok" id="hudProofs">PROOFS 0 / 6</div>
+      <div class="pill" id="hudScore">SCORE 0</div>
+      <div class="controls">
+        <button id="btnSave" type="button">SAVE</button>
+        <button id="btnLoad" type="button">RESUME</button>
+        <button id="btnReset" type="button">REPLAY</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Left Column: Story / Verdict + Protobuf Wire Decoder Workbench -->
+    <div>
+      <div class="card">
+        <h2>
+          <span id="sceneTitle">ACT I -- TRANSBAY GRPC CLEARING HUB #14</span>
+          <span style="color:var(--amber);font-size:11px;" id="caseStatus">STATUS: $74.2M STREAM FROZEN</span>
+        </h2>
+        <div id="verdictMount"></div>
+        <div class="story-box" id="storyBox"></div>
+        <div class="choices" id="choicesBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>LIVE PROTOBUF VARINT &amp; WIRE-TYPE DECODER</span>
+          <span style="color:var(--green);font-size:11px;">100% OFFLINE LEB128 ENGINE</span>
+        </h2>
+        <div class="preset-row">
+          <button class="btn" type="button" data-preset="clean">Load Clean v1 Frame</button>
+          <button class="btn amber" type="button" data-preset="tampered">Load Hijacked PR #5409 Frame</button>
+          <button class="btn" type="button" data-preset="zigzag">Load ZigZag Swap Frame</button>
+          <button class="btn primary" type="button" id="btnLockWireProof">Lock Wire-Type Proof</button>
+        </div>
+        <input class="hex-input" id="hexInput" spellcheck="false" aria-label="Protobuf Hex Frame" />
+        <div id="wireSummary" style="font-family:var(--mono);font-size:11.5px;color:var(--amber);margin-bottom:6px;"></div>
+        <table class="wire-table">
+          <thead>
+            <tr>
+              <th>Offset</th>
+              <th>Tag Hex</th>
+              <th>Field #</th>
+              <th>Wire Type</th>
+              <th>Decoded Value / ZigZag</th>
+              <th>Schema Audit</th>
+            </tr>
+          </thead>
+          <tbody id="wireBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right Column: Forensic Console, Suspect Matrix, Evidence Vault -->
+    <div>
+      <div class="card">
+        <h2>
+          <span>PROTO-NOIR FORENSIC CONSOLE</span>
+          <span style="color:var(--muted);font-size:11px;">6 COMMANDS</span>
+        </h2>
+        <div class="console-out" id="consoleOut"></div>
+        <div class="cmd-bar">
+          <input id="cmdInput" type="text" placeholder="Type command (e.g. diff proto, decode wire, check reserved)..." />
+          <button class="btn primary" id="btnRunCmd" type="button">RUN</button>
+        </div>
+        <div class="cmd-chips" id="cmdChips"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>SUSPECT EXPOSURE MATRIX</span>
+          <span style="color:var(--muted);font-size:11px;">ZERO-TRUST AUDIT</span>
+        </h2>
+        <div id="suspectsMount"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>CRYPTOGRAPHIC &amp; WIRE EVIDENCE VAULT</span>
+          <span style="color:var(--muted);font-size:11px;" id="vaultCount">0 / 6 LOCKED</span>
+        </h2>
+        <div class="proof-grid" id="proofsMount"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>Zero-CDN Single-File HTML5 | LocalStorage Save | Offline Protobuf Wire-Type &amp; Varint Forensics</div>
+    <div id="extLinks"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch28_proto_fracture_v1";
+
+  var PRESETS = {
+    clean: {
+      label: "Clean v1 Settlement Frame (Expected Schema)",
+      hex: "08 c8 01 12 08 55 53 44 5f 43 4c 52 31 20 a0 8d 06"
+    },
+    tampered: {
+      label: "Hijacked PR #5409 Frame (Tag #4 LEN Mutation + Deleted Tag #7 Reuse)",
+      hex: "08 c8 01 22 0b 4f 46 46 53 48 4f 52 45 5f 39 39 38 ff 01"
+    },
+    zigzag: {
+      label: "Silent ZigZag Corruption Frame (int64 -> sint64 Fee Flip)",
+      hex: "08 c8 01 20 9f 01 30 01"
+    }
+  };
+
+  var EXPECTED_SCHEMA = {
+    1: { name: "batch_id", type: "uint64", wt: 0 },
+    2: { name: "ledger_code", type: "string", wt: 2 },
+    4: { name: "amount_cents", type: "int64", wt: 0 },
+    6: { name: "settlement_status", type: "enum", wt: 0 },
+    7: { name: "DELETED_LEGACY_OVERRIDE", type: "RESERVED", wt: -1 }
+  };
+
+  var WIRE_NAMES = {
+    0: "0 (VARINT)",
+    1: "1 (I64)",
+    2: "2 (LEN)",
+    5: "5 (I32)"
+  };
+
+  var PROOFS = [
+    { id: "p_diff", label: "P1: .proto Wire-Type Diff" },
+    { id: "p_wire", label: "P2: Live Tag 0x22 LEN Proof" },
+    { id: "p_res", label: "P3: Stripped reserved 4,7" },
+    { id: "p_zz", label: "P4: ZigZag int64->sint64" },
+    { id: "p_envoy", label: "P5: Envoy gRPC Bypass Log" },
+    { id: "p_git", label: "P6: Signed Commit Alibi" }
+  ];
+
+  var COMMANDS = {
+    "diff proto": {
+      proof: "p_diff",
+      suspect: "kroll",
+      delta: 28,
+      timeCost: 1,
+      out: "[DIFF] settlement.proto (main -> PR #5409):\n  - int64 amount_cents = 4;      // WireType 0 (VARINT)\n  + string routing_dest = 4;     // WireType 2 (LEN) !! BREAKING !!\n  - reserved 7;                  // REMOVED\n  + sint32 fee_override = 7;     // REUSED DELETED TAG #7 !!"
+    },
+    "decode wire": {
+      proof: "p_wire",
+      suspect: "kroll",
+      delta: 22,
+      timeCost: 1,
+      out: "[WIRE] Captured gRPC frame bytes: 08 c8 01 22 0b 4f464653484f52455f3939 38 ff 01\n  Tag 0x22 -> (4 << 3) | 2 => field #4 WireType=2 (LEN) = 'OFFSHORE_99'\n  Tag 0x38 -> (7 << 3) | 0 => field #7 WireType=0 (VARINT) = 255 (ZigZag -128)!\n  Use the Workbench below to inspect every byte."
+    },
+    "check reserved": {
+      proof: "p_res",
+      suspect: "vance",
+      delta: 16,
+      timeCost: 1,
+      out: "[RESERVED] Schema Governance Audit: \n  PR #5409 deleted 'reserved 7;' with commit note 'cleanup unused tags'.\n  Elena Vance's CODEOWNERS check was bypassed via emergency --no-verify push from SRE runner 'mesh-sre-04'."
+    },
+    "trace zigzag": {
+      proof: "p_zz",
+      suspect: "sato",
+      delta: 18,
+      timeCost: 1,
+      out: "[ZIGZAG] SDK Telemetry Trace: \n  Legacy Go producer emits raw varint 159 (0x9f 0x01) for int64 field #4.\n  New Rust consumer compiled with sint64 decodes ZigZag(159) = -80!\n  Negative fee delta bypassed clearing floor check."
+    },
+    "audit envoy": {
+      proof: "p_envoy",
+      suspect: "kroll",
+      delta: 26,
+      timeCost: 1,
+      out: "[ENVOY] Edge Filter /clearing.v1.VaultService/CommitBatch: \n  03:09:44 UTC -- Marcus Kroll disabled 'proto_wire_strict_check' on Canary Pod #14.\n  Unknown-field quarantine dropped Tag #4 into fallback routing table 'OFFSHORE_99'."
+    },
+    "correlate git": {
+      proof: "p_git",
+      suspect: "kroll",
+      delta: 28,
+      timeCost: 1,
+      out: "[GIT] Hardware Key Forensics: \n  Commit 9f3c2a1 (PR #5409) claims author 'Devon Sato' in Git metadata,\n  BUT SSH signature fingerprint matches YubiKey #YK-8841 issued to Marcus Kroll (gRPC Mesh SRE)!\n  Kroll forged the author header to frame Sato."
+    }
+  };
+
+  var SCENES = {
+    act1: {
+      act: 1,
+      title: "ACT I -- TRANSBAY GRPC CLEARING HUB #14",
+      text: [
+        "03:11 UTC. Rain streaks the glass outside Transbay Clearing Hub #14. Your air-gapped ProtoGate sentinel just slammed the circuit breaker on a $74,200,000 gRPC settlement batch.",
+        "protoc compiled PR #5409 with zero errors, yet canary pods are silently diverting wire fields into unknown-field quarantine. You have 18 minutes before the automated settlement window locks permanently.",
+        "Start by running forensic commands on the right or decoding the hijacked PR #5409 hex frame in the live Protobuf Workbench below."
+      ],
+      choices: [
+        { label: "Inspect PR #5409 diff against main settlement.proto", tag: "RUN DIFF", next: "act2", cmd: "diff proto" },
+        { label: "Load & decode the hijacked gRPC binary frame in the Workbench", tag: "WIRE AUDIT", next: "act2", preset: "tampered" },
+        { label: "Interrogate Elena Vance (Schema Governance Lead) first", tag: "ACT II", next: "act2", suspect: "vance", delta: 10, timeCost: 2 }
+      ]
+    },
+    act2: {
+      act: 2,
+      title: "ACT II -- THE RESERVED TAG ALIBI",
+      text: [
+        "Elena Vance's hands shake over her terminal: 'I never approved PR #5409! My CODEOWNERS rule requires two reviewers whenever a reserved range is touched. Someone pushed directly from runner mesh-sre-04.'",
+        "Meanwhile, Devon Sato's name sits on the Git author line of PR #5409, and the Rust clearing consumer just flipped a positive fee into a negative ZigZag value.",
+        "Dig deeper: verify the reserved tag removal, trace the ZigZag corruption, and inspect Envoy's canary filter logs."
+      ],
+      choices: [
+        { label: "Audit Envoy canary filter logs on Pod #14", tag: "ENVOY LOG", next: "act3", cmd: "audit envoy" },
+        { label: "Trace the ZigZag int64 -> sint64 silent corruption", tag: "ZIGZAG", next: "act3", cmd: "trace zigzag" },
+        { label: "Check CODEOWNERS bypass and deleted reserved 7;", tag: "RESERVED", next: "act3", cmd: "check reserved" }
+      ]
+    },
+    act3: {
+      act: 3,
+      title: "ACT III -- THE FORGED SIGNATURE",
+      text: [
+        "The pieces click into sharp focus. Tag 0x22 mutated field #4 from VARINT amount_cents into LEN string 'OFFSHORE_99', while resurrected Tag #7 injected a negative ZigZag override.",
+        "Whoever executed this needed BOTH commit access to push --no-verify AND Envoy admin privileges to turn off strict wire validation on Canary Pod #14.",
+        "Run 'correlate git' to check the SSH hardware key fingerprint behind PR #5409, lock your Wire-Type Proof in the Workbench, then proceed to your final tribunal indictment."
+      ],
+      choices: [
+        { label: "Correlate Git commit SSH hardware key fingerprint", tag: "KEY PROOF", next: "act4", cmd: "correlate git" },
+        { label: "Proceed straight to Act IV: Final Indictment Tribunal", tag: "ACT IV", next: "act4" },
+        { label: "Return to Act II to gather missed telemetry", tag: "BACK", next: "act2" }
+      ]
+    },
+    act4: {
+      act: 4,
+      title: "ACT IV -- FINAL WIRE TRIBUNAL",
+      text: [
+        "03:27 UTC. The Clearing Board is on the encrypted bridge. Your terminal holds the decoded Protobuf frames and hardware key logs. Name the insider who sabotaged settlement.proto and execute the containment order:"
+      ],
+      choices: [
+        { label: "INDICT MARCUS KROLL (gRPC Mesh SRE) -- Rollback PR #5409, restore reserved 4,7 & enforce ProtoGate CI", tag: "VERDICT", accuse: "kroll" },
+        { label: "INDICT DEVON SATO (Clearing SDK Architect) -- Blame the Git author header on PR #5409", tag: "VERDICT", accuse: "sato" },
+        { label: "INDICT ELENA VANCE (Schema Governance Lead) -- Blame the CODEOWNERS policy gap", tag: "VERDICT", accuse: "vance" }
+      ]
+    }
+  };
+
+  function defaultState() {
+    return {
+      scene: "act1",
+      minutesLeft: 18,
+      proofs: {},
+      suspects: {
+        kroll: { name: "Marcus Kroll", role: "gRPC Mesh SRE", exposure: 12 },
+        sato: { name: "Devon Sato", role: "Clearing SDK Architect", exposure: 25 },
+        vance: { name: "Elena Vance", role: "Schema Governance Lead", exposure: 18 }
+      },
+      log: [
+        "=== PROTO-NOIR FORENSIC TERMINAL v2.8 (OFFLINE) ===",
+        "Type a command or click a shortcut chip below.",
+        "Available: diff proto | decode wire | check reserved | trace zigzag | audit envoy | correlate git"
+      ],
+      currentHex: PRESETS.tampered.hex,
+      verdict: null
+    };
+  }
+
+  var state = defaultState();
+
+  function parseHexBytes(str) {
+    var cleaned = (str || "").replace(/[^0-9a-fA-F]/g, "");
+    if (cleaned.length % 2 !== 0) {
+      return { error: "Odd number of hex nibbles (" + cleaned.length + ")." };
+    }
+    var bytes = [];
+    for (var i = 0; i < cleaned.length; i += 2) {
+      bytes.push(parseInt(cleaned.slice(i, i + 2), 16));
+    }
+    return { bytes: bytes };
+  }
+
+  function readVarint(bytes, pos) {
+    var val = 0;
+    var shift = 0;
+    var start = pos;
+    while (pos < bytes.length) {
+      var b = bytes[pos++];
+      val += (b & 0x7f) * Math.pow(2, shift);
+      if ((b & 0x80) === 0) {
+        return { value: val, next: pos, len: pos - start };
+      }
+      shift += 7;
+      if (shift > 56) {
+        return { error: "Varint overflow at offset " + start };
+      }
+    }
+    return { error: "Truncated varint at offset " + start };
+  }
+
+  function zigzagDecode(n) {
+    var u = n >>> 0;
+    return (u >>> 1) ^ -(u & 1);
+  }
+
+  function decodeProtobuf(hexStr) {
+    var parsed = parseHexBytes(hexStr);
+    if (parsed.error) return { error: parsed.error, fields: [] };
+    var bytes = parsed.bytes;
+    var pos = 0;
+    var fields = [];
+    var anomalies = [];
+
+    while (pos < bytes.length) {
+      var off = pos;
+      var tagRes = readVarint(bytes, pos);
+      if (tagRes.error) return { error: tagRes.error, fields: fields };
+      pos = tagRes.next;
+      var tag = tagRes.value;
+      var fieldNum = Math.floor(tag / 8);
+      var wt = tag & 7;
+      var tagHex = "0x" + tag.toString(16).padStart(2, "0");
+      var valDisplay = "";
+
+      if (wt === 0) {
+        var vRes = readVarint(bytes, pos);
+        if (vRes.error) return { error: vRes.error, fields: fields };
+        pos = vRes.next;
+        var zz = zigzagDecode(vRes.value);
+        valDisplay = String(vRes.value) + " (ZigZag: " + String(zz) + ")";
+      } else if (wt === 1) {
+        if (pos + 8 > bytes.length) return { error: "Truncated I64 at offset " + pos, fields: fields };
+        valDisplay = "I64[" + bytes.slice(pos, pos + 8).map(function (x) { return x.toString(16).padStart(2, "0"); }).join(" ") + "]";
+        pos += 8;
+      } else if (wt === 2) {
+        var lRes = readVarint(bytes, pos);
+        if (lRes.error) return { error: lRes.error, fields: fields };
+        pos = lRes.next;
+        if (pos + lRes.value > bytes.length) return { error: "Truncated LEN payload at offset " + pos, fields: fields };
+        var slice = bytes.slice(pos, pos + lRes.value);
+        pos += lRes.value;
+        var printable = slice.every(function (c) { return c >= 32 && c <= 126; });
+        var ascii = printable ? '"' + String.fromCharCode.apply(null, slice) + '"' : "bytes(" + slice.length + ")";
+        valDisplay = "len=" + slice.length + " " + ascii;
+      } else if (wt === 5) {
+        if (pos + 4 > bytes.length) return { error: "Truncated I32 at offset " + pos, fields: fields };
+        valDisplay = "I32[" + bytes.slice(pos, pos + 4).map(function (x) { return x.toString(16).padStart(2, "0"); }).join(" ") + "]";
+        pos += 4;
+      } else {
+        return { error: "Unsupported wire type " + wt + " at offset " + off, fields: fields };
+      }
+
+      var exp = EXPECTED_SCHEMA[fieldNum];
+      var status = "OK";
+      var badge = "wt-ok";
+      if (!exp) {
+        status = "UNKNOWN FIELD";
+        badge = "wt-warn";
+      } else if (exp.wt === -1) {
+        status = "VIOLATION: REUSED RESERVED TAG #" + fieldNum;
+        badge = "wt-bad";
+        anomalies.push("tag7_reserved_reuse");
+      } else if (exp.wt !== wt) {
+        status = "WIRE BREAK: EXPECTED WT " + exp.wt + " (" + exp.type + ")";
+        badge = "wt-bad";
+        anomalies.push("tag" + fieldNum + "_wire_break");
+      } else {
+        status = "MATCH: " + exp.name + " (" + exp.type + ")";
+      }
+
+      fields.push({
+        offset: off,
+        tagHex: tagHex,
+        fieldNum: fieldNum,
+        wt: wt,
+        wtName: WIRE_NAMES[wt] || String(wt),
+        valDisplay: valDisplay,
+        status: status,
+        badge: badge
+      });
+    }
+    return { fields: fields, anomalies: anomalies, byteCount: bytes.length };
+  }
+
+  function countProofs() {
+    return Object.keys(state.proofs).length;
+  }
+
+  function computeScore() {
+    var base = countProofs() * 140 + state.minutesLeft * 10;
+    if (state.verdict) {
+      if (state.verdict.rank === "S") base += 300;
+      else if (state.verdict.rank === "A") base += 180;
+      else if (state.verdict.rank === "B") base += 60;
+    }
+    return base;
+  }
+
+  function appendLog(msg) {
+    state.log.push(msg);
+    if (state.log.length > 40) state.log = state.log.slice(-40);
+  }
+
+  function runCommand(rawCmd) {
+    var key = (rawCmd || "").trim().toLowerCase();
+    if (!key) return;
+    appendLog("> " + key);
+    var spec = COMMANDS[key];
+    if (!spec) {
+      appendLog("[ERR] Unknown command. Try: " + Object.keys(COMMANDS).join(", "));
+      render();
+      return;
+    }
+    appendLog(spec.out);
+    if (!state.proofs[spec.proof]) {
+      state.proofs[spec.proof] = true;
+      state.minutesLeft = Math.max(1, state.minutesLeft - spec.timeCost);
+      if (state.suspects[spec.suspect]) {
+        state.suspects[spec.suspect].exposure = Math.min(100, state.suspects[spec.suspect].exposure + spec.delta);
+      }
+    }
+    render();
+  }
+
+  function evaluateVerdict(accused) {
+    var p = countProofs();
+    if (accused === "kroll" && p >= 5) {
+      state.verdict = {
+        rank: "S",
+        cls: "",
+        headline: "S-RANK: TOTAL WIRE CONTAINMENT -- $74.2M VAULT SEALED",
+        body: "You proved beyond doubt that Marcus Kroll forged PR #5409 with his YubiKey, mutated Tag #4 from VARINT to LEN ('OFFSHORE_99'), resurrected deleted Tag #7, and disabled Envoy strict checking on Canary Pod #14. PR #5409 is rolled back, reserved ranges are locked, and ProtoGate CI is enforced."
+      };
+    } else if (accused === "kroll" && p >= 3) {
+      state.verdict = {
+        rank: "A",
+        cls: "",
+        headline: "A-RANK: WIRE SEALED -- INSIDER CAUGHT WITH PARTIAL DOSSIER",
+        body: "You correctly indicted Marcus Kroll and halted the $74.2M diversion before clearing lock, though internal audit requested the remaining forensic proofs to complete the SEC filing."
+      };
+    } else if (accused === "kroll") {
+      state.verdict = {
+        rank: "B",
+        cls: "rank-b",
+        headline: "B-RANK: EMERGENCY ROLLBACK -- WEAK EVIDENCE CHAIN",
+        body: "Your instincts pointed to Marcus Kroll and forced an emergency rollback of PR #5409, but without enough locked wire & SSH proofs, Kroll's counsel contested the suspension."
+      };
+    } else {
+      state.verdict = {
+        rank: "F",
+        cls: "rank-f",
+        headline: "F-RANK: WRONG SUSPECT -- SETTLEMENT FRACTURE EXECUTED",
+        body: "While security detained the wrong engineer, Marcus Kroll triggered the 03:29 UTC canary sweep via Tag 0x22 ('OFFSHORE_99'). Replay the case, run 'correlate git', and decode the hijacked frame in the Protobuf Workbench."
+      };
+    }
+    render();
+  }
+
+  function renderWorkbench() {
+    var hexInput = document.getElementById("hexInput");
+    if (hexInput.value !== state.currentHex) hexInput.value = state.currentHex;
+    var res = decodeProtobuf(state.currentHex);
+    var sumEl = document.getElementById("wireSummary");
+    var bodyEl = document.getElementById("wireBody");
+    bodyEl.innerHTML = "";
+    if (res.error) {
+      sumEl.textContent = "DECODE ERROR: " + res.error;
+      sumEl.style.color = "var(--red)";
+      return;
+    }
+    var badCount = res.anomalies.length;
+    sumEl.textContent = "Decoded " + res.byteCount + " bytes -> " + res.fields.length + " fields | Wire Violations: " + badCount;
+    sumEl.style.color = badCount > 0 ? "var(--red)" : "var(--green)";
+
+    res.fields.forEach(function (f) {
+      var tr = document.createElement("tr");
+      var cells = [
+        "0x" + f.offset.toString(16).padStart(2, "0"),
+        f.tagHex,
+        "#" + f.fieldNum,
+        f.wtName,
+        f.valDisplay
+      ];
+      cells.forEach(function (val) {
+        var td = document.createElement("td");
+        td.textContent = val;
+        tr.appendChild(td);
+      });
+      var tdSt = document.createElement("td");
+      var sp = document.createElement("span");
+      sp.className = "badge-wt " + f.badge;
+      sp.textContent = f.status;
+      tdSt.appendChild(sp);
+      tr.appendChild(tdSt);
+      bodyEl.appendChild(tr);
+    });
+  }
+
+  function render() {
+    var sc = SCENES[state.scene] || SCENES.act1;
+    document.getElementById("hudAct").textContent = "ACT " + sc.act + " / 4";
+    document.getElementById("hudClock").textContent = String(state.minutesLeft).padStart(2, "0") + ":00 TO LOCK";
+    document.getElementById("hudProofs").textContent = "PROOFS " + countProofs() + " / " + PROOFS.length;
+    document.getElementById("hudScore").textContent = "SCORE " + computeScore();
+    document.getElementById("sceneTitle").textContent = sc.title;
+    document.getElementById("caseStatus").textContent = state.verdict
+      ? ("VERDICT: RANK " + state.verdict.rank)
+      : "STATUS: $74.2M STREAM FROZEN";
+
+    var vm = document.getElementById("verdictMount");
+    vm.innerHTML = "";
+    if (state.verdict) {
+      var b = document.createElement("div");
+      b.className = "verdict-banner " + state.verdict.cls;
+      var rp = document.createElement("div");
+      rp.className = "rank-pill";
+      rp.textContent = "FINAL RATING: " + state.verdict.rank + "-RANK  |  SCORE " + computeScore();
+      var h = document.createElement("div");
+      h.style.fontWeight = "700";
+      h.style.marginBottom = "6px";
+      h.textContent = state.verdict.headline;
+      var p = document.createElement("div");
+      p.style.fontSize = "13px";
+      p.textContent = state.verdict.body;
+      b.appendChild(rp);
+      b.appendChild(h);
+      b.appendChild(p);
+      vm.appendChild(b);
+    }
+
+    var sb = document.getElementById("storyBox");
+    sb.innerHTML = "";
+    sc.text.forEach(function (para) {
+      var p = document.createElement("p");
+      p.textContent = para;
+      sb.appendChild(p);
+    });
+
+    var cb = document.getElementById("choicesBox");
+    cb.innerHTML = "";
+    if (!state.verdict) {
+      sc.choices.forEach(function (ch) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        var spL = document.createElement("span");
+        spL.textContent = ch.label;
+        var spR = document.createElement("span");
+        spR.className = "choice-tag";
+        spR.textContent = "[" + ch.tag + "]";
+        btn.appendChild(spL);
+        btn.appendChild(spR);
+        btn.addEventListener("click", function () {
+          if (ch.preset && PRESETS[ch.preset]) {
+            state.currentHex = PRESETS[ch.preset].hex;
+          }
+          if (ch.cmd) runCommand(ch.cmd);
+          if (ch.suspect && state.suspects[ch.suspect]) {
+            state.suspects[ch.suspect].exposure = Math.min(100, state.suspects[ch.suspect].exposure + (ch.delta || 0));
+          }
+          if (ch.timeCost) {
+            state.minutesLeft = Math.max(1, state.minutesLeft - ch.timeCost);
+          }
+          if (ch.accuse) {
+            evaluateVerdict(ch.accuse);
+            return;
+          }
+          if (ch.next) state.scene = ch.next;
+          render();
+        });
+        cb.appendChild(btn);
+      });
+    } else {
+      var replayBtn = document.createElement("button");
+      replayBtn.type = "button";
+      replayBtn.className = "btn primary";
+      replayBtn.textContent = "Play Again (New Investigation)";
+      replayBtn.addEventListener("click", function () {
+        state = defaultState();
+        render();
+      });
+      cb.appendChild(replayBtn);
+    }
+
+    var con = document.getElementById("consoleOut");
+    con.textContent = state.log.join("\n");
+    con.scrollTop = con.scrollHeight;
+
+    var sm = document.getElementById("suspectsMount");
+    sm.innerHTML = "";
+    Object.keys(state.suspects).forEach(function (k) {
+      var s = state.suspects[k];
+      var row = document.createElement("div");
+      row.className = "suspect-row";
+      var head = document.createElement("div");
+      head.className = "suspect-head";
+      var left = document.createElement("span");
+      left.textContent = s.name + " (" + s.role + ")";
+      var right = document.createElement("span");
+      right.style.fontFamily = "var(--mono)";
+      right.style.color = s.exposure >= 70 ? "var(--red)" : "var(--cyan)";
+      right.textContent = s.exposure + "% EXPOSURE";
+      head.appendChild(left);
+      head.appendChild(right);
+      var bg = document.createElement("div");
+      bg.className = "bar-bg";
+      var fill = document.createElement("div");
+      fill.className = "bar-fill" + (s.exposure >= 70 ? " high" : "");
+      fill.style.width = s.exposure + "%";
+      bg.appendChild(fill);
+      row.appendChild(head);
+      row.appendChild(bg);
+      sm.appendChild(row);
+    });
+
+    var pm = document.getElementById("proofsMount");
+    pm.innerHTML = "";
+    document.getElementById("vaultCount").textContent = countProofs() + " / " + PROOFS.length + " LOCKED";
+    PROOFS.forEach(function (pf) {
+      var div = document.createElement("div");
+      var locked = Boolean(state.proofs[pf.id]);
+      div.className = "proof-item" + (locked ? " locked" : "");
+      div.textContent = (locked ? "[LOCKED] " : "[OPEN]   ") + pf.label;
+      pm.appendChild(div);
+    });
+
+    renderWorkbench();
+  }
+
+  function initUI() {
+    var chips = document.getElementById("cmdChips");
+    Object.keys(COMMANDS).forEach(function (cmd) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn";
+      b.textContent = cmd;
+      b.addEventListener("click", function () { runCommand(cmd); });
+      chips.appendChild(b);
+    });
+
+    document.getElementById("btnRunCmd").addEventListener("click", function () {
+      var inp = document.getElementById("cmdInput");
+      runCommand(inp.value);
+      inp.value = "";
+    });
+    document.getElementById("cmdInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        runCommand(e.target.value);
+        e.target.value = "";
+      }
+    });
+
+    document.getElementById("hexInput").addEventListener("input", function (e) {
+      state.currentHex = e.target.value;
+      renderWorkbench();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-preset");
+        if (PRESETS[key]) {
+          state.currentHex = PRESETS[key].hex;
+          appendLog("[WORKBENCH] Loaded: " + PRESETS[key].label);
+          render();
+        }
+      });
+    });
+
+    document.getElementById("btnLockWireProof").addEventListener("click", function () {
+      var res = decodeProtobuf(state.currentHex);
+      if (!res.error && res.anomalies.indexOf("tag4_wire_break") !== -1 && res.anomalies.indexOf("tag7_reserved_reuse") !== -1) {
+        state.proofs.p_wire = true;
+        state.suspects.kroll.exposure = Math.min(100, state.suspects.kroll.exposure + 24);
+        appendLog("[PROOF LOCKED] Verified Tag 0x22 (field #4 WT=2 LEN 'OFFSHORE_99') + Tag 0x38 (reused reserved #7)!");
+      } else {
+        appendLog("[WORKBENCH] Load the Hijacked PR #5409 Frame to prove both Tag #4 wire-type break and Tag #7 reuse.");
+      }
+      render();
+    });
+
+    document.getElementById("btnSave").addEventListener("click", function () {
+      try {
+        window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        appendLog("[SAVE] Investigation checkpoint saved locally.");
+      } catch (err) {
+        appendLog("[SAVE] LocalStorage unavailable in this sandbox.");
+      }
+      render();
+    });
+
+    document.getElementById("btnLoad").addEventListener("click", function () {
+      try {
+        var raw = window.localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          appendLog("[RESUME] Checkpoint restored.");
+        } else {
+          appendLog("[RESUME] No saved checkpoint found.");
+        }
+      } catch (err) {
+        appendLog("[RESUME] Could not restore checkpoint.");
+      }
+      render();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", function () {
+      state = defaultState();
+      render();
+    });
+
+    // Safe external links strictly validated with startsWith("https://")
+    var links = [
+      { label: "Free tool_77 (Protobuf Diff)", href: "https://laabe-studio.pages.dev/tools/" },
+      { label: "LS-51 ProtoGate Pro", href: "https://laabe-studio.pages.dev/" },
+      { label: "Substack #91 Dispatch", href: "https://laabestudio.substack.com/" }
+    ];
+    var mount = document.getElementById("extLinks");
+    links.forEach(function (item) {
+      if (typeof item.href === "string" && item.href.startsWith("https://")) {
+        var a = document.createElement("a");
+        a.href = item.href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = item.label;
+        mount.appendChild(a);
+      }
+    });
+
+    // Optional deterministic preview hook for automated screenshot verification
+    var params = new window.URLSearchParams(window.location.search || "");
+    var preview = params.get("preview");
+    if (preview === "audit") {
+      runCommand("diff proto");
+      runCommand("decode wire");
+      state.currentHex = PRESETS.tampered.hex;
+    } else if (preview === "verdict") {
+      Object.keys(COMMANDS).forEach(function (c) { runCommand(c); });
+      state.scene = "act4";
+      evaluateVerdict("kroll");
+    } else {
+      render();
+    }
+  }
+
+  initUI();
+})();
+</script>
+</body>
+</html>

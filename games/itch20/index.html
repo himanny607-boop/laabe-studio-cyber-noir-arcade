@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bay Bridge Midnight Index: SQLite Noir | Laabe Studio (ITCH20)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel2: #162138;
+    --border: #273858;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #112240 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 18px 40px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 16px 20px; background: rgba(15, 23, 42, 0.92);
+    border: 1px solid var(--border); border-radius: 14px; margin-bottom: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  .brand-kicker { color: var(--cyan); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; }
+  h1 { font-size: 24px; color: #f8fafc; margin-top: 2px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .pill {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 13px; font-size: 12px; color: var(--text);
+  }
+  .pill b { color: var(--cyan); }
+  .btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .btn:hover { border-color: var(--cyan); color: #fff; transform: translateY(-1px); }
+  .btn-primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #38bdf8; color: #04111f; }
+  .btn-primary:hover { filter: brightness(1.1); color: #020912; }
+  .btn-emerald { background: linear-gradient(135deg, #059669, #10b981); border-color: #34d399; color: #03150e; }
+  .btn-amber { background: linear-gradient(135deg, #d97706, #f59e0b); border-color: #fbbf24; color: #1b0f02; }
+  .btn-danger { background: rgba(244, 63, 94, 0.15); border-color: var(--rose); color: #fda4af; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .act-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
+  }
+  .act-step {
+    padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center;
+  }
+  .act-step.active { border-color: var(--cyan); color: #fff; background: #13223b; }
+  .act-step.done { border-color: var(--emerald); color: #6ee7b7; }
+
+  .grid-main { display: grid; grid-template-columns: 1fr 310px; gap: 16px; }
+  @media (max-width: 860px) {
+    .grid-main { grid-template-columns: 1fr; }
+    .act-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+  .card {
+    background: rgba(15, 23, 42, 0.94); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+  }
+  .card h2 { font-size: 19px; color: #f8fafc; margin-bottom: 8px; }
+  .narrative {
+    background: #0a1222; border-left: 3px solid var(--cyan); padding: 13px 15px;
+    border-radius: 0 10px 10px 0; margin: 12px 0 16px; font-size: 14px; color: #cbd5e1;
+  }
+  .query-item, .commit-item, .suspect-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 11px;
+    padding: 13px 15px; margin-bottom: 11px; transition: border-color 0.15s;
+  }
+  .query-item.flagged { border-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+  .query-item.verified-ok { border-color: var(--emerald); }
+  .code-box {
+    background: #060a12; border: 1px solid #1e2d48; border-radius: 8px; padding: 10px 12px;
+    font-size: 12px; color: #93c5fd; overflow-x: auto; margin: 8px 0; white-space: pre-wrap;
+  }
+  .plan-box {
+    background: #0b1320; border: 1px dashed #334e75; border-radius: 8px; padding: 8px 11px;
+    font-size: 12px; color: #fbbf24; margin-bottom: 8px; white-space: pre-wrap;
+  }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    background: #1e293b; color: var(--cyan); border: 1px solid #334155;
+  }
+  .tag-warn { color: #fde68a; border-color: #b45309; background: rgba(217, 119, 6, 0.2); }
+  .tag-ok { color: #6ee7b7; border-color: #059669; background: rgba(16, 185, 129, 0.16); }
+  .tag-red { color: #fda4af; border-color: #e11d48; background: rgba(244, 63, 94, 0.16); }
+
+  .evidence-list { list-style: none; margin-top: 10px; }
+  .evidence-list li {
+    background: #0b1324; border: 1px solid #223454; border-radius: 9px;
+    padding: 9px 11px; margin-bottom: 8px; font-size: 12px; color: #cbd5e1;
+  }
+  .evidence-list li b { display: block; color: var(--emerald); margin-bottom: 2px; }
+  .log-box {
+    margin-top: 14px; background: #070d18; border: 1px solid #1d2c46; border-radius: 10px;
+    padding: 10px 12px; font-size: 12px; color: var(--muted); max-height: 210px; overflow-y: auto;
+  }
+  .log-entry { padding: 4px 0; border-bottom: 1px solid #121d31; }
+  .log-entry:last-child { border-bottom: none; }
+
+  .feedback {
+    padding: 11px 14px; border-radius: 10px; margin: 12px 0; font-size: 13px; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: rgba(16, 185, 129, 0.14); border: 1px solid var(--emerald); color: #a7f3d0; }
+  .feedback.err { background: rgba(244, 63, 94, 0.14); border: 1px solid var(--rose); color: #fecdd3; }
+
+  .choice-group { display: grid; gap: 9px; margin: 12px 0; }
+  .choice-btn {
+    text-align: left; padding: 12px 14px; border-radius: 10px; background: #0b1426;
+    border: 1px solid var(--border); color: var(--text); cursor: pointer; font-size: 13px;
+  }
+  .choice-btn:hover { border-color: var(--cyan); }
+  .choice-btn.selected { border-color: var(--emerald); background: rgba(16, 185, 129, 0.12); color: #ecfdf5; }
+
+  .ending-banner {
+    padding: 20px; border-radius: 12px; border: 2px solid var(--cyan);
+    background: linear-gradient(145deg, #0b182e, #122442); margin-bottom: 16px;
+  }
+  .ending-rank { font-size: 13px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); }
+  .ending-title { font-size: 26px; margin: 6px 0 10px; color: #f8fafc; }
+
+  footer {
+    margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted);
+    padding-top: 14px; border-top: 1px solid #1a2740;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand-kicker mono">LAABE STUDIO | ITCH20 MILESTONE EDITION | 100% OFFLINE HTML5</div>
+      <h1>Bay Bridge Midnight Index: SQLite Noir</h1>
+    </div>
+    <div class="hud">
+      <span class="pill mono">ACT: <b id="hudAct">I / IV</b></span>
+      <span class="pill mono">INTEGRITY: <b id="hudScore">100</b></span>
+      <span class="pill mono">CLUES: <b id="hudClues">0 / 6</b></span>
+      <button class="btn" id="btnAudio" type="button">432Hz Synth: OFF</button>
+      <button class="btn btn-danger" id="btnReset" type="button">Reset Case</button>
+    </div>
+  </header>
+
+  <div class="act-bar mono">
+    <div class="act-step" id="step1"><span>ACT I</span><span>EXPLAIN Scanner</span></div>
+    <div class="act-step" id="step2"><span>ACT II</span><span>SemVer &amp; SHA-256</span></div>
+    <div class="act-step" id="step3"><span>ACT III</span><span>Cross-Exam</span></div>
+    <div class="act-step" id="step4"><span>ACT IV</span><span>Dawn Verdict</span></div>
+  </div>
+
+  <div class="grid-main">
+    <main class="card" id="stage"></main>
+    <aside class="card">
+      <div class="row-between">
+        <h2 style="font-size:15px;">Forensic Evidence Locker</h2>
+        <span class="tag mono">CASE #BB-042</span>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Verified anomalies extracted from East Span Telemetry Node 07.</p>
+      <ul class="evidence-list" id="evidenceList"></ul>
+      <div class="mono" style="font-size:11px;color:var(--cyan);margin-top:14px;text-transform:uppercase;">Live Case Terminal</div>
+      <div class="log-box mono" id="caseLog"></div>
+    </aside>
+  </div>
+
+  <footer>
+    Laabe Studio (QuanTong Master Inc) &bull; ITCH20 (20th Interactive Micro-Game) &bull; Zero External CDNs &bull;
+    Explore 52 Free Offline Browser Tools (v13.0): <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener">laabe-studio.pages.dev/tools/</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "laabe_itch20_bay_bridge_noir_v1";
+
+  const QUERIES = [
+    {
+      id: "q1",
+      label: "Telemetry Q-01: Westbound FastTrak Balance Check",
+      sql: "SELECT account_id, balance_cents FROM transponder_accounts WHERE account_id = 884120;",
+      plan: "QUERY PLAN\n`--SEARCH transponder_accounts USING INTEGER PRIMARY KEY (rowid=?)",
+      sabotaged: false,
+      explain: "Clean O(log N) INTEGER PRIMARY KEY lookup. Zero tampering detected."
+    },
+    {
+      id: "q2",
+      label: "Telemetry Q-02: Lane 7 Midnight Armored Convoy Audit",
+      sql: "SELECT plate_hash, crossed_at FROM toll_events WHERE lane_id = 7 AND crossed_at >= 1814229600 ORDER BY crossed_at DESC LIMIT 25;",
+      plan: "QUERY PLAN\n|--SCAN toll_events\n`--USE TEMP B-TREE FOR ORDER BY",
+      sabotaged: true,
+      clueId: "clue_scan",
+      clueTitle: "Missing idx_lane7_audit (Full Table SCAN)",
+      clueDesc: "Someone dropped the composite covering index on toll_events(lane_id, crossed_at DESC), stalling Lane 7 alerts for 1.9 seconds.",
+      explain: "Sabotage confirmed! Dropping the Lane 7 index forced a full SCAN + TEMP B-TREE sort right when the armored van crossed."
+    },
+    {
+      id: "q3",
+      label: "Telemetry Q-03: Partial Index Blinds Lane 7 Silently",
+      sql: "CREATE INDEX idx_toll_shadow ON toll_events(crossed_at DESC, plate_hash) WHERE lane_id != 7;",
+      plan: "QUERY PLAN (Audit View)\n`--SEARCH toll_events USING COVERING INDEX idx_toll_shadow (EXCLUDES lane_id = 7)",
+      sabotaged: true,
+      clueId: "clue_partial",
+      clueTitle: "Poisoned Partial Index (WHERE lane_id != 7)",
+      clueDesc: "A rogue partial index deliberately excludes Lane 7 rows from the midnight automated audit scanner.",
+      explain: "Sabotage confirmed! That partial index predicate explicitly hides every Lane 7 vehicle from fast-path audits."
+    },
+    {
+      id: "q4",
+      label: "Telemetry Q-04: Bridge Wind Shear Sensor Feed",
+      sql: "SELECT sensor_id, knots FROM span_sensors WHERE span = 'EAST' AND recorded_at > 1814229000;",
+      plan: "QUERY PLAN\n`--SEARCH span_sensors USING COVERING INDEX idx_span_time (span=? AND recorded_at>?)",
+      sabotaged: false,
+      explain: "Healthy covering index seek. Zero main-table hops."
+    },
+    {
+      id: "q5",
+      label: "Telemetry Q-05: Function-Wrapped Operator Badge Lookup",
+      sql: "SELECT badge_id, terminal FROM shift_log WHERE LOWER(badge_id) = 'op-7712';",
+      plan: "QUERY PLAN\n`--SCAN shift_log (index idx_shift_badge bypassed by LOWER() wrapper)",
+      sabotaged: true,
+      clueId: "clue_lower",
+      clueTitle: "Injected LOWER() Wrapper Hiding Badge OP-7712",
+      clueDesc: "Wrapping badge_id in LOWER() bypassed the unique audit index and triggered a timeout that skipped Operator OP-7712's login.",
+      explain: "Sabotage confirmed! Wrapping an indexed TEXT column in LOWER() disabled the B-tree index and timed out the shift check."
+    }
+  ];
+
+  const COMMITS = [
+    {
+      id: "c1",
+      sha: "a41c90b",
+      author: "Elena Vance (DBA)",
+      msg: "perf(wal): tune checkpoint autocheckpoint to 1000 pages",
+      diff: "PRAGMA wal_autocheckpoint = 1000;",
+      shaMatch: "Track A == Track B (9f8e...21a4)",
+      malicious: false
+    },
+    {
+      id: "c2",
+      sha: "e77d03f",
+      author: "Marcus Cho (Release Eng)",
+      msg: "chore(db): tidy legacy lane indexes for v4.2.0-patch",
+      diff: "DROP INDEX IF EXISTS idx_lane7_audit;\nCREATE INDEX idx_toll_shadow ON toll_events(crossed_at DESC, plate_hash) WHERE lane_id != 7;",
+      shaMatch: "MISMATCH! Track A (c41b...901e) != Track B (77a0...ff02)",
+      malicious: true,
+      clueId: "clue_semver",
+      clueTitle: "Disguised Breaking Migration in 'chore(db)'",
+      clueDesc: "Commit e77d03f hid a destructive DROP INDEX inside a non-bumping 'chore(db)' commit to evade SemVer MAJOR review and CI gates."
+    },
+    {
+      id: "c3",
+      sha: "b20f18a",
+      author: "Viktor Reyes (Night Auditor)",
+      msg: "docs(runbook): document Yerba Buena generator failover timings",
+      diff: "+ Failover latency target <= 450ms on East Span substation.",
+      shaMatch: "Track A == Track B (3d12...aa7c)",
+      malicious: false
+    },
+    {
+      id: "c4",
+      sha: "f91a66c",
+      author: "Marcus Cho (Release Eng)",
+      msg: "fix(shift): normalize operator badge lookup casing",
+      diff: "- WHERE badge_id = ?\n+ WHERE LOWER(badge_id) = LOWER(?)",
+      shaMatch: "MISMATCH! Unsigned tag v4.2.1 force-pushed at 00:39 PT",
+      malicious: true,
+      clueId: "clue_tag",
+      clueTitle: "Force-Pushed Unsigned Tag v4.2.1 (00:39 PT)",
+      clueDesc: "Marcus Cho bypassed Conventional Commits CI and force-pushed v4.2.1 three minutes before the Lane 7 convoy passed through."
+    }
+  ];
+
+  const SUSPECTS = [
+    {
+      id: "elena",
+      name: "Elena Vance",
+      role: "Senior Bridge Telemetry DBA",
+      badge: "OP-4401",
+      alibi: "I ran PRAGMA optimize at 23:45 PT and went to the Yerba Buena control deck. I never touched Lane 7 indexes.",
+      challengeEvidence: "clue_scan",
+      rebuttal: "Elena checks her terminal logs: 'Wait -- idx_lane7_audit was MY covering index! Look at the WAL timestamp: it was dropped at 00:39 PT while my badge was logged on the control deck. Only someone with release-tag push privileges could deploy a schema migration after midnight.'",
+      clueId: "clue_elena_clear",
+      clueTitle: "Elena's Alibi Verified (Control Deck Logs)",
+      clueDesc: "Hardware badge swipe confirms Elena was physically locked on the Yerba Buena deck at 00:39 PT when the schema drop ran."
+    },
+    {
+      id: "marcus",
+      name: "Marcus Cho",
+      role: "Release & CI Pipeline Engineer",
+      badge: "OP-7712",
+      alibi: "I only merged routine 'chore' and 'fix' patches for v4.2.1. Zero schema changes, zero breaking migrations -- check the SemVer patch bump!",
+      challengeEvidence: "clue_semver",
+      rebuttal: "Marcus pales as you project commit e77d03f and the unsigned v4.2.1 force-push: 'You read the raw diff... Look, Viktor paid me to blind Lane 7 for four minutes! He didn't know I also wrapped my own badge OP-7712 in LOWER() so the shift audit would time out!'",
+      clueId: "clue_marcus_crack",
+      clueTitle: "Marcus Cho Confession (Badge OP-7712 + Bribe)",
+      clueDesc: "Marcus admitted disguising DROP INDEX inside a 'chore(db)' commit and force-pushing v4.2.1 under Viktor Reyes's coordination."
+    },
+    {
+      id: "viktor",
+      name: "Viktor Reyes",
+      role: "Night-Shift Toll Vault Auditor",
+      badge: "OP-9088",
+      alibi: "I was reviewing generator failover docs in the East Span booth. If Track B doesn't match Track A, blame the database engine!",
+      challengeEvidence: "clue_tag",
+      rebuttal: "Viktor freezes when confronted with the 00:39 PT deployment window and Track B SHA-256 mirror tampering: 'A three-minute blind spot on Lane 7... Nobody ever checks EXPLAIN QUERY PLAN at 1 AM! How did you catch a partial index excluding lane_id != 7?!'",
+      clueId: "clue_viktor_motive",
+      clueTitle: "Viktor Reyes Co-Conspirator Exposure",
+      clueDesc: "Viktor orchestrated the Lane 7 midnight blind window to slip an unregistered cargo van past the automated toll ledger."
+    }
+  ];
+
+  const defaultState = {
+    act: 1,
+    score: 100,
+    flaggedQueries: {},
+    act1Solved: false,
+    flaggedCommits: {},
+    act2Solved: false,
+    interrogated: {},
+    clues: {},
+    verdictCulprit: "",
+    verdictProtocol: "",
+    ending: null,
+    logs: [
+      "[00:42:08 PT] ALERT: Bay Bridge East Span Node 07 latency spiked to 1,940 ms on Lane 7.",
+      "[00:42:19 PT] Detective assigned. Inspect EXPLAIN QUERY PLAN outputs in Act I."
+    ]
+  };
+
+  let state = loadState();
+  let audioCtx = null;
+  let audioOn = false;
+  let osc1 = null;
+  let osc2 = null;
+  let gainNode = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(defaultState));
+      const parsed = JSON.parse(raw);
+      return Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+    } catch (e) {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // ignore storage quota errors in sandboxed iframes
+    }
+  }
+
+  function addLog(msg) {
+    state.logs.unshift(msg);
+    if (state.logs.length > 30) state.logs.pop();
+  }
+
+  function addClue(id, title, desc) {
+    if (!state.clues[id]) {
+      state.clues[id] = { title: title, desc: desc };
+      addLog("[CLUE] Logged: " + title);
+    }
+  }
+
+  function toggleAudio() {
+    const btn = document.getElementById("btnAudio");
+    if (!audioOn) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        osc1 = audioCtx.createOscillator();
+        osc2 = audioCtx.createOscillator();
+        gainNode = audioCtx.createGain();
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.value = 216;
+        osc2.frequency.value = 432;
+        gainNode.gain.value = 0.03;
+        osc1.connect(gainNode);
+        osc2.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc1.start();
+        osc2.start();
+        audioOn = true;
+        btn.textContent = "432Hz Synth: ON";
+      } catch (e) {
+        btn.textContent = "Audio Unavailable";
+      }
+    } else {
+      try {
+        if (osc1) osc1.stop();
+        if (osc2) osc2.stop();
+        if (audioCtx) audioCtx.close();
+      } catch (e) {
+        // ignore close error
+      }
+      audioOn = false;
+      btn.textContent = "432Hz Synth: OFF";
+    }
+  }
+
+  function renderHUD() {
+    const romans = ["I", "II", "III", "IV"];
+    document.getElementById("hudAct").textContent = (romans[state.act - 1] || "IV") + " / IV";
+    document.getElementById("hudScore").textContent = String(state.score);
+    document.getElementById("hudClues").textContent = Object.keys(state.clues).length + " / 8";
+
+    for (let i = 1; i <= 4; i++) {
+      const el = document.getElementById("step" + i);
+      el.className = "act-step";
+      if (i < state.act || state.ending) el.classList.add("done");
+      else if (i === state.act) el.classList.add("active");
+    }
+
+    const evList = document.getElementById("evidenceList");
+    evList.textContent = "";
+    const keys = Object.keys(state.clues);
+    if (keys.length === 0) {
+      const li = document.createElement("li");
+      li.textContent = "No forensic anomalies extracted yet. Flag sabotaged query plans in Act I.";
+      evList.appendChild(li);
+    } else {
+      keys.forEach(function (k) {
+        const li = document.createElement("li");
+        const b = document.createElement("b");
+        b.textContent = state.clues[k].title;
+        const span = document.createElement("span");
+        span.textContent = state.clues[k].desc;
+        li.appendChild(b);
+        li.appendChild(span);
+        evList.appendChild(li);
+      });
+    }
+
+    const logBox = document.getElementById("caseLog");
+    logBox.textContent = "";
+    state.logs.forEach(function (line) {
+      const d = document.createElement("div");
+      d.className = "log-entry";
+      d.textContent = line;
+      logBox.appendChild(d);
+    });
+  }
+
+  function renderAct1(stage) {
+    stage.innerHTML = "";
+    const h2 = document.createElement("h2");
+    h2.textContent = "Act I: East Span EXPLAIN QUERY PLAN Triage";
+    stage.appendChild(h2);
+
+    const nar = document.createElement("div");
+    nar.className = "narrative";
+    nar.textContent = "00:42 AM. Fog blankets the Bay Bridge East Span tower. A midnight toll telemetry spike blinded Lane 7 just as an unregistered cargo van crossed toward Oakland. Inspect the 5 SQLite EXPLAIN QUERY PLAN outputs below and flag EXACTLY the 3 sabotaged queries.";
+    stage.appendChild(nar);
+
+    const fb = document.createElement("div");
+    fb.id = "act1Feedback";
+    fb.className = "feedback";
+    stage.appendChild(fb);
+
+    QUERIES.forEach(function (q) {
+      const box = document.createElement("div");
+      box.className = "query-item" + (state.flaggedQueries[q.id] ? " flagged" : "");
+
+      const top = document.createElement("div");
+      top.className = "row-between";
+      const lbl = document.createElement("strong");
+      lbl.textContent = q.label;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn " + (state.flaggedQueries[q.id] ? "btn-amber" : "");
+      btn.textContent = state.flaggedQueries[q.id] ? "Flagged as Sabotage" : "Flag Anomaly";
+      btn.addEventListener("click", function () {
+        state.flaggedQueries[q.id] = !state.flaggedQueries[q.id];
+        saveState();
+        render();
+      });
+      top.appendChild(lbl);
+      top.appendChild(btn);
+
+      const sql = document.createElement("div");
+      sql.className = "code-box mono";
+      sql.textContent = q.sql;
+
+      const plan = document.createElement("div");
+      plan.className = "plan-box mono";
+      plan.textContent = q.plan;
+
+      box.appendChild(top);
+      box.appendChild(sql);
+      box.appendChild(plan);
+      stage.appendChild(box);
+    });
+
+    const footerRow = document.createElement("div");
+    footerRow.className = "row-between";
+    footerRow.style.marginTop = "14px";
+
+    const verifyBtn = document.createElement("button");
+    verifyBtn.type = "button";
+    verifyBtn.className = "btn btn-primary";
+    verifyBtn.textContent = "Verify EXPLAIN Triage & Advance to Act II";
+    verifyBtn.addEventListener("click", function () {
+      let correct = true;
+      QUERIES.forEach(function (q) {
+        const flagged = !!state.flaggedQueries[q.id];
+        if (flagged !== q.sabotaged) correct = false;
+      });
+      const fbEl = document.getElementById("act1Feedback");
+      if (correct) {
+        QUERIES.forEach(function (q) {
+          if (q.sabotaged) addClue(q.clueId, q.clueTitle, q.clueDesc);
+        });
+        state.act1Solved = true;
+        state.act = 2;
+        addLog("[ACT I CLEARED] All 3 SQLite query plan sabotages isolated.");
+        saveState();
+        render();
+      } else {
+        state.score = Math.max(40, state.score - 10);
+        addLog("[PENALTY -10] Incorrect query plan triage. Re-check SCAN, partial WHERE, and LOWER().");
+        saveState();
+        renderHUD();
+        fbEl.className = "feedback show err";
+        fbEl.textContent = "Triage mismatch (-10 Integrity). Hint: Flag full table SCAN + TEMP B-TREE, the poisoned partial index excluding Lane 7, and the LOWER() function wrapper. Leave clean PRIMARY KEY and COVERING INDEX lookups unflagged.";
+      }
+    });
+
+    footerRow.appendChild(verifyBtn);
+    stage.appendChild(footerRow);
+  }
+
+  function renderAct2(stage) {
+    stage.innerHTML = "";
+    const h2 = document.createElement("h2");
+    h2.textContent = "Act II: Conventional Commits & Track B SHA-256 Audit";
+    stage.appendChild(h2);
+
+    const nar = document.createElement("div");
+    nar.className = "narrative";
+    nar.textContent = "The SQLite sabotage was pushed via a midnight hotfix release (v4.2.1) that somehow slipped past SemVer 2.0 review. Audit the 4 git commits and their Dual-Track SHA-256 mirror checks below, then flag the 2 malicious commits.";
+    stage.appendChild(nar);
+
+    const fb = document.createElement("div");
+    fb.id = "act2Feedback";
+    fb.className = "feedback";
+    stage.appendChild(fb);
+
+    COMMITS.forEach(function (c) {
+      const box = document.createElement("div");
+      box.className = "commit-item" + (state.flaggedCommits[c.id] ? " flagged" : "");
+
+      const top = document.createElement("div");
+      top.className = "row-between";
+      const left = document.createElement("div");
+      const shaTag = document.createElement("span");
+      shaTag.className = "tag mono";
+      shaTag.textContent = c.sha;
+      const author = document.createElement("span");
+      author.style.marginLeft = "8px";
+      author.style.fontWeight = "700";
+      author.textContent = c.author;
+      left.appendChild(shaTag);
+      left.appendChild(author);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn " + (state.flaggedCommits[c.id] ? "btn-amber" : "");
+      btn.textContent = state.flaggedCommits[c.id] ? "Quarantined" : "Quarantine Commit";
+      btn.addEventListener("click", function () {
+        state.flaggedCommits[c.id] = !state.flaggedCommits[c.id];
+        saveState();
+        render();
+      });
+      top.appendChild(left);
+      top.appendChild(btn);
+
+      const msg = document.createElement("div");
+      msg.className = "mono";
+      msg.style.margin = "8px 0 4px";
+      msg.style.fontSize = "13px";
+      msg.style.color = "#f8fafc";
+      msg.textContent = c.msg;
+
+      const diff = document.createElement("div");
+      diff.className = "code-box mono";
+      diff.textContent = c.diff;
+
+      const parity = document.createElement("div");
+      parity.className = "mono";
+      parity.style.fontSize = "12px";
+      parity.style.color = c.malicious ? "#fda4af" : "#6ee7b7";
+      parity.textContent = "Dual-Track Audit: " + c.shaMatch;
+
+      box.appendChild(top);
+      box.appendChild(msg);
+      box.appendChild(diff);
+      box.appendChild(parity);
+      stage.appendChild(box);
+    });
+
+    const verifyBtn = document.createElement("button");
+    verifyBtn.type = "button";
+    verifyBtn.className = "btn btn-primary";
+    verifyBtn.textContent = "Lock Git Forensics & Proceed to Act III";
+    verifyBtn.addEventListener("click", function () {
+      let ok = true;
+      COMMITS.forEach(function (c) {
+        if (!!state.flaggedCommits[c.id] !== c.malicious) ok = false;
+      });
+      const fbEl = document.getElementById("act2Feedback");
+      if (ok) {
+        COMMITS.forEach(function (c) {
+          if (c.malicious) addClue(c.clueId, c.clueTitle, c.clueDesc);
+        });
+        state.act2Solved = true;
+        state.act = 3;
+        addLog("[ACT II CLEARED] Malicious commits e77d03f and f91a66c quarantined.");
+        saveState();
+        render();
+      } else {
+        state.score = Math.max(40, state.score - 10);
+        addLog("[PENALTY -10] Commit audit mismatch. Inspect Track A vs Track B parity.");
+        saveState();
+        renderHUD();
+        fbEl.className = "feedback show err";
+        fbEl.textContent = "Audit mismatch (-10 Integrity). Quarantine ONLY the two commits showing Track A/B mismatch, disguised DROP INDEX, and unsigned v4.2.1 force-push.";
+      }
+    });
+    stage.appendChild(verifyBtn);
+  }
+
+  function renderAct3(stage) {
+    stage.innerHTML = "";
+    const h2 = document.createElement("h2");
+    h2.textContent = "Act III: Midnight Interrogation on Yerba Buena Deck";
+    stage.appendChild(h2);
+
+    const nar = document.createElement("div");
+    nar.className = "narrative";
+    nar.textContent = "Three night-shift personnel had access to East Span Node 07. Confront each suspect with the matching forensic evidence from your locker to expose the conspiracy before sunrise.";
+    stage.appendChild(nar);
+
+    SUSPECTS.forEach(function (s) {
+      const card = document.createElement("div");
+      card.className = "suspect-card";
+
+      const top = document.createElement("div");
+      top.className = "row-between";
+      const title = document.createElement("div");
+      title.innerHTML = "<strong>" + s.name + "</strong> <span class='tag mono'>" + s.badge + "</span> <span style='color:var(--muted);font-size:12px;'>" + s.role + "</span>";
+      top.appendChild(title);
+
+      const done = !!state.interrogated[s.id];
+      const status = document.createElement("span");
+      status.className = "tag mono " + (done ? "tag-ok" : "tag-warn");
+      status.textContent = done ? "CROSS-EXAMINED" : "ALIBI UNTESTED";
+      top.appendChild(status);
+      card.appendChild(top);
+
+      const alibi = document.createElement("p");
+      alibi.style.fontSize = "13px";
+      alibi.style.margin = "9px 0";
+      alibi.style.color = "#cbd5e1";
+      alibi.textContent = '"' + s.alibi + '"';
+      card.appendChild(alibi);
+
+      if (done) {
+        const reb = document.createElement("div");
+        reb.className = "feedback show ok";
+        reb.textContent = s.rebuttal;
+        card.appendChild(reb);
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-amber";
+        const clueObj = state.clues[s.challengeEvidence];
+        btn.textContent = "Present Evidence: " + (clueObj ? clueObj.title : "Forensic Proof");
+        btn.addEventListener("click", function () {
+          state.interrogated[s.id] = true;
+          addClue(s.clueId, s.clueTitle, s.clueDesc);
+          addLog("[INTERROGATION] Cross-examined " + s.name + " (" + s.badge + ").");
+          saveState();
+          render();
+        });
+        card.appendChild(btn);
+      }
+      stage.appendChild(card);
+    });
+
+    const allDone = SUSPECTS.every(function (s) { return !!state.interrogated[s.id]; });
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "btn btn-emerald";
+    nextBtn.disabled = !allDone;
+    nextBtn.textContent = allDone ? "Enter Act IV: Bay Bridge Dawn Verdict" : "Cross-Examine All 3 Suspects First";
+    nextBtn.addEventListener("click", function () {
+      state.act = 4;
+      addLog("[ACT III CLEARED] All testimonies recorded. Ready for Dawn Verdict.");
+      saveState();
+      render();
+    });
+    stage.appendChild(nextBtn);
+  }
+
+  function renderAct4(stage) {
+    stage.innerHTML = "";
+    if (state.ending) {
+      renderEnding(stage);
+      return;
+    }
+
+    const h2 = document.createElement("h2");
+    h2.textContent = "Act IV: Bay Bridge Dawn Verdict & Recovery Order";
+    stage.appendChild(h2);
+
+    const nar = document.createElement("div");
+    nar.className = "narrative";
+    nar.textContent = "05:18 AM. First light hits the Bay Bridge suspension cables. Select both the primary criminal indictment AND the SQLite / Release Gate remediation protocol to close Case #BB-042.";
+    stage.appendChild(nar);
+
+    const h3a = document.createElement("h3");
+    h3a.style.fontSize = "14px";
+    h3a.style.color = "var(--cyan)";
+    h3a.textContent = "1. Indictment Order (Who engineered the midnight index tampering?)";
+    stage.appendChild(h3a);
+
+    const culprits = [
+      { id: "both", text: "Indict BOTH Marcus Cho (OP-7712) & Viktor Reyes (OP-9088) for conspiracy; exonerate Elena Vance." },
+      { id: "marcus_only", text: "Indict Marcus Cho alone for rogue deployment; close audit without probing Viktor Reyes." },
+      { id: "elena", text: "Indict Elena Vance (DBA) for WAL checkpoint instability; dismiss git tag anomaly." }
+    ];
+
+    const g1 = document.createElement("div");
+    g1.className = "choice-group";
+    culprits.forEach(function (opt) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn" + (state.verdictCulprit === opt.id ? " selected" : "");
+      b.textContent = opt.text;
+      b.addEventListener("click", function () {
+        state.verdictCulprit = opt.id;
+        saveState();
+        render();
+      });
+      g1.appendChild(b);
+    });
+    stage.appendChild(g1);
+
+    const h3b = document.createElement("h3");
+    h3b.style.fontSize = "14px";
+    h3b.style.color = "var(--cyan)";
+    h3b.style.marginTop = "14px";
+    h3b.textContent = "2. Database & CI Remediation Protocol";
+    stage.appendChild(h3b);
+
+    const protocols = [
+      { id: "full_gate", text: "Drop idx_toll_shadow, restore covering index (lane_id, crossed_at DESC), run PRAGMA optimize, and enforce pure-Python SemVer + EXPLAIN CI gate." },
+      { id: "rollback_only", text: "Revert tag v4.2.1 only and restart the telemetry node without CI index protection." },
+      { id: "ignore_index", text: "Leave idx_toll_shadow live to preserve dashboard speed and flag Lane 7 manually." }
+    ];
+
+    const g2 = document.createElement("div");
+    g2.className = "choice-group";
+    protocols.forEach(function (opt) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn" + (state.verdictProtocol === opt.id ? " selected" : "");
+      b.textContent = opt.text;
+      b.addEventListener("click", function () {
+        state.verdictProtocol = opt.id;
+        saveState();
+        render();
+      });
+      g2.appendChild(b);
+    });
+    stage.appendChild(g2);
+
+    const submit = document.createElement("button");
+    submit.type = "button";
+    submit.className = "btn btn-emerald";
+    submit.disabled = !(state.verdictCulprit && state.verdictProtocol);
+    submit.textContent = "Sign & Execute Dawn Verdict";
+    submit.addEventListener("click", function () {
+      if (state.verdictCulprit === "both" && state.verdictProtocol === "full_gate") {
+        state.ending = "S";
+      } else if (state.verdictCulprit === "both" || state.verdictProtocol === "full_gate") {
+        state.ending = "A";
+      } else if (state.verdictCulprit === "marcus_only") {
+        state.ending = "B";
+      } else {
+        state.ending = "C";
+      }
+      addLog("[CASE CLOSED] Ending " + state.ending + " unlocked.");
+      saveState();
+      render();
+    });
+    stage.appendChild(submit);
+  }
+
+  function renderEnding(stage) {
+    const endings = {
+      S: {
+        rank: "ENDING S -- PERFECT FORENSIC VERDICT",
+        title: "The Covering Truth",
+        body: "Before morning rush hour reaches Treasure Island, CHP intercepts the unregistered cargo van in Oakland using the restored Lane 7 covering index. Marcus Cho and Viktor Reyes are indicted together, Elena Vance is fully cleared, and East Span Node 07 locks in an automated EXPLAIN QUERY PLAN + SemVer 2.0 Python release gate. Query latency drops from 1,940 ms back to 0.31 ms."
+      },
+      A: {
+        rank: "ENDING A -- PARTIAL CONTAINMENT",
+        title: "Midnight Rollback",
+        body: "You halted the immediate bleeding on the Bay Bridge telemetry vault, restoring normal toll visibility before dawn. Yet leaving either the co-conspirator uncharged or the CI gate unhardened means another disguised 'chore' commit could strike next quarter."
+      },
+      B: {
+        rank: "ENDING B -- COMPROMISED AUDIT",
+        title: "Phantom Table Scan",
+        body: "Marcus Cho takes the fall alone while Viktor Reyes walks off the East Span shift untouched. Without a permanent EXPLAIN QUERY PLAN regression gate, hidden table scans creep back into Node 07 by Friday."
+      },
+      C: {
+        rank: "ENDING C -- MISCARRIAGE OF FORENSICS",
+        title: "Fog Over Yerba Buena",
+        body: "Elena Vance is wrongly suspended while the real saboteurs slip away into the bay fog. The poisoned partial index remains active, keeping Lane 7 invisible for three more nights."
+      }
+    };
+    const e = endings[state.ending];
+    const banner = document.createElement("div");
+    banner.className = "ending-banner";
+    banner.innerHTML = "<div class='ending-rank mono'>" + e.rank + "</div><div class='ending-title'>" + e.title + "</div><p style='color:#cbd5e1;font-size:14px;'>" + e.body + "</p>";
+    stage.appendChild(banner);
+
+    const summary = document.createElement("div");
+    summary.className = "narrative mono";
+    summary.textContent = "Final Integrity Score: " + state.score + " / 100  |  Clues Collected: " + Object.keys(state.clues).length + " / 8  |  Try our real offline SQLite EXPLAIN Plan Inspector (tool_49) & SemVer Gate (tool_50) at laabe-studio.pages.dev/tools/";
+    stage.appendChild(summary);
+
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.className = "btn btn-primary";
+    replay.textContent = "Replay to Unlock All 4 Endings";
+    replay.addEventListener("click", function () {
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      render();
+    });
+    stage.appendChild(replay);
+  }
+
+  function render() {
+    renderHUD();
+    const stage = document.getElementById("stage");
+    if (state.act === 1) renderAct1(stage);
+    else if (state.act === 2) renderAct2(stage);
+    else if (state.act === 3) renderAct3(stage);
+    else renderAct4(stage);
+  }
+
+  document.getElementById("btnAudio").addEventListener("click", toggleAudio);
+  document.getElementById("btnReset").addEventListener("click", function () {
+    state = JSON.parse(JSON.stringify(defaultState));
+    saveState();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

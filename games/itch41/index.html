@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ring Zero: The Syscall Shadow -- ITCH41 Cyber-Noir eBPF &amp; GraphQL Forensics</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --panel: #0e1622;
+    --panel2: #142031;
+    --border: #243b57;
+    --accent: #3be8c4;
+    --cyan: #59c8ff;
+    --warn: #f5b942;
+    --danger: #ff5a75;
+    --text: #dceaf7;
+    --muted: #84a2c0;
+    --mono: "Menlo", "Consolas", "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 18% 12%, #112238 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(9, 15, 24, 0.95);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+  .brand p {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hud {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .pill {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  .pill b { color: var(--accent); }
+  .pill.warn b { color: var(--warn); }
+  .pill.danger b { color: var(--danger); }
+  .controls button, .nav button, .action-btn {
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    transition: all 0.15s ease;
+  }
+  .controls button:hover, .nav button:hover, .action-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .nav {
+    display: flex;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #0a111b;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .nav button.active {
+    background: #133440;
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  main {
+    flex: 1;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 18px 20px 28px;
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-family: var(--mono);
+    color: var(--cyan);
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+  .act-box {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .act-box h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+  .act-box p {
+    margin: 0 0 8px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .probe-btn {
+    text-align: left;
+    padding: 9px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .probe-btn:hover { border-color: var(--cyan); }
+  .probe-btn.done {
+    border-color: var(--accent);
+    background: #102a2e;
+  }
+  .probe-btn small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 3px;
+    font-family: var(--sans);
+  }
+  .terminal {
+    background: #050910;
+    border: 1px solid #1d354f;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: #9bf6d8;
+    white-space: pre-wrap;
+    min-height: 210px;
+    max-height: 310px;
+    overflow-y: auto;
+  }
+  .suspect-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .suspect-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .meter {
+    height: 8px;
+    border-radius: 4px;
+    background: #09111b;
+    overflow: hidden;
+    margin: 6px 0 8px;
+  }
+  .meter > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--warn), var(--danger));
+    transition: width 0.25s ease;
+  }
+  .gate-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .gate-card.sealed {
+    border-color: var(--accent);
+    background: #0e2829;
+  }
+  .evidence-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+  .evidence-list li {
+    padding: 7px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel2);
+    margin-bottom: 7px;
+    line-height: 1.45;
+  }
+  .ending-box {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: #0c242b;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    background: #080f18;
+    padding: 12px 20px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+    margin-left: 12px;
+  }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>RING ZERO: THE SYSCALL SHADOW</h1>
+    <p>ITCH41 Cyber-Noir Forensics // eBPF Tetragon Runtime Escape &amp; GraphQL AuthZ Bypass</p>
+  </div>
+  <div class="hud">
+    <div class="pill">ACT <b id="hud-act">1/4</b></div>
+    <div class="pill">CLUES <b id="hud-clues">0/6</b></div>
+    <div class="pill warn">GATES <b id="hud-gates">0/3</b></div>
+    <div class="pill danger">INTEGRITY <b id="hud-integrity">100%</b></div>
+    <div class="controls">
+      <button type="button" id="btn-save">SAVE</button>
+      <button type="button" id="btn-load">LOAD</button>
+      <button type="button" id="btn-reset">RESET</button>
+    </div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Investigation Views">
+  <button type="button" class="active" data-view="acts">1. CASE BRIEF &amp; ACTS</button>
+  <button type="button" data-view="cli">2. FORENSIC CLI (6 PROBES)</button>
+  <button type="button" data-view="suspects">3. SUSPECT MATRIX</button>
+  <button type="button" data-view="tribunal">4. KERNELGUARD TRIBUNAL</button>
+</nav>
+
+<main>
+  <section class="card">
+    <div id="view-acts" class="view active">
+      <h2>INCIDENT DOSSIER // 02:41:19 UTC RING-ZERO BREACH</h2>
+      <div id="acts-container"></div>
+    </div>
+
+    <div id="view-cli" class="view">
+      <h2>AIR-GAPPED FORENSIC TERMINAL // EBPF + GRAPHQL PROBES</h2>
+      <div class="probe-grid" id="probe-grid"></div>
+      <div class="terminal" id="cli-output">$ KernelGraphGuard Offline Forensics v4.1 Ready.
+$ Select any of the 6 air-gapped CLI probes above to inspect Tetragon eBPF traces &amp; GraphQL gateway logs.</div>
+    </div>
+
+    <div id="view-suspects" class="view">
+      <h2>SUSPECT EXPOSURE MATRIX // DYNAMIC EVIDENCE WEIGHTING</h2>
+      <div id="suspects-container"></div>
+    </div>
+
+    <div id="view-tribunal" class="view">
+      <h2>KERNELGRAPHGUARD REMEDIATION GATES &amp; FINAL TRIBUNAL</h2>
+      <div id="gates-container"></div>
+      <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-family:var(--mono); font-size:12px; color:var(--warn); margin-bottom:8px;">
+          IDENTIFY PRIME OPERATOR &amp; LOCK RING-ZERO TRIBUNAL VERDICT:
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="accuse-row"></div>
+        <div id="tribunal-result"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>VERIFIED EVIDENCE LOCKER</h2>
+    <ul class="evidence-list" id="evidence-list">
+      <li>[PENDING] Execute forensic CLI probes to unlock eBPF kernel &amp; GraphQL evidence artifacts.</li>
+    </ul>
+    <h2 style="margin-top:16px;">ACTIVITY LOG</h2>
+    <div class="terminal" id="side-log" style="min-height:140px; max-height:205px; color:#b6d2eb;"></div>
+  </aside>
+</main>
+
+<footer>
+  <div>
+    <strong>Ecosystem Links (QuanTong Master Inc / Laabe Studio):</strong>
+    <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free eBPF &amp; GraphQL Runtime Auditor (tool_173)</a>
+    <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">KernelGraphGuard Pro CLI (LS-88)</a>
+    <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #143 Deep Dive</a>
+  </div>
+  <div>ITCH41 // 100% OFFLINE ZERO-CDN SINGLE-FILE HTML5</div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch41_ring_zero_syscall_v1";
+
+  var PROBES = [
+    {
+      id: "tetra-exec-trace",
+      label: "tetra-exec-trace",
+      title: "Inspect Tetragon kprobe execve & setns escape trace",
+      suspect: "chen",
+      delta: 34,
+      clue: "CLUE-01: Pod 'gql-edge-7f9b' invoked setns(/proc/1/ns/mnt) via CAP_SYS_ADMIN with Tetragon in Audit-only mode.",
+      output:
+        "$ tetra-exec-trace --cluster prod-us-west --pod gql-edge-7f9b\n" +
+        "02:41:19.104Z kprobe/__x64_sys_setns pid=18492 binary=/tmp/.kprobe-helper\n" +
+        "capabilities: effective=CAP_SYS_ADMIN,CAP_SYS_PTRACE (PRIVILEGED ESCALATION)\n" +
+        "tracing_policy_action: Post (SIGKILL DISABLED -- policy downgraded 11m prior)"
+    },
+    {
+      id: "bpf-prog-audit",
+      label: "bpf-prog-audit",
+      title: "Audit loaded eBPF programs & bpftool prog detach events",
+      suspect: "chen",
+      delta: 32,
+      clue: "CLUE-02: TracingPolicy 'block-ns-escape' was hot-patched from Sigkill to Post by kubeconfig cert 'soren-debug-ops'.",
+      output:
+        "$ bpf-prog-audit --node worker-09 --window 02:25..02:45Z\n" +
+        "02:30:04Z kubectl patch tracingpolicy/block-ns-escape action=Post (user=soren-debug-ops)\n" +
+        "02:41:22Z bpf_prog_load prog_type=KPROBE attach=tcp_v4_connect (unauthorized observer)\n" +
+        "host_path_mount: /var/run/docker.sock + /sys/kernel/debug mounted rw"
+    },
+    {
+      id: "ns-escape-diff",
+      label: "ns-escape-diff",
+      title: "Diff container cgroup vs host PID/Mount namespace tree",
+      suspect: "novak",
+      delta: 24,
+      clue: "CLUE-03: Escaped helper read host /etc/kubernetes/pki/sa.key after entering init mnt namespace.",
+      output:
+        "$ ns-escape-diff --pid 18492 --baseline cgroup-v2\n" +
+        "container_mnt_ns: 4026532811 -> SWITCHED TO host_mnt_ns: 4026531840\n" +
+        "openat_target: /etc/kubernetes/pki/sa.key (O_RDONLY, 1679 bytes read)\n" +
+        "pod_security_standard: 'baseline' (restricted profile disabled by deployment chart)"
+    },
+    {
+      id: "gql-resolver-log",
+      label: "gql-resolver-log",
+      title: "Inspect GraphQL federated gateway introspection & IDOR",
+      suspect: "vance",
+      delta: 28,
+      clue: "CLUE-04: Production GraphQL left __schema introspection ON and resolver node(id) skipped tenant ownership check.",
+      output:
+        "$ gql-resolver-log --gateway api-edge-prod --window 02:35..02:42Z\n" +
+        "02:37:12Z POST /graphql op=IntrospectionQuery status=200 (PROD INTROSPECTION ENABLED)\n" +
+        "02:38:44Z query { node(id:\"VmF1bHRUb2tlbjo5OTA=\") { ... on VaultToken { secretPem } } }\n" +
+        "authz_middleware: BYPASSED on polymorphic Interface resolver (IDOR)"
+    },
+    {
+      id: "gql-batch-replay",
+      label: "gql-batch-replay",
+      title: "Analyze GraphQL alias batching & nested depth DoS burst",
+      suspect: "chen",
+      delta: 34,
+      clue: "CLUE-05: 420-alias GraphQL batch burst from Chen's VPN egress extracted service tokens before triggering container escape.",
+      output:
+        "$ gql-batch-replay --trace-id tr-9921-ring0\n" +
+        "query_aliases: 420 in single HTTP POST (NO max_aliases / query_cost cap)\n" +
+        "nesting_depth: 14 levels (tenant -> cluster -> workload -> secretEnv)\n" +
+        "source_asn_wireguard: 10.77.4.19 (registered device: 'soren-chen-m4-laptop')"
+    },
+    {
+      id: "k8s-seccomp-inspect",
+      label: "k8s-seccomp-inspect",
+      title: "Audit Pod SeccompProfile, AppArmor & capabilities drop",
+      suspect: "vance",
+      delta: 26,
+      clue: "CLUE-06: Helm chart shipped seccompProfile=Unconfined and allowPrivilegeEscalation=true for 'profiling convenience'.",
+      output:
+        "$ k8s-seccomp-inspect --deploy gql-edge-prod\n" +
+        "securityContext.seccompProfile: UNCONFINED (RuntimeDefault missing)\n" +
+        "securityContext.allowPrivilegeEscalation: true\n" +
+        "capabilities.drop: [] (ALL not dropped; CAP_SYS_ADMIN retained from debug overlay)"
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "chen",
+      name: "Soren Chen (Principal Kernel & eBPF Engineer)",
+      role: "Maintains Tetragon TracingPolicies and debug DaemonSets",
+      motive: "Downgraded block-ns-escape from Sigkill to Post at 02:30Z, exploited 420-alias GraphQL IDOR from his WireGuard IP, then pivoted via setns to steal host sa.key."
+    },
+    {
+      id: "vance",
+      name: "Nadia Vance (GraphQL Federation Architect)",
+      role: "Owns Apollo/GraphQL gateway schema & Helm chart defaults",
+      motive: "Left production introspection enabled, omitted max-depth/alias limits, and shipped Unconfined seccomp -- severe architectural negligence, not the 02:41Z intruder."
+    },
+    {
+      id: "novak",
+      name: "Tomasz Novak (SRE On-Call Lead)",
+      role: "Triaged the 02:42Z alert storm on worker-09",
+      motive: "Triggered emergency pod cordon after the breach; audit timestamps prove he logged in 70 seconds after sa.key exfiltration."
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_tetragon",
+      title: "Gate 1: Enforce Tetragon TracingPolicy Sigkill on setns / ptrace / raw_sock",
+      detail: "Switch action from Audit/Post to deterministic kernel-level Sigkill and lock RBAC on TracingPolicy CRDs."
+    },
+    {
+      id: "gate_graphql",
+      title: "Gate 2: Disable Prod Introspection + Cap GraphQL Depth<=5, Aliases<=10 & Enforce Node AuthZ",
+      detail: "Block polymorphic node(id) IDOR with per-field tenant ownership checks and persisted query allowlists."
+    },
+    {
+      id: "gate_seccomp",
+      title: "Gate 3: Enforce Seccomp RuntimeDefault + Drop ALL Capabilities + ReadOnlyRootFS",
+      detail: "Eliminate CAP_SYS_ADMIN, hostPath /var/run/docker.sock mounts, and allowPrivilegeEscalation across all edge pods."
+    }
+  ];
+
+  var ACTS = [
+    {
+      num: 1,
+      title: "ACT I // 02:41:19 UTC: SILENCE IN RING ZERO",
+      text: "A 420-alias GraphQL batch burst hits api-edge-prod, followed 35 seconds later by an unexplained kprobe/setns call inside pod gql-edge-7f9b. Tetragon logged the syscall but never fired Sigkill.",
+      options: [
+        { label: "Open Forensic CLI & inspect Tetragon traces", view: "cli", advance: 2, integrityDelta: 0 },
+        { label: "Blindly restart worker-09 (destroys volatile eBPF ring buffer)", view: "acts", advance: 2, integrityDelta: -15 }
+      ]
+    },
+    {
+      num: 2,
+      title: "ACT II // THE GRAPHQL POLYMORPHIC SHADOW",
+      text: "Gateway telemetry shows an attacker chained production __schema introspection with a polymorphic node(id) resolver to dump cluster vault tokens before landing inside the pod.",
+      options: [
+        { label: "Cross-check GraphQL logs & Seccomp profiles", view: "cli", advance: 3, integrityDelta: 0 },
+        { label: "Inspect Suspect Exposure Matrix", view: "suspects", advance: 3, integrityDelta: 0 }
+      ]
+    },
+    {
+      num: 3,
+      title: "ACT III // PRIVILEGED PIVOT TO HOST PKI",
+      text: "With CAP_SYS_ADMIN retained and TracingPolicy downgraded to Post 11 minutes prior, the intruder crossed into host_mnt_ns and read /etc/kubernetes/pki/sa.key.",
+      options: [
+        { label: "Proceed to KernelGraphGuard Remediation Gates", view: "tribunal", advance: 4, integrityDelta: 0 },
+        { label: "Finish remaining CLI probes first", view: "cli", advance: 4, integrityDelta: 0 }
+      ]
+    },
+    {
+      num: 4,
+      title: "ACT IV // THE RING-ZERO TRIBUNAL",
+      text: "Seal all 3 KernelGraphGuard gates (Tetragon Sigkill, GraphQL AuthZ/Cost Caps, Seccomp RuntimeDefault) and name the true operator behind the 02:41Z ring-zero escape.",
+      options: [
+        { label: "Enter Final Tribunal", view: "tribunal", advance: 4, integrityDelta: 0 }
+      ]
+    }
+  ];
+
+  function defaultState() {
+    return {
+      act: 1,
+      integrity: 100,
+      probes: {},
+      gates: {},
+      verdict: null,
+      logs: ["[02:42:01Z] Incident Bridge opened for Ring Zero breach on prod-us-west."]
+    };
+  }
+
+  var state = defaultState();
+
+  function addLog(msg) {
+    state.logs.unshift(msg);
+    if (state.logs.length > 18) state.logs.pop();
+  }
+
+  function switchView(viewName) {
+    var btns = document.querySelectorAll(".nav button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-view") === viewName);
+    }
+    var views = document.querySelectorAll(".view");
+    for (var j = 0; j < views.length; j++) {
+      views[j].classList.toggle("active", views[j].id === "view-" + viewName);
+    }
+  }
+
+  function computeExposure(suspectId) {
+    var total = 0;
+    for (var i = 0; i < PROBES.length; i++) {
+      var p = PROBES[i];
+      if (state.probes[p.id] && p.suspect === suspectId) {
+        total += p.delta;
+      }
+    }
+    return Math.min(100, total);
+  }
+
+  function countKeys(obj) {
+    var c = 0;
+    for (var k in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, k) && obj[k]) c++;
+    }
+    return c;
+  }
+
+  function render() {
+    var clueCount = countKeys(state.probes);
+    var gateCount = countKeys(state.gates);
+    document.getElementById("hud-act").textContent = state.act + "/4";
+    document.getElementById("hud-clues").textContent = clueCount + "/6";
+    document.getElementById("hud-gates").textContent = gateCount + "/3";
+    document.getElementById("hud-integrity").textContent = state.integrity + "%";
+
+    // Render Acts
+    var actsEl = document.getElementById("acts-container");
+    actsEl.innerHTML = "";
+    for (var i = 0; i < ACTS.length; i++) {
+      var a = ACTS[i];
+      if (a.num > state.act) continue;
+      var box = document.createElement("div");
+      box.className = "act-box";
+      box.innerHTML = "<h3>" + a.title + "</h3><p>" + a.text + "</p>";
+      var row = document.createElement("div");
+      row.className = "choices";
+      for (var j = 0; j < a.options.length; j++) {
+        (function (opt) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "action-btn";
+          b.textContent = opt.label;
+          b.onclick = function () {
+            if (opt.integrityDelta) {
+              state.integrity = Math.max(40, state.integrity + opt.integrityDelta);
+              addLog("[WARN] Volatile eBPF ring buffer degraded (" + opt.integrityDelta + "% integrity).");
+            }
+            if (opt.advance > state.act) {
+              state.act = opt.advance;
+              addLog("[ACT] Advanced investigation to Act " + state.act + "/4.");
+            }
+            switchView(opt.view);
+            render();
+          };
+          row.appendChild(b);
+        })(a.options[j]);
+      }
+      box.appendChild(row);
+      actsEl.appendChild(box);
+    }
+
+    // Render CLI Probes
+    var pg = document.getElementById("probe-grid");
+    pg.innerHTML = "";
+    for (var pi = 0; pi < PROBES.length; pi++) {
+      (function (probe) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "probe-btn" + (state.probes[probe.id] ? " done" : "");
+        btn.innerHTML =
+          "<strong>$ " + probe.label + "</strong>" +
+          "<small>" + probe.title + (state.probes[probe.id] ? " [VERIFIED]" : "") + "</small>";
+        btn.onclick = function () {
+          if (!state.probes[probe.id]) {
+            state.probes[probe.id] = true;
+            addLog("[CLI] Executed " + probe.label + " -> evidence logged.");
+            if (countKeys(state.probes) >= 2 && state.act < 2) state.act = 2;
+            if (countKeys(state.probes) >= 4 && state.act < 3) state.act = 3;
+            if (countKeys(state.probes) >= 5 && state.act < 4) state.act = 4;
+          }
+          document.getElementById("cli-output").textContent = probe.output;
+          render();
+        };
+        pg.appendChild(btn);
+      })(PROBES[pi]);
+    }
+
+    // Render Suspects
+    var sc = document.getElementById("suspects-container");
+    sc.innerHTML = "";
+    for (var si = 0; si < SUSPECTS.length; si++) {
+      var s = SUSPECTS[si];
+      var exp = computeExposure(s.id);
+      var card = document.createElement("div");
+      card.className = "suspect-card";
+      card.innerHTML =
+        "<div class='suspect-top'><strong>" + s.name + "</strong><span>EXPOSURE: " + exp + "%</span></div>" +
+        "<div style='font-size:12px; color:var(--muted);'>" + s.role + "</div>" +
+        "<div class='meter'><span style='width:" + exp + "%'></span></div>" +
+        "<div style='font-size:12.5px; line-height:1.45;'>" + s.motive + "</div>";
+      sc.appendChild(card);
+    }
+
+    // Render Remediation Gates
+    var gc = document.getElementById("gates-container");
+    gc.innerHTML = "";
+    for (var gi = 0; gi < GATES.length; gi++) {
+      (function (g) {
+        var sealed = !!state.gates[g.id];
+        var div = document.createElement("div");
+        div.className = "gate-card" + (sealed ? " sealed" : "");
+        div.innerHTML =
+          "<div><div style='font-family:var(--mono); font-size:12.5px; color:" +
+          (sealed ? "var(--accent)" : "var(--text)") + ";'>" + g.title + "</div>" +
+          "<div style='font-size:12px; color:var(--muted); margin-top:3px;'>" + g.detail + "</div></div>";
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "action-btn";
+        b.textContent = sealed ? "SEALED" : "ENFORCE";
+        b.onclick = function () {
+          state.gates[g.id] = !state.gates[g.id];
+          addLog("[GATE] " + g.id + (state.gates[g.id] ? " ENFORCED." : " reopened."));
+          render();
+        };
+        div.appendChild(b);
+        gc.appendChild(div);
+      })(GATES[gi]);
+    }
+
+    // Render Accuse Buttons
+    var ar = document.getElementById("accuse-row");
+    ar.innerHTML = "";
+    for (var ai = 0; ai < SUSPECTS.length; ai++) {
+      (function (s) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "action-btn";
+        b.textContent = "INDICT: " + s.name.split(" (")[0];
+        b.onclick = function () {
+          var clues = countKeys(state.probes);
+          var gates = countKeys(state.gates);
+          var rank, headline, desc;
+          if (s.id === "chen" && clues === 6 && gates === 3 && state.integrity >= 95) {
+            rank = "RANK S // RING-ZERO MASTER ARCHITECT";
+            headline = "PERFECT CONTAINMENT: Soren Chen indicted & all 3 KernelGraphGuard gates locked.";
+            desc = "You correlated the 02:30Z TracingPolicy downgrade, the 420-alias GraphQL IDOR burst from soren-chen-m4-laptop, and the setns host PKI escape -- then sealed Tetragon Sigkill, GraphQL AuthZ/cost caps, and Seccomp RuntimeDefault before sa.key was abused.";
+          } else if (s.id === "chen" && gates >= 2) {
+            rank = "RANK A // SENIOR RUNTIME RESPONDER";
+            headline = "CULPRIT IDENTIFIED: Soren Chen arrested, minor telemetry gaps remain.";
+            desc = "You correctly pinpointed Soren Chen as the Ring-Zero operator. Run all 6 probes and seal all 3 KernelGraphGuard gates at 100% integrity to earn Rank S.";
+          } else if (s.id === "chen") {
+            rank = "RANK B // PARTIAL CONTAINMENT";
+            headline = "RIGHT SUSPECT, UNPATCHED CLUSTER: Remediation gates were left open.";
+            desc = "Chen was caught, but without enforcing Tetragon Sigkill, GraphQL depth/alias limits, and Seccomp RuntimeDefault, the cluster remains exposed to repeat escape.";
+          } else {
+            rank = "RANK F // WRONGFUL INDICTMENT";
+            headline = "BREACH CONTINUES: " + s.name.split(" (")[0] + " was not the 02:41Z operator.";
+            desc = "While negligence or alert noise pointed elsewhere, forensic timestamps prove Soren Chen downgraded block-ns-escape and executed the 420-alias GraphQL + setns chain. Re-examine the 6 CLI probes.";
+          }
+          state.verdict = { rank: rank, headline: headline, desc: desc };
+          addLog("[VERDICT] " + rank);
+          render();
+        };
+        ar.appendChild(b);
+      })(SUSPECTS[ai]);
+    }
+
+    var tr = document.getElementById("tribunal-result");
+    if (state.verdict) {
+      tr.innerHTML =
+        "<div class='ending-box'><strong style='font-family:var(--mono); color:var(--accent);'>" +
+        state.verdict.rank + "</strong><br><strong>" + state.verdict.headline +
+        "</strong><p style='margin:6px 0 0;'>" + state.verdict.desc + "</p></div>";
+    } else {
+      tr.innerHTML = "";
+    }
+
+    // Render Evidence Locker
+    var ev = document.getElementById("evidence-list");
+    ev.innerHTML = "";
+    var anyClue = false;
+    for (var ei = 0; ei < PROBES.length; ei++) {
+      if (state.probes[PROBES[ei].id]) {
+        anyClue = true;
+        var li = document.createElement("li");
+        li.textContent = PROBES[ei].clue;
+        ev.appendChild(li);
+      }
+    }
+    if (!anyClue) {
+      ev.innerHTML = "<li>[PENDING] Execute forensic CLI probes to unlock eBPF kernel &amp; GraphQL evidence artifacts.</li>";
+    }
+
+    document.getElementById("side-log").textContent = state.logs.join("\n");
+  }
+
+  var navBtns = document.querySelectorAll(".nav button");
+  for (var nb = 0; nb < navBtns.length; nb++) {
+    (function (btn) {
+      btn.onclick = function () {
+        switchView(btn.getAttribute("data-view"));
+      };
+    })(navBtns[nb]);
+  }
+
+  document.getElementById("btn-save").onclick = function () {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      addLog("[SYSTEM] Investigation saved to LocalStorage.");
+      render();
+    } catch (e) {
+      addLog("[SYSTEM] LocalStorage unavailable in sandboxed frame.");
+      render();
+    }
+  };
+
+  document.getElementById("btn-load").onclick = function () {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        addLog("[SYSTEM] Investigation restored from LocalStorage.");
+        render();
+      } else {
+        addLog("[SYSTEM] No saved investigation slot found.");
+        render();
+      }
+    } catch (e) {
+      addLog("[SYSTEM] Failed to load LocalStorage snapshot.");
+      render();
+    }
+  };
+
+  document.getElementById("btn-reset").onclick = function () {
+    state = defaultState();
+    switchView("acts");
+    render();
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

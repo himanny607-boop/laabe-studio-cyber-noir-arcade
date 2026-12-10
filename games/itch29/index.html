@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NetPol Blackout: The Egress Breach | Laabe Studio Noir #29</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0e1626;
+    --panel2: #131e33;
+    --border: #243656;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #22d3ee;
+    --mint: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #13223f 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(10, 16, 29, 0.96);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: var(--cyan);
+    color: #04101d;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.04em; color: #f8fafc; }
+  .subtitle { font-size: 11px; color: var(--muted); }
+  .hud { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .pill strong { color: var(--cyan); }
+  .pill.warn strong { color: var(--amber); }
+  .pill.danger strong { color: var(--red); }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--cyan); color: #fff; background: #192944; }
+  button.primary { background: #0e7490; border-color: var(--cyan); color: #fff; font-weight: 700; }
+  button.primary:hover { background: #0891b2; }
+  button.danger { background: #7f1d1d; border-color: var(--red); color: #fee2e2; font-weight: 700; }
+  button.danger:hover { background: #991b1b; }
+  button.mint { background: #065f46; border-color: var(--mint); color: #ecfdf5; font-weight: 700; }
+
+  main {
+    display: grid;
+    grid-template-columns: 1.05fr 1.15fr;
+    gap: 14px;
+    padding: 14px 20px 18px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+
+  .card {
+    background: rgba(14, 22, 38, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1e2d48;
+    padding-bottom: 8px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--cyan); letter-spacing: 0.05em; text-transform: uppercase; }
+
+  .act-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .act-tab {
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: #0b1220;
+    color: var(--muted);
+  }
+  .act-tab.active { border-color: var(--cyan); color: #fff; background: #13314a; font-weight: 700; }
+  .act-tab.done { border-color: var(--mint); color: var(--mint); }
+
+  .story-box {
+    background: #090f1d;
+    border-left: 3px solid var(--cyan);
+    padding: 11px 13px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: #dbeafe;
+  }
+  .story-box p { margin-bottom: 7px; }
+  .story-box p:last-child { margin-bottom: 0; }
+
+  .choices { display: flex; flex-direction: column; gap: 7px; }
+  .choice-btn {
+    text-align: left;
+    padding: 9px 11px;
+    background: #101b30;
+    border: 1px solid #263c61;
+    font-size: 12px;
+  }
+  .choice-btn:hover { border-color: var(--amber); background: #182743; }
+
+  .terminal-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .term-log {
+    background: #050811;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 11.5px;
+    color: #93c5fd;
+    max-height: 150px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .term-log .ok { color: var(--mint); }
+  .term-log .err { color: var(--red); }
+  .term-log .warn { color: var(--amber); }
+
+  .suspect-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .suspect {
+    background: #0a1222;
+    border: 1px solid #1e3150;
+    border-radius: 7px;
+    padding: 9px;
+    font-size: 11.5px;
+  }
+  .suspect.selected { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+  .suspect-name { font-weight: 700; color: #f8fafc; font-size: 12px; }
+  .suspect-role { color: var(--muted); font-size: 10.5px; margin-bottom: 5px; }
+  .meter { height: 6px; background: #1e293b; border-radius: 4px; overflow: hidden; margin: 5px 0; }
+  .meter-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--red)); transition: width 0.25s; }
+
+  /* NetPol Workbench */
+  .yaml-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .yaml-view {
+    background: #050912;
+    border: 1px solid #1e3252;
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    overflow-x: auto;
+    white-space: pre;
+    color: #cbd5e1;
+  }
+  .hl-bug { background: rgba(239, 68, 68, 0.25); color: #fca5a5; font-weight: 700; border-radius: 3px; padding: 0 3px; }
+  .hl-fix { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; font-weight: 700; border-radius: 3px; padding: 0 3px; }
+  .hl-key { color: var(--cyan); }
+
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  table.matrix th, table.matrix td {
+    border: 1px solid #1e2f4d;
+    padding: 5px 6px;
+    text-align: center;
+  }
+  table.matrix th { background: #0c172b; color: #94a3b8; font-weight: 700; }
+  table.matrix td.src { text-align: left; color: #e2e8f0; background: #0a1324; font-weight: 600; }
+  .cell-allow { background: rgba(16, 185, 129, 0.18); color: #34d399; font-weight: 700; }
+  .cell-breach { background: rgba(239, 68, 68, 0.28); color: #fca5a5; font-weight: 800; }
+  .cell-deny { background: rgba(15, 23, 42, 0.7); color: #64748b; }
+
+  .findings-list { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; }
+  .finding-item {
+    padding: 6px 9px;
+    border-radius: 6px;
+    border-left: 3px solid var(--red);
+    background: rgba(127, 29, 29, 0.22);
+    color: #fecaca;
+  }
+  .finding-item.safe {
+    border-left-color: var(--mint);
+    background: rgba(6, 95, 70, 0.25);
+    color: #a7f3d0;
+  }
+
+  .verdict-panel {
+    background: #091325;
+    border: 1px solid var(--amber);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .verdict-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  select {
+    background: #0d1a30;
+    color: #f8fafc;
+    border: 1px solid #2a436c;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .grade-banner {
+    padding: 12px;
+    border-radius: 8px;
+    background: #0d1f35;
+    border: 2px solid var(--mint);
+    font-size: 12.5px;
+  }
+  .grade-banner.grade-F { border-color: var(--red); background: #261018; }
+  .grade-banner.grade-B { border-color: var(--amber); }
+
+  footer {
+    max-width: 1440px;
+    margin: 0 auto 14px;
+    padding: 10px 20px;
+    border-top: 1px solid #1a2944;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .ext-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ext-link {
+    color: var(--cyan);
+    text-decoration: none;
+    border: 1px solid #1e3a5f;
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+  .ext-link:hover { background: #122844; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH29 // K8S NOIR</span>
+    <div>
+      <h1>NETPOL BLACKOUT: THE EGRESS BREACH</h1>
+      <div class="subtitle">02:14 UTC Settlement Cluster Incident | Offline Zero-CDN Kubernetes Forensics Mystery</div>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="pill">ACT <strong id="hud-act">1/4</strong></div>
+    <div class="pill warn">CLUES <strong id="hud-clues">0/6</strong></div>
+    <div class="pill">SCORE <strong id="hud-score">0</strong></div>
+    <div class="pill danger">DRAIN RISK <strong id="hud-risk">$92.4M</strong></div>
+    <button id="btn-save" title="Save to LocalStorage">Save</button>
+    <button id="btn-reset" title="Reset Case">Replay</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT COLUMN: STORY, TERMINAL, SUSPECTS, VERDICT -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title" id="act-header">ACT 1 -- 02:14 UTC ALERT: SETTLEMENT VAULT DRIFT</span>
+      <div class="act-tabs" id="act-tabs"></div>
+    </div>
+
+    <div class="story-box" id="story-box"></div>
+    <div class="choices" id="choices-box"></div>
+
+    <div class="card-head" style="margin-top:4px;">
+      <span class="card-title">Forensic kubectl / eBPF Console</span>
+      <span style="font-size:11px;color:var(--muted);">Run commands to gather signed evidence</span>
+    </div>
+    <div class="terminal-bar" id="cmd-bar"></div>
+    <div class="term-log" id="term-log">[02:14:09 UTC] Incident #NP-2027-1102 initialized. Investigator: Mara Vance.
+[02:14:10 UTC] Vault telemetry: $92.4M batch queue accessed from unexpected source + IMDS token hit.
+[TIP] Inspect the live NetworkPolicy Matrix on the right and run forensic commands above.</div>
+
+    <div class="card-head" style="margin-top:4px;">
+      <span class="card-title">Suspect Exposure Matrix (PR #6118 &amp; Cluster Ops)</span>
+      <span style="font-size:11px;color:var(--muted);">Click a suspect to tag</span>
+    </div>
+    <div class="suspect-grid" id="suspect-grid"></div>
+
+    <div class="verdict-panel" id="verdict-panel" style="display:none;">
+      <div class="card-title" style="color:var(--amber);">ACT 4 FINAL TRIBUNAL -- SUBMIT ROOT CAUSE &amp; CULPRIT</div>
+      <div class="verdict-row">
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px;">1. Primary Saboteur</label>
+          <select id="sel-culprit" style="width:100%;">
+            <option value="">-- Select Suspect --</option>
+            <option value="devon">Devon Kroll (Platform SRE -- PR #6118 Author)</option>
+            <option value="nadia">Nadia Okafor (Payments Staff Eng -- Reviewer)</option>
+            <option value="viktor">Viktor Solis (Release Bot / Helm Maintainer)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:3px;">2. Exact Technical Exploit Chain</label>
+          <select id="sel-exploit" style="width:100%;">
+            <option value="">-- Select Root Cause --</option>
+            <option value="or_imds">Split YAML Dash (OR Trap) + Missing Egress IMDS Exclusion (169.254.169.254/32)</option>
+            <option value="dns_only">CoreDNS UDP/53 Outage Caused Fail-Open CNI Fallback</option>
+            <option value="rbac_cert">Expired mTLS Root CA Certificate on kube-apiserver</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="patch-status-hint" style="font-size:11.5px;color:var(--muted);">Tip: Patch the NetworkPolicy workbench (AND mode + IMDS deny) before sealing the verdict for S-Rank!</span>
+        <button class="danger" id="btn-submit-verdict">Seal Final Verdict</button>
+      </div>
+      <div id="verdict-result" style="display:none;"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN: LIVE K8S NETWORKPOLICY MATRIX WORKBENCH -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">Interactive K8s NetworkPolicy AND vs OR Reachability Workbench</span>
+      <span id="wb-badge" class="badge" style="background:var(--red);color:#fff;">BREACH ACTIVE</span>
+    </div>
+
+    <div class="yaml-controls">
+      <button id="btn-mode-or" class="danger">PR #6118 Live YAML (Dash = OR)</button>
+      <button id="btn-mode-and" class="mint">Fix Dash (Single Peer = AND)</button>
+      <button id="btn-toggle-egress">Toggle Egress + IMDS Guard</button>
+      <button id="btn-toggle-dns">Toggle CoreDNS 53/UDP</button>
+    </div>
+
+    <div class="yaml-view" id="yaml-view"></div>
+
+    <div class="card-head" style="margin-top:2px;">
+      <span class="card-title">Live Pod / Namespace Traffic Matrix (Simulated Union Evaluator)</span>
+      <span style="font-size:11px;color:var(--muted);">Target: payments/ledger-vault:5432 &amp; Egress</span>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="matrix" id="matrix-table"></table>
+    </div>
+
+    <div class="card-head" style="margin-top:2px;">
+      <span class="card-title">Deterministic NetPol Security Findings</span>
+      <span id="findings-count" style="font-size:11px;color:var(--red);font-weight:700;"></span>
+    </div>
+    <div class="findings-list" id="findings-list"></div>
+  </section>
+</main>
+
+<footer>
+  <div>Laabe Studio (QuanTong Master Inc) | 100% Offline Zero-CDN HTML5 | LocalStorage Save Enabled</div>
+  <div class="ext-links" id="ext-links"></div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch29_netpol_blackout_v1";
+
+  var PODS = [
+    { id: "checkout", ns: "frontend", nsLabels: { "kubernetes.io/metadata.name": "frontend" }, podLabels: { app: "checkout-api" }, label: "frontend / checkout-api (Trusted)" },
+    { id: "promo", ns: "frontend", nsLabels: { "kubernetes.io/metadata.name": "frontend" }, podLabels: { app: "promo-debug" }, label: "frontend / promo-debug (Compromised!)" },
+    { id: "rogue", ns: "payments", nsLabels: { "kubernetes.io/metadata.name": "payments" }, podLabels: { app: "checkout-api" }, label: "payments / spoofed-checkout (Spoofed!)" },
+    { id: "cron", ns: "ops-debug", nsLabels: { "kubernetes.io/metadata.name": "ops-debug" }, podLabels: { app: "diag-runner" }, label: "ops-debug / diag-runner (Unrelated)" }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "devon",
+      name: "Devon Kroll",
+      role: "Platform SRE (Author of PR #6118)",
+      bio: "Submitted hotfix PR #6118 at 01:49 UTC splitting podSelector onto a second YAML dash and dropping Egress from policyTypes.",
+      baseRisk: 38
+    },
+    {
+      id: "nadia",
+      name: "Nadia Okafor",
+      role: "Payments Staff Eng (Approver)",
+      bio: "Rubber-stamped PR #6118 after kubectl dry-run passed; alerted SOC when clearing queue drifted at 02:14 UTC.",
+      baseRisk: 22
+    },
+    {
+      id: "viktor",
+      name: "Viktor Solis",
+      role: "Helm Chart Maintainer",
+      bio: "Maintains base kube-dns template; off-rotation since 19:00 UTC with verified hardware key lock.",
+      baseRisk: 14
+    }
+  ];
+
+  var COMMANDS = [
+    {
+      id: "cmd_diff",
+      label: "git diff PR#6118",
+      clue: "PR #6118 added a single hyphen '-' before podSelector AND removed '- Egress' from policyTypes.",
+      suspectBoost: { devon: 28, nadia: 8 },
+      log: "[git diff origin/main..pr-6118 k8s/ledger-netpol.yaml]\n" +
+           "-        podSelector: \n" +
+           "+      - podSelector:   <-- CRITICAL: Extra YAML dash splits AND into OR!\n" +
+           "-    - Egress           <-- CRITICAL: Outbound Egress isolation silently dropped!"
+    },
+    {
+      id: "cmd_flows",
+      label: "hubble observe --ns payments",
+      clue: "Cilium Hubble confirms frontend/promo-debug connected to payments/ledger-vault:5432 under Peer #1 OR match.",
+      suspectBoost: { devon: 16 },
+      log: "[hubble observe --namespace payments --last 3]\n" +
+           "02:07:11 UTC ALLOW frontend/promo-debug -> payments/ledger-vault:5432 (matched Peer #1 namespaceSelector ONLY!)\n" +
+           "02:09:44 UTC ALLOW payments/spoofed-checkout -> payments/ledger-vault:5432 (matched Peer #2 podSelector in same NS!)"
+    },
+    {
+      id: "cmd_imds",
+      label: "ebpf trace 169.254.169.254",
+      clue: "Because Egress was unguarded (no 169.254.169.254/32 except), ledger-vault reached Cloud IMDS and leaked node IAM creds.",
+      suspectBoost: { devon: 22 },
+      log: "[ebpf-trace --dst 169.254.169.254/32]\n" +
+           "02:11:02 UTC EGRESS ALLOW payments/ledger-vault -> 169.254.169.254:80 GET /latest/meta-data/iam/security-credentials/\n" +
+           "02:11:09 UTC EGRESS ALLOW payments/ledger-vault -> 198.51.100.77:443 POST /vault-drain (92.4M batch token)"
+    },
+    {
+      id: "cmd_audit",
+      label: "kubectl audit pr-6118",
+      clue: "Audit log shows Devon bypassed CI policy gate with --no-verify using an emergency break-glass token.",
+      suspectBoost: { devon: 24, viktor: -6 },
+      log: "[k8s-audit-log --actor devon.kroll]\n" +
+           "01:49:12 UTC commit 9f2c81a pushed with skip-ci label by devon.kroll\n" +
+           "01:51:04 UTC kubectl apply --dry-run=server exited 0 (schema valid, semantics lethal)\n" +
+           "01:52:00 UTC Nadia approved after seeing green kubectl dry-run badge."
+    },
+    {
+      id: "cmd_dns",
+      label: "dig kube-dns.kube-system",
+      clue: "CoreDNS 53/UDP remained healthy; adding Egress deny-all requires explicit kube-system/kube-dns allow.",
+      suspectBoost: { nadia: -6 },
+      log: "[coredns-probe payments/ledger-vault]\n" +
+           "UDP/53 -> kube-system/k8s-app=kube-dns: 0.8ms OK\n" +
+           "NOTE: Any patched Egress policy MUST explicitly whitelist kube-dns 53/UDP+TCP to avoid DNS blackout."
+    },
+    {
+      id: "cmd_tls",
+      label: "openssl check apiserver",
+      clue: "Cluster mTLS CA and apiserver certificates are valid through 2029 -- ruling out CA expiration.",
+      suspectBoost: { viktor: -8 },
+      log: "[apiserver-cert-check]\n" +
+           "Subject: CN=kube-apiserver-vault-prod | Valid until: 2029-11-01 | Revocation: CLEAN\n" +
+           "Conclusion: Zero TLS/CA anomalies. Breach is 100% NetworkPolicy layer."
+    }
+  ];
+
+  var ACTS = [
+    {
+      act: 1,
+      title: "ACT 1 -- 02:14 UTC ALERT: SETTLEMENT VAULT DRIFT",
+      paragraphs: [
+        "Rain hammers the glass of the 22nd-floor SOC as your pager screams: the Kubernetes clearing cluster in namespace payments just authorized an anomalous $92.4M settlement batch query from an untrusted debug container.",
+        "Platform SRE Devon Kroll insists 'kubectl apply --dry-run=server passed with zero errors!' after merging PR #6118 twenty-five minutes ago. Your job: audit the live NetworkPolicy YAML on the right, inspect the Pod/Namespace reachability matrix, and find why a schema-valid manifest blew the vault doors wide open."
+      ],
+      choices: [
+        { label: "Inspect PR #6118 YAML dash in the Workbench & advance to Act 2", nextAct: 2, score: 15, note: "You spot the extra hyphen before podSelector splitting one peer into two OR peers." },
+        { label: "Interrogate Nadia Okafor about why she approved PR #6118", nextAct: 2, score: 10, note: "Nadia admits she trusted the green kubectl dry-run check without running a reachability diff." }
+      ]
+    },
+    {
+      act: 2,
+      title: "ACT 2 -- THE SINGLE-DASH OR TRAP & SPOOFED PODS",
+      paragraphs: [
+        "Hubble flow logs confirm the nightmare: because PR #6118 placed a hyphen '-' before podSelector, Kubernetes evaluates namespaceSelector OR podSelector instead of AND.",
+        "Result: ANY compromised pod in frontend (such as frontend/promo-debug) AND ANY spoofed pod labeled app=checkout-api inside payments now reaches payments/ledger-vault:5432. Click 'Fix Dash (Single Peer = AND)' in the workbench to watch the rogue red matrix cells lock down immediately."
+      ],
+      choices: [
+        { label: "Trace outbound traffic from payments/ledger-vault (Advance to Act 3)", nextAct: 3, score: 15, note: "Ingress was only half the breach -- outbound Egress was stripped from policyTypes!" },
+        { label: "Check whether CoreDNS will survive once Egress isolation is restored", nextAct: 3, score: 15, note: "Smart SRE instinct: restoring Egress without a kube-dns 53/UDP rule causes a cluster blackout." }
+      ]
+    },
+    {
+      act: 3,
+      title: "ACT 3 -- EGRESS BLACKOUT & THE 169.254.169.254 IMDS LEAK",
+      paragraphs: [
+        "You uncover the second half of the sabotage: PR #6118 silently deleted '- Egress' from spec.policyTypes. Even if a team restores 0.0.0.0/0 HTTPS egress, forgetting to exclude 169.254.169.254/32 lets the attacker harvest cloud instance IAM credentials straight from the metadata service.",
+        "Toggle 'Egress + IMDS Guard' AND ensure 'CoreDNS 53/UDP' is enabled on the right workbench until 0 security findings remain, then advance to Act 4 to seal the tribunal verdict."
+      ],
+      choices: [
+        { label: "Lock down workbench & proceed to Act 4 Final Tribunal", nextAct: 4, score: 20, note: "All forensic pieces aligned. Present the saboteur and exact exploit chain to the board." }
+      ]
+    },
+    {
+      act: 4,
+      title: "ACT 4 -- FINAL TRIBUNAL: SEAL THE BREACH",
+      paragraphs: [
+        "The clearing house freeze timer has 90 seconds left. The CISO demands two answers on the record: who engineered the PR #6118 NetworkPolicy sabotage, and what exact Kubernetes mechanism enabled the $92.4M breach?",
+        "Verify that your live NetworkPolicy Workbench on the right is patched to 0 findings (AND peer + Egress IMDS exclusion + CoreDNS 53/UDP), then submit your verdict below."
+      ],
+      choices: []
+    }
+  ];
+
+  var EXTERNAL_LINKS = [
+    { label: "Free tool_83: K8s NetPol Analyzer", href: "https://laabe-studio.pages.dev/tools/" },
+    { label: "LS-53 NetPolGuard Pro ($99)", href: "https://laabe-studio.pages.dev/" },
+    { label: "Substack Season 29 Issue #95", href: "https://laabestudio.substack.com/" }
+  ];
+
+  var state = {
+    act: 1,
+    maxActReached: 1,
+    score: 0,
+    clues: [],
+    selectedSuspect: "devon",
+    yamlMode: "or",         // "or" (buggy dash) | "and" (fixed single peer)
+    egressGuarded: false,   // false (missing Egress + IMDS exposed) | true (Egress with IMDS except)
+    dnsAllowed: true,       // true (kube-dns 53/UDP+TCP allowed when egress guarded)
+    logs: [],
+    verdictSubmitted: false,
+    verdictGrade: null
+  };
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.act === "number") {
+          state = Object.assign(state, parsed);
+        }
+      }
+    } catch (e) {
+      // Ignore storage restrictions in sandboxed preview
+    }
+  }
+
+  function saveState(quiet) {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      if (!quiet) {
+        appendLog("[SAVE] Case progress persisted to LocalStorage.", "ok");
+      }
+    } catch (e) {
+      if (!quiet) {
+        appendLog("[SAVE] LocalStorage unavailable in current sandbox.", "warn");
+      }
+    }
+  }
+
+  function appendLog(line, cls) {
+    state.logs.push({ text: line, cls: cls || "" });
+    if (state.logs.length > 24) state.logs.shift();
+    renderLogs();
+  }
+
+  function matchLabels(sel, labels) {
+    var keys = Object.keys(sel);
+    for (var i = 0; i < keys.length; i++) {
+      if (labels[keys[i]] !== sel[keys[i]]) return false;
+    }
+    return true;
+  }
+
+  function evaluateIngress(pod) {
+    // Target policy is in namespace "payments", selecting app=ledger-vault
+    if (state.yamlMode === "and") {
+      // Single peer: namespaceSelector AND podSelector
+      var nsOk = matchLabels({ "kubernetes.io/metadata.name": "frontend" }, pod.nsLabels);
+      var podOk = matchLabels({ app: "checkout-api" }, pod.podLabels);
+      return { allow: nsOk && podOk, reason: (nsOk && podOk) ? "AND-MATCH" : "DENY" };
+    }
+    // Buggy PR #6118: Peer 1 (namespaceSelector=frontend) OR Peer 2 (same-ns podSelector=checkout-api)
+    var peer1 = matchLabels({ "kubernetes.io/metadata.name": "frontend" }, pod.nsLabels);
+    var peer2 = (pod.ns === "payments") && matchLabels({ app: "checkout-api" }, pod.podLabels);
+    if (peer1 && peer2) return { allow: true, reason: "OR-BOTH" };
+    if (peer1) return { allow: true, reason: pod.id === "checkout" ? "OR-P1" : "BREACH(P1)" };
+    if (peer2) return { allow: true, reason: "BREACH(P2)" };
+    return { allow: false, reason: "DENY" };
+  }
+
+  function computeFindings() {
+    var f = [];
+    if (state.yamlMode === "or") {
+      f.push({ id: "NP001", sev: "err", msg: "NP001 [CRITICAL]: Extra YAML dash splits namespaceSelector & podSelector into logical OR -- frontend/promo-debug and payments/spoofed-checkout can reach ledger-vault:5432!" });
+    }
+    if (!state.egressGuarded) {
+      f.push({ id: "NP003", sev: "err", msg: "NP003 [CRITICAL]: policyTypes omits Egress -- outbound exfiltration to C2 (198.51.100.77:443) and Cloud IMDS (169.254.169.254/32) is WIDE OPEN!" });
+    } else if (!state.dnsAllowed) {
+      f.push({ id: "NP005", sev: "err", msg: "NP005 [OUTAGE]: Default-deny Egress active without kube-system/kube-dns 53/UDP+TCP allow rule -- cluster DNS blackout!" });
+    }
+    return f;
+  }
+
+  function renderWorkbench() {
+    var yamlEl = document.getElementById("yaml-view");
+    var dashLine = state.yamlMode === "or"
+      ? '      <span class="hl-bug">- podSelector:  # &lt;-- BUG: Extra dash creates LOGICAL OR!</span>'
+      : '        <span class="hl-fix">podSelector:    # &lt;-- FIXED: Single peer object = LOGICAL AND</span>';
+
+    var egressTypeLine = state.egressGuarded
+      ? '    <span class="hl-fix">- Egress</span>'
+      : '    <span class="hl-bug"># - Egress  &lt;-- OMITTED IN PR #6118 (ALL OUTBOUND WIDE OPEN!)</span>';
+
+    var egressBlock = "";
+    if (state.egressGuarded) {
+      var dnsSnippet = state.dnsAllowed
+        ? '    - to: \n' +
+          '        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }\n' +
+          '          podSelector: { matchLabels: { k8s-app: kube-dns } }\n' +
+          '      ports: [ { protocol: UDP, port: 53 }, { protocol: TCP, port: 53 } ]\n'
+        : '    <span class="hl-bug"># kube-dns 53/UDP rule DISABLED -- DNS resolution will FAIL!</span>\n';
+      egressBlock =
+        '\n  <span class="hl-key">egress:</span>\n' +
+        dnsSnippet +
+        '    - to: \n' +
+        '        - ipBlock: \n' +
+        '            cidr: 0.0.0.0/0\n' +
+        '            <span class="hl-fix">except: [169.254.169.254/32, 169.254.0.0/16, 10.0.0.0/8]</span>\n' +
+        '      ports: [ { protocol: TCP, port: 443 } ]';
+    }
+
+    yamlEl.innerHTML =
+      '<span class="hl-key">apiVersion:</span> networking.k8s.io/v1\n' +
+      '<span class="hl-key">kind:</span> NetworkPolicy\n' +
+      '<span class="hl-key">metadata:</span> { name: ledger-vault-guard, namespace: payments }\n' +
+      '<span class="hl-key">spec:</span>\n' +
+      '  <span class="hl-key">podSelector:</span> { matchLabels: { app: ledger-vault } }\n' +
+      '  <span class="hl-key">policyTypes:</span>\n' +
+      '    - Ingress\n' +
+      egressTypeLine + '\n' +
+      '  <span class="hl-key">ingress:</span>\n' +
+      '    - from: \n' +
+      '      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: frontend } }\n' +
+      dashLine + '\n' +
+      '          matchLabels: { app: checkout-api }\n' +
+      '      ports: [ { protocol: TCP, port: 5432 } ]' +
+      egressBlock;
+
+    // Matrix table
+    var tbl = document.getElementById("matrix-table");
+    var html = "<thead><tr><th>Source / Flow</th><th>Target Destination</th><th>Evaluated Verdict</th><th>Policy Rule</th></tr></thead><tbody>";
+    for (var i = 0; i < PODS.length; i++) {
+      var p = PODS[i];
+      var res = evaluateIngress(p);
+      var isBreach = res.allow && p.id !== "checkout";
+      var cls = isBreach ? "cell-breach" : (res.allow ? "cell-allow" : "cell-deny");
+      var txt = isBreach ? "ALLOW (BREACH!)" : (res.allow ? "ALLOW (OK)" : "DENY");
+      html += "<tr><td class='src'>" + p.label + "</td><td>payments/ledger-vault:5432</td><td class='" + cls + "'>" + txt + "</td><td>" + res.reason + "</td></tr>";
+    }
+
+    // Egress rows
+    var imdsAllow = !state.egressGuarded;
+    html += "<tr><td class='src'>payments / ledger-vault (Egress)</td><td>169.254.169.254:80 (Cloud IMDS)</td><td class='" + (imdsAllow ? "cell-breach" : "cell-deny") + "'>" + (imdsAllow ? "ALLOW (IMDS LEAK!)" : "DENY (BLOCKED)") + "</td><td>" + (imdsAllow ? "NO-EGRESS-TYPE" : "IPBLOCK-EXCEPT") + "</td></tr>";
+
+    var dnsAllow = !state.egressGuarded || state.dnsAllowed;
+    html += "<tr><td class='src'>payments / ledger-vault (Egress)</td><td>kube-system/kube-dns:53/UDP</td><td class='" + (dnsAllow ? "cell-allow" : "cell-breach") + "'>" + (dnsAllow ? "ALLOW (HEALTHY)" : "DENY (BLACKOUT!)") + "</td><td>" + (state.egressGuarded ? (state.dnsAllowed ? "KUBE-DNS-OK" : "MISSING-DNS") : "OPEN-EGRESS") + "</td></tr>";
+
+    html += "</tbody>";
+    tbl.innerHTML = html;
+
+    // Findings
+    var findings = computeFindings();
+    var flist = document.getElementById("findings-list");
+    var fcount = document.getElementById("findings-count");
+    var wbBadge = document.getElementById("wb-badge");
+    var riskEl = document.getElementById("hud-risk");
+
+    if (findings.length === 0) {
+      fcount.textContent = "0 FINDINGS -- ZERO-TRUST VERIFIED";
+      fcount.style.color = "var(--mint)";
+      wbBadge.textContent = "PATCHED & HARDENED";
+      wbBadge.style.background = "var(--mint)";
+      wbBadge.style.color = "#031a12";
+      riskEl.textContent = "$0 (CONTAINED)";
+      riskEl.style.color = "var(--mint)";
+      flist.innerHTML = "<div class='finding-item safe'>ALL CLEAR: Single-peer AND ingress enforced, Egress IMDS (169.254.169.254/32) blocked, and CoreDNS 53/UDP preserved.</div>";
+    } else {
+      fcount.textContent = findings.length + " CRITICAL FINDING(S)";
+      fcount.style.color = "var(--red)";
+      wbBadge.textContent = "BREACH ACTIVE";
+      wbBadge.style.background = "var(--red)";
+      wbBadge.style.color = "#fff";
+      riskEl.textContent = "$92.4M";
+      riskEl.style.color = "var(--red)";
+      var fh = "";
+      for (var j = 0; j < findings.length; j++) {
+        fh += "<div class='finding-item'>" + findings[j].msg + "</div>";
+      }
+      flist.innerHTML = fh;
+    }
+  }
+
+  function renderSuspects() {
+    var grid = document.getElementById("suspect-grid");
+    var html = "";
+    for (var i = 0; i < SUSPECTS.length; i++) {
+      var s = SUSPECTS[i];
+      var exp = s.baseRisk;
+      for (var c = 0; c < state.clues.length; c++) {
+        for (var k = 0; k < COMMANDS.length; k++) {
+          if (COMMANDS[k].id === state.clues[c] && COMMANDS[k].suspectBoost[s.id]) {
+            exp += COMMANDS[k].suspectBoost[s.id];
+          }
+        }
+      }
+      if (exp < 5) exp = 5;
+      if (exp > 100) exp = 100;
+      var selCls = state.selectedSuspect === s.id ? " suspect selected" : " suspect";
+      html += "<div class='" + selCls.trim() + "' data-suspect='" + s.id + "'>" +
+        "<div class='suspect-name'>" + s.name + "</div>" +
+        "<div class='suspect-role'>" + s.role + "</div>" +
+        "<div class='meter'><div class='meter-fill' style='width:" + exp + "%'></div></div>" +
+        "<div style='font-size:10.5px;color:#cbd5e1;'>Exposure: <strong>" + exp + "%</strong></div>" +
+        "<div style='font-size:10.5px;color:var(--muted);margin-top:4px;'>" + s.bio + "</div>" +
+        "</div>";
+    }
+    grid.innerHTML = html;
+    var cards = grid.querySelectorAll(".suspect");
+    for (var m = 0; m < cards.length; m++) {
+      cards[m].addEventListener("click", function () {
+        state.selectedSuspect = this.getAttribute("data-suspect");
+        renderSuspects();
+        saveState(true);
+      });
+    }
+  }
+
+  function renderLogs() {
+    var box = document.getElementById("term-log");
+    if (state.logs.length === 0) return;
+    var parts = [];
+    for (var i = 0; i < state.logs.length; i++) {
+      var item = state.logs[i];
+      var safe = item.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      if (item.cls) {
+        parts.push("<span class='" + item.cls + "'>" + safe + "</span>");
+      } else {
+        parts.push(safe);
+      }
+    }
+    box.innerHTML = parts.join("\n");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderCommands() {
+    var bar = document.getElementById("cmd-bar");
+    bar.innerHTML = "";
+    for (var i = 0; i < COMMANDS.length; i++) {
+      (function (cmd) {
+        var btn = document.createElement("button");
+        var seen = state.clues.indexOf(cmd.id) !== -1;
+        btn.textContent = (seen ? "[OK] " : "$ ") + cmd.label;
+        if (seen) btn.className = "mint";
+        btn.addEventListener("click", function () {
+          if (state.clues.indexOf(cmd.id) === -1) {
+            state.clues.push(cmd.id);
+            state.score += 15;
+          }
+          appendLog(cmd.log, "ok");
+          renderAll();
+          saveState(true);
+        });
+        bar.appendChild(btn);
+      })(COMMANDS[i]);
+    }
+  }
+
+  function renderAct() {
+    var actObj = ACTS[state.act - 1];
+    document.getElementById("act-header").textContent = actObj.title;
+    document.getElementById("hud-act").textContent = state.act + "/4";
+    document.getElementById("hud-clues").textContent = state.clues.length + "/" + COMMANDS.length;
+    document.getElementById("hud-score").textContent = String(state.score);
+
+    // Tabs
+    var tabs = document.getElementById("act-tabs");
+    tabs.innerHTML = "";
+    for (var a = 1; a <= 4; a++) {
+      (function (num) {
+        var t = document.createElement("button");
+        t.className = "act-tab" + (state.act === num ? " active" : (num < state.maxActReached ? " done" : ""));
+        t.textContent = "Act " + num;
+        t.disabled = num > state.maxActReached;
+        t.addEventListener("click", function () {
+          state.act = num;
+          renderAll();
+        });
+        tabs.appendChild(t);
+      })(a);
+    }
+
+    // Story
+    var sb = document.getElementById("story-box");
+    sb.innerHTML = actObj.paragraphs.map(function (p) { return "<p>" + p + "</p>"; }).join("");
+
+    // Choices
+    var cb = document.getElementById("choices-box");
+    cb.innerHTML = "";
+    for (var i = 0; i < actObj.choices.length; i++) {
+      (function (ch) {
+        var b = document.createElement("button");
+        b.className = "choice-btn";
+        b.textContent = "-> " + ch.label;
+        b.addEventListener("click", function () {
+          state.act = ch.nextAct;
+          if (ch.nextAct > state.maxActReached) state.maxActReached = ch.nextAct;
+          state.score += ch.score;
+          appendLog("[CASE NOTE] " + ch.note, "warn");
+          renderAll();
+          saveState(true);
+        });
+        cb.appendChild(b);
+      })(actObj.choices[i]);
+    }
+
+    // Verdict panel in Act 4
+    var vp = document.getElementById("verdict-panel");
+    vp.style.display = state.act === 4 ? "flex" : "none";
+    if (state.verdictSubmitted && state.verdictGrade) {
+      showVerdictBanner(state.verdictGrade);
+    }
+  }
+
+  function showVerdictBanner(info) {
+    var vr = document.getElementById("verdict-result");
+    vr.style.display = "block";
+    vr.className = "grade-banner grade-" + info.grade;
+    vr.innerHTML =
+      "<strong>ENDING RANK: " + info.grade + " -- " + info.title + "</strong><br/>" +
+      info.summary + "<br/>" +
+      "<span style='color:var(--cyan);'>Final Score: " + info.finalScore + " | Clues Collected: " + state.clues.length + "/6 | Workbench Patched: " + (info.patched ? "YES" : "NO") + "</span>";
+  }
+
+  function submitVerdict() {
+    var culprit = document.getElementById("sel-culprit").value;
+    var exploit = document.getElementById("sel-exploit").value;
+    if (!culprit || !exploit) {
+      appendLog("[TRIBUNAL] Select both Primary Saboteur and Root Cause before sealing the verdict.", "err");
+      return;
+    }
+    var patched = computeFindings().length === 0;
+    var correctCulprit = culprit === "devon";
+    var correctExploit = exploit === "or_imds";
+    var bonus = (correctCulprit ? 40 : 0) + (correctExploit ? 40 : 0) + (patched ? 30 : 0);
+    var finalScore = state.score + bonus;
+
+    var info;
+    if (correctCulprit && correctExploit && patched && state.clues.length >= 4) {
+      info = {
+        grade: "S",
+        title: "ZERO-TRUST MASTERMIND",
+        summary: "Devon Kroll is arrested with the break-glass audit trail; PR #6118's single-dash OR breach and 169.254.169.254/32 IMDS leak are sealed live with zero CoreDNS downtime. All $92.4M recovered.",
+        finalScore: finalScore,
+        patched: patched
+      };
+    } else if (correctCulprit && correctExploit) {
+      info = {
+        grade: "A",
+        title: "BREACH SOLVED (POST-MORTEM PATCH PENDING)",
+        summary: "You nailed Devon Kroll and the exact YAML-dash OR + IMDS exploit chain, freezing the $92.4M transfer. Complete the live NetworkPolicy workbench patch for S-Rank.",
+        finalScore: finalScore,
+        patched: patched
+      };
+    } else if (correctCulprit || correctExploit) {
+      info = {
+        grade: "B",
+        title: "PARTIAL CONTAINMENT",
+        summary: "You uncovered half the conspiracy, stalling the drain at $18.2M -- but the remaining misconfiguration forced an emergency cluster rollback.",
+        finalScore: finalScore,
+        patched: patched
+      };
+    } else {
+      info = {
+        grade: "F",
+        title: "CLUSTER BLACKOUT -- $92.4M EXFILTRATED",
+        summary: "The tribunal chased the wrong lead while Devon's rogue pod drained the settlement vault through the unguarded Egress channel. Click Replay to re-audit PR #6118.",
+        finalScore: finalScore,
+        patched: patched
+      };
+    }
+
+    state.verdictSubmitted = true;
+    state.verdictGrade = info;
+    state.score = finalScore;
+    document.getElementById("hud-score").textContent = String(finalScore);
+    showVerdictBanner(info);
+    appendLog("[TRIBUNAL SEALED] Rank " + info.grade + " -- " + info.title + " (Score: " + finalScore + ")", info.grade === "F" ? "err" : "ok");
+    saveState(true);
+  }
+
+  function renderLinks() {
+    var box = document.getElementById("ext-links");
+    box.innerHTML = "";
+    for (var i = 0; i < EXTERNAL_LINKS.length; i++) {
+      var item = EXTERNAL_LINKS[i];
+      if (!item.href.startsWith("https://")) continue;
+      var a = document.createElement("a");
+      a.className = "ext-link";
+      a.href = item.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = item.label;
+      box.appendChild(a);
+    }
+  }
+
+  function renderAll() {
+    renderAct();
+    renderCommands();
+    renderSuspects();
+    renderWorkbench();
+    renderLogs();
+  }
+
+  function bindEvents() {
+    document.getElementById("btn-mode-or").addEventListener("click", function () {
+      state.yamlMode = "or";
+      appendLog("[WORKBENCH] Switched to PR #6118 YAML (extra dash = logical OR). Watch rogue pods turn RED!", "err");
+      renderWorkbench();
+      saveState(true);
+    });
+    document.getElementById("btn-mode-and").addEventListener("click", function () {
+      state.yamlMode = "and";
+      appendLog("[WORKBENCH] Removed YAML dash -- namespaceSelector AND podSelector now enforced.", "ok");
+      renderWorkbench();
+      saveState(true);
+    });
+    document.getElementById("btn-toggle-egress").addEventListener("click", function () {
+      state.egressGuarded = !state.egressGuarded;
+      appendLog(
+        state.egressGuarded
+          ? "[WORKBENCH] Restored Egress policyType + excluded 169.254.169.254/32 IMDS."
+          : "[WORKBENCH] Removed Egress policyType (outbound IMDS exposed).",
+        state.egressGuarded ? "ok" : "warn"
+      );
+      renderWorkbench();
+      saveState(true);
+    });
+    document.getElementById("btn-toggle-dns").addEventListener("click", function () {
+      state.dnsAllowed = !state.dnsAllowed;
+      appendLog(
+        state.dnsAllowed
+          ? "[WORKBENCH] CoreDNS 53/UDP+TCP whitelist ENABLED."
+          : "[WORKBENCH] CoreDNS 53/UDP+TCP whitelist DISABLED -- check blackout warning!",
+        state.dnsAllowed ? "ok" : "err"
+      );
+      renderWorkbench();
+      saveState(true);
+    });
+    document.getElementById("btn-submit-verdict").addEventListener("click", submitVerdict);
+    document.getElementById("btn-save").addEventListener("click", function () { saveState(false); });
+    document.getElementById("btn-reset").addEventListener("click", function () {
+      try { window.localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      state = {
+        act: 1, maxActReached: 1, score: 0, clues: [], selectedSuspect: "devon",
+        yamlMode: "or", egressGuarded: false, dnsAllowed: true,
+        logs: [{ text: "[RESET] Case #NP-2027-1102 restarted cleanly.", cls: "warn" }],
+        verdictSubmitted: false, verdictGrade: null
+      };
+      document.getElementById("verdict-result").style.display = "none";
+      renderAll();
+    });
+
+    // Optional deterministic URL query hook for automated verification screenshots (?demo=act4)
+    if (window.location.search.indexOf("demo=act4") !== -1) {
+      state.act = 4;
+      state.maxActReached = 4;
+      state.clues = ["cmd_diff", "cmd_flows", "cmd_imds", "cmd_audit", "cmd_dns"];
+      state.score = 135;
+      state.yamlMode = "and";
+      state.egressGuarded = true;
+      state.dnsAllowed = true;
+      renderAll();
+      document.getElementById("sel-culprit").value = "devon";
+      document.getElementById("sel-exploit").value = "or_imds";
+      submitVerdict();
+    }
+  }
+
+  loadState();
+  renderLinks();
+  bindEvents();
+  if (!state.verdictSubmitted) {
+    renderAll();
+  }
+})();
+</script>
+</body>
+</html>

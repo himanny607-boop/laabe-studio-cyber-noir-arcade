@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lease Zero: The Unsealed Vault | Laabe Studio Cyber Noir #52</title>
+<style>
+  :root {
+    --bg: #080c12;
+    --panel: #101723;
+    --panel2: #151f30;
+    --border: #253650;
+    --accent: #f59e0b;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --crimson: #fb7185;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top right, #172033 0%, #080c12 58%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .shell {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 18px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(135deg, #0f172a, #161d2e);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: 0.6px;
+    color: #fef3c7;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--cyan);
+  }
+  .pill.warn { color: var(--accent); border-color: #6b4b12; }
+  .pill.ok { color: var(--emerald); border-color: #165c44; }
+  .btn {
+    background: #1b283d;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--cyan); color: #fff; }
+  .btn.primary { background: #78350f; border-color: var(--accent); color: #fef3c7; }
+  .btn.primary:hover { background: #92400e; }
+  .btn.seal { background: #064e3b; border-color: var(--emerald); color: #d1fae5; }
+  .btn.seal:hover { background: #065f46; }
+  .btn.danger { background: #4c0519; border-color: var(--crimson); color: #ffe4e6; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .acts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .act-tab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .act-tab strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+  .act-tab.active {
+    border-color: var(--accent);
+    background: #1c1917;
+    color: #fde68a;
+  }
+  .act-tab.active strong { color: #fef3c7; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 920px) {
+    .grid { grid-template-columns: 1fr; }
+    .acts { grid-template-columns: repeat(2, 1fr); }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-family: var(--mono);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .narrative {
+    background: #0b111c;
+    border-left: 3px solid var(--cyan);
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: #dbeafe;
+  }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .probe-btn {
+    text-align: left;
+    padding: 9px 11px;
+    background: #0d1522;
+    border: 1px solid #263852;
+    border-radius: 6px;
+    color: var(--cyan);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .probe-btn span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .probe-btn.done { border-color: var(--emerald); color: var(--emerald); background: #071e19; }
+  .cli-box {
+    background: #05080d;
+    border: 1px solid #1f2e45;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #a7f3d0;
+    height: 290px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .cli-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .cli-input-row input {
+    flex: 1;
+    background: #070b12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: #f8fafc;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .suspect {
+    background: #0c1320;
+    border: 1px solid #23334b;
+    border-radius: 8px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .suspect-role { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-bottom: 6px; }
+  .bar-track {
+    background: #172133;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber, #f59e0b), var(--crimson));
+    transition: width 0.25s ease;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tag {
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #1d2a40;
+    color: #cbd5e1;
+  }
+  .gate {
+    background: #0c1320;
+    border: 1px solid #24364f;
+    border-radius: 8px;
+    padding: 11px;
+    margin-bottom: 10px;
+  }
+  .gate.sealed { border-color: var(--emerald); background: #071d18; }
+  .gate h3 { margin: 0 0 4px; font-size: 13px; color: #f8fafc; }
+  .gate p { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+  .tribunal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ending-box {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: #1a150b;
+    font-family: var(--mono);
+    font-size: 13px;
+    display: none;
+  }
+  .ending-box.show { display: block; }
+  footer {
+    margin-top: 18px;
+    padding: 14px 18px;
+    background: #0c121d;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .funnel-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .funnel-links a {
+    color: var(--cyan);
+    text-decoration: none;
+    border: 1px solid #234366;
+    background: #0f1d30;
+    padding: 5px 10px;
+    border-radius: 6px;
+  }
+  .funnel-links a:hover { border-color: var(--accent); color: #fef3c7; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>LEASE ZERO: THE UNSEALED VAULT</h1>
+      <p>ITCH52 CYBER NOIR FORENSIC THRILLER // 100% OFFLINE ZERO-CDN // LAABE STUDIO</p>
+    </div>
+    <div class="hud">
+      <span class="pill" id="hud-act">ACT I / IV</span>
+      <span class="pill warn" id="hud-probes">PROBES 0/6</span>
+      <span class="pill ok" id="hud-gates">VAULTSEAL 0/3</span>
+      <button class="btn" id="btn-save">SAVE</button>
+      <button class="btn" id="btn-load">LOAD</button>
+      <button class="btn danger" id="btn-reset">RESET</button>
+    </div>
+  </header>
+
+  <div class="acts" id="act-tabs">
+    <button class="act-tab active" data-act="1"><strong>ACT I: UNSEAL</strong>Orphan Root Lease</button>
+    <button class="act-tab" data-act="2"><strong>ACT II: PKI MINT</strong>Wildcard CA Role</button>
+    <button class="act-tab" data-act="3"><strong>ACT III: SIPHON</strong>ClickHouse &amp; OpenSearch</button>
+    <button class="act-tab" data-act="4"><strong>ACT IV: TRIBUNAL</strong>VaultSeal &amp; Verdict</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2 id="act-title">ACT I // 02:14 UTC -- VAULT CLUSTER UNSEAL ANOMALY</h2>
+        <div class="narrative" id="act-narrative"></div>
+        <div class="probe-grid" id="probe-grid"></div>
+        <div class="cli-box" id="cli-log"></div>
+        <div class="cli-input-row">
+          <input id="cli-input" type="text" placeholder="Type offline probe (e.g. vault-hcl-trace, pki-role-dump, help)..." autocomplete="off">
+          <button class="btn primary" id="btn-run-cli">RUN PROBE</button>
+        </div>
+      </div>
+
+      <div class="card" id="tribunal-card">
+        <h2>ACT IV // VAULTSEAL TRIBUNAL -- FINAL ATTRIBUTION</h2>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          Run all 6 offline forensic probes and lock all 3 <strong>VaultSeal</strong> remediation gates before filing your indictment to secure an <strong>S-Rank</strong> clearance.
+        </p>
+        <div class="tribunal-grid">
+          <button class="btn danger" data-indict="kaldor">INDICT SOREN KALDOR</button>
+          <button class="btn danger" data-indict="okafor">INDICT MINA OKAFOR</button>
+          <button class="btn danger" data-indict="reyes">INDICT VIKTOR REYES</button>
+        </div>
+        <div class="ending-box" id="ending-box"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>SUSPECT EXPOSURE MATRIX (3)</h2>
+        <div id="suspect-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>VAULTSEAL REMEDIATION GATES (3)</h2>
+        <div id="gate-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>&copy; 2028 Laabe Studio / QuanTong Master Inc // ITCH52 Offline HTML5 Build</span>
+    <div class="funnel-links">
+      <a href="https://laabe-studio.pages.dev/tools/tool_262/" target="_blank" rel="noopener">Tool #262: Vault PKI &amp; ClickHouse Auditor</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-122/" target="_blank" rel="noopener">Pro Pack LS-122: Enterprise Security Suite</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-187/" target="_blank" rel="noopener">Substack #187: Vault PKI Root Token Dispatch</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch52_lease_zero_save_v1";
+
+  var ACTS = {
+    1: {
+      title: "ACT I // 02:14 UTC -- VAULT CLUSTER UNSEAL ANOMALY",
+      narrative: "Rain hammers the glass above Vault Cluster-04 in Frankfurt. A periodic batch token vanished without revocation, leaving an orphan root-policy lease (hvs.CAESIJ9-ZERO-8812) active for 720 hours. Inspect the Vault HCL policy graph and PKI role engine before the midnight certificate rotation completes."
+    },
+    2: {
+      title: "ACT II // 02:39 UTC -- PKI INTERMEDIATE CA ROLE FORGERY",
+      narrative: "An unauthorized intermediate PKI role named 'edge-wildcard-ops' was mutated with allow_any_name=true and enforce_hostnames=false. Short-lived mTLS client certificates signed by this role just opened sessions into ClickHouse telemetry shards."
+    },
+    3: {
+      title: "ACT III // 03:05 UTC -- CLICKHOUSE & OPENSEARCH PII EXFILTRATION",
+      narrative: "ClickHouse 'default' user accepted passwordless queries from a rogue Vector pipeline shipping unredacted SSN/IBAN fields into an external archive, while OpenSearch role_mapping quietly granted 'all_access' to a legacy contractor group."
+    },
+    4: {
+      title: "ACT IV // 03:28 UTC -- VAULTSEAL TRIBUNAL & FINAL ATTRIBUTION",
+      narrative: "All telemetry points inside the wire. Lock every VaultSeal remediation gate to sever root lease persistence, rotate the tainted PKI intermediate, and seal ClickHouse/OpenSearch before issuing your formal indictment."
+    }
+  };
+
+  var PROBES = {
+    "vault-hcl-trace": {
+      act: 1,
+      desc: "Inspect Vault HCL policies & wildcard path grants",
+      suspectDelta: { kaldor: 12, okafor: 10, reyes: 24 },
+      tags: { reyes: ["policy:pki-wild-write"], kaldor: ["unseal-shift-lead"] },
+      output: [
+        "[vault-hcl-trace] Parsing /etc/vault.d/policies/ops-pki-admin.hcl ...",
+        "  CRITICAL: path \"pki_int/roles/*\" { capabilities = [\"create\", \"update\", \"sudo\"] }",
+        "  CRITICAL: path \"auth/token/create-orphan\" { capabilities = [\"update\", \"sudo\"] }",
+        "  COMMIT_SIG: modified 01:58 UTC via SSH bastion jump 'contractor-vreyes-09' (key fp SHA256:9f4a..c1d)",
+        "  NOTE: Soren Kaldor approved emergency maintenance window #4412, but never touched HCL."
+      ].join("\n")
+    },
+    "pki-role-dump": {
+      act: 2,
+      desc: "Dump Vault PKI intermediate roles & cert TTL flags",
+      suspectDelta: { kaldor: 8, okafor: 14, reyes: 26 },
+      tags: { reyes: ["pki:allow_any_name=true", "ttl:8760h"] },
+      output: [
+        "[pki-role-dump] Querying pki_int/roles/edge-wildcard-ops ...",
+        "  allow_any_name    = true   [VIOLATION: VS52-002]",
+        "  allow_subdomains  = true",
+        "  enforce_hostnames = false",
+        "  max_ttl           = 8760h  (1 year leaf cert minted for CN=ch-ingest-shadow.internal)",
+        "  ISSUED_BY_LEASE   : hvs.CAESIJ9-ZERO-8812 (created from workstation MAC 00:1b:63:77:re:09)."
+      ].join("\n")
+    },
+    "ch-user-audit": {
+      act: 3,
+      desc: "Audit ClickHouse users.xml & passwordless default profile",
+      suspectDelta: { kaldor: 5, okafor: 22, reyes: 14 },
+      tags: { okafor: ["ch:default-open-cidr"], reyes: ["ch:mtls-shadow-query"] },
+      output: [
+        "[ch-user-audit] Inspecting /etc/clickhouse-server/users.d/prod_access.xml ...",
+        "  HIGH: <default><passphrase></passphrase><networks><ip>::/0</ip></networks></default>",
+        "  AUDIT_LOG: 02:44 UTC SELECT * FROM billing.pii_ledger FORMAT JSONEachRow (1.42M rows)",
+        "  CLIENT_CERT_CN: ch-ingest-shadow.internal (minted by edge-wildcard-ops 5 mins earlier)",
+        "  CONFIG_OWNER: Mina Okafor left default open for staging benchmark, but did not run SELECT."
+      ].join("\n")
+    },
+    "vector-pii-scan": {
+      act: 3,
+      desc: "Scan Vector.dev VRL transforms & external sink routing",
+      suspectDelta: { kaldor: 4, okafor: 18, reyes: 18 },
+      tags: { okafor: ["vector:vrl-redact-missing"], reyes: ["sink:rogue-s3-drop"] },
+      output: [
+        "[vector-pii-scan] Inspecting /etc/vector/pipelines/billing_ship.toml ...",
+        "  HIGH: No redact_pii VRL transform before sink 'archive_offsite_http'.",
+        "  SINK_ENDPOINT: https://drop-442.shadow-mirror.invalid/v1/ingest (injected via hot reload)",
+        "  RELOAD_ACTOR : token accessor 'acc-vreyes-orphan-99' authenticated with forged mTLS cert."
+      ].join("\n")
+    },
+    "os-rbac-diff": {
+      act: 3,
+      desc: "Diff OpenSearch security roles_mapping.yml against Git",
+      suspectDelta: { kaldor: 6, okafor: 8, reyes: 18 },
+      tags: { reyes: ["os:all_access-backdoor"] },
+      output: [
+        "[os-rbac-diff] Comparing /usr/share/opensearch/config/opensearch-security/roles_mapping.yml ...",
+        "  CRITICAL: all_access -> backend_roles: [\"admin\", \"contractor_pki_temp\"] (+1 rogue entry)",
+        "  AUDIT_WIPE: Security audit index .opendistro-audit-2028.10.13 deleted by user 'vreyes_svc'.",
+        "  GIT_STATUS: Uncommitted drift directly injected on node os-coord-02 at 02:51 UTC."
+      ].join("\n")
+    },
+    "root-lease-revoke": {
+      act: 4,
+      desc: "Trace orphan root token lineage & verify revocation readiness",
+      suspectDelta: { kaldor: 5, okafor: 4, reyes: 14 },
+      tags: { reyes: ["root-token:hvs-orphan-origin"] },
+      output: [
+        "[root-lease-revoke] Tracing token accessor 'acc-vreyes-orphan-99' ...",
+        "  DISPLAY_NAME : token-pki-bootstrap-temp",
+        "  POLICIES     : [\"root\", \"ops-pki-admin\"]",
+        "  TTL_REMAINING: 719h 14m (explicit_max_ttl=0, orphan=true)",
+        "  ORIGIN_IP    : 10.44.8.209 (Viktor Reyes dedicated PKI contractor VPN tunnel).",
+        "  READY_FOR_VAULTSEAL: Execute Gate 1 to revoke lease tree & seal root path."
+      ].join("\n")
+    }
+  };
+
+  var GATES = [
+    {
+      id: "gate1",
+      title: "VaultSeal Gate 1: Root Lease & HCL Hardening",
+      reqProbes: ["vault-hcl-trace", "root-lease-revoke"],
+      desc: "Revoke orphan root token tree (hvs.CAESIJ9-ZERO-8812) and strip sudo/create-orphan from ops-pki-admin.hcl."
+    },
+    {
+      id: "gate2",
+      title: "VaultSeal Gate 2: PKI Role Pinning & CA Rotation",
+      reqProbes: ["pki-role-dump"],
+      desc: "Set allow_any_name=false, enforce_hostnames=true, max_ttl=24h and revoke forged ch-ingest-shadow cert."
+    },
+    {
+      id: "gate3",
+      title: "VaultSeal Gate 3: ClickHouse, Vector & OpenSearch Seal",
+      reqProbes: ["ch-user-audit", "vector-pii-scan", "os-rbac-diff"],
+      desc: "Lock ClickHouse default user, enable Vector VRL PII redaction, and strip contractor_pki_temp from OpenSearch all_access."
+    }
+  ];
+
+  var SUSPECTS_INIT = {
+    kaldor: { name: "Soren Kaldor", role: "Principal Vault SRE (Shift Lead)", score: 15, tags: ["approved-window-#4412"] },
+    okafor: { name: "Mina Okafor", role: "Analytics Platform Architect (ClickHouse/Vector)", score: 18, tags: ["staging-benchmark-config"] },
+    reyes:  { name: "Viktor Reyes", role: "External PKI & Search Contractor", score: 12, tags: ["vpn-tunnel:10.44.8.209"] }
+  };
+
+  function defaultState() {
+    return {
+      act: 1,
+      probesRun: [],
+      gatesSealed: [],
+      suspects: JSON.parse(JSON.stringify(SUSPECTS_INIT)),
+      logs: [
+        "=== LEASE ZERO: THE UNSEALED VAULT // OFFLINE FORENSIC SHELL v5.2 ===",
+        "Type 'help' or click any of the 6 offline CLI probes above to begin investigation.",
+        "Zero external network calls. All telemetry stored locally in memory & LocalStorage."
+      ],
+      verdict: null
+    };
+  }
+
+  var state = defaultState();
+
+  function logLine(text) {
+    state.logs.push(text);
+    renderCli();
+  }
+
+  function runProbe(cmd) {
+    var clean = (cmd || "").trim().toLowerCase();
+    if (!clean) { return; }
+    if (clean === "help") {
+      logLine("\n$ help\nAvailable offline CLI probes: \n  " + Object.keys(PROBES).join("\n  "));
+      return;
+    }
+    var probe = PROBES[clean];
+    if (!probe) {
+      logLine("\n$ " + clean + "\n[ERR] Unknown offline probe. Type 'help' to list all 6 probes.");
+      return;
+    }
+    if (state.probesRun.indexOf(clean) === -1) {
+      state.probesRun.push(clean);
+      Object.keys(probe.suspectDelta).forEach(function (sid) {
+        state.suspects[sid].score = Math.min(100, state.suspects[sid].score + probe.suspectDelta[sid]);
+      });
+      Object.keys(probe.tags).forEach(function (sid) {
+        probe.tags[sid].forEach(function (tg) {
+          if (state.suspects[sid].tags.indexOf(tg) === -1) {
+            state.suspects[sid].tags.push(tg);
+          }
+        });
+      });
+      if (probe.act > state.act) {
+        state.act = probe.act;
+      }
+      logLine("\n$ " + clean + "\n" + probe.output);
+    } else {
+      logLine("\n$ " + clean + " [CACHED]\n" + probe.output);
+    }
+    renderAll();
+  }
+
+  function sealGate(gateId) {
+    var g = GATES.filter(function (x) { return x.id === gateId; })[0];
+    if (!g) { return; }
+    var missing = g.reqProbes.filter(function (p) { return state.probesRun.indexOf(p) === -1; });
+    if (missing.length > 0) {
+      logLine("\n[VAULTSEAL BLOCKED] " + g.title + " requires forensic probes: " + missing.join(", "));
+      return;
+    }
+    if (state.gatesSealed.indexOf(gateId) === -1) {
+      state.gatesSealed.push(gateId);
+      logLine("\n[VAULTSEAL LOCKED] " + g.title + " -- Remediation verified & persisted.");
+      if (state.gatesSealed.length === GATES.length) {
+        state.act = 4;
+      }
+    }
+    renderAll();
+  }
+
+  function issueVerdict(suspectId) {
+    var probesCount = state.probesRun.length;
+    var gatesCount = state.gatesSealed.length;
+    var rank = "F";
+    var summary = "";
+    if (suspectId !== "reyes") {
+      rank = "F";
+      summary = "RANK F // MISATTRIBUTION: You indicted " + state.suspects[suspectId].name +
+        ", while contractor Viktor Reyes used his unrevoked orphan root token (hvs.CAESIJ9-ZERO-8812) and forged PKI wildcard cert to drain 1.42M ClickHouse rows.";
+    } else if (probesCount === 6 && gatesCount === 3) {
+      rank = "S";
+      summary = "RANK S // PERFECT VAULTSEAL CLEARANCE: Viktor Reyes arrested with airtight 6/6 forensic chain of custody. All 3 VaultSeal gates locked: orphan root lease revoked, PKI wildcard role sealed, ClickHouse/Vector/OpenSearch hardened.";
+    } else if (gatesCount >= 2 && probesCount >= 4) {
+      rank = "A";
+      summary = "RANK A // CONTAINED BREACH: Viktor Reyes correctly identified and indicted (" +
+        probesCount + "/6 probes, " + gatesCount + "/3 VaultSeal gates). Minor residual drift remains in unsealed subsystem.";
+    } else {
+      rank = "B";
+      summary = "RANK B // PARTIAL ATTRIBUTION: You named Viktor Reyes correctly, but left critical remediation gates open (" +
+        gatesCount + "/3 sealed). Emergency incident response required to purge persistent leases.";
+    }
+    state.verdict = { suspectId: suspectId, rank: rank, summary: summary };
+    state.act = 4;
+    logLine("\n=== TRIBUNAL VERDICT ISSUED: " + rank + "-RANK ===\n" + summary);
+    renderAll();
+  }
+
+  function renderCli() {
+    var el = document.getElementById("cli-log");
+    el.textContent = state.logs.join("\n");
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function renderAll() {
+    document.getElementById("hud-act").textContent = "ACT " + ["I", "II", "III", "IV"][state.act - 1] + " / IV";
+    document.getElementById("hud-probes").textContent = "PROBES " + state.probesRun.length + "/6";
+    document.getElementById("hud-gates").textContent = "VAULTSEAL " + state.gatesSealed.length + "/3";
+
+    document.getElementById("act-title").textContent = ACTS[state.act].title;
+    document.getElementById("act-narrative").textContent = ACTS[state.act].narrative;
+
+    var tabs = document.querySelectorAll(".act-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      var a = parseInt(tabs[i].getAttribute("data-act"), 10);
+      tabs[i].classList.toggle("active", a === state.act);
+    }
+
+    var pGrid = document.getElementById("probe-grid");
+    pGrid.innerHTML = "";
+    Object.keys(PROBES).forEach(function (cmd) {
+      var p = PROBES[cmd];
+      var done = state.probesRun.indexOf(cmd) !== -1;
+      var btn = document.createElement("button");
+      btn.className = "probe-btn" + (done ? " done" : "");
+      btn.innerHTML = (done ? "[DONE] " : "$ ") + cmd + "<span>" + p.desc + "</span>";
+      btn.addEventListener("click", function () { runProbe(cmd); });
+      pGrid.appendChild(btn);
+    });
+
+    var sList = document.getElementById("suspect-list");
+    sList.innerHTML = "";
+    Object.keys(state.suspects).forEach(function (sid) {
+      var s = state.suspects[sid];
+      var div = document.createElement("div");
+      div.className = "suspect";
+      var tagsHtml = s.tags.map(function (t) { return "<span class=\"tag\">" + t + "</span>"; }).join("");
+      div.innerHTML =
+        "<div class=\"suspect-head\"><span>" + s.name + "</span><span style=\"color:var(--accent);font-family:var(--mono);\">EXPOSURE " + s.score + "%</span></div>" +
+        "<div class=\"suspect-role\">" + s.role + "</div>" +
+        "<div class=\"bar-track\"><div class=\"bar-fill\" style=\"width:" + s.score + "%\"></div></div>" +
+        "<div class=\"tags\">" + tagsHtml + "</div>";
+      sList.appendChild(div);
+    });
+
+    var gList = document.getElementById("gate-list");
+    gList.innerHTML = "";
+    GATES.forEach(function (g) {
+      var sealed = state.gatesSealed.indexOf(g.id) !== -1;
+      var ready = g.reqProbes.every(function (p) { return state.probesRun.indexOf(p) !== -1; });
+      var div = document.createElement("div");
+      div.className = "gate" + (sealed ? " sealed" : "");
+      div.innerHTML =
+        "<h3>" + g.title + (sealed ? " [SEALED]" : "") + "</h3>" +
+        "<p>" + g.desc + "</p>" +
+        "<button class=\"btn " + (sealed ? "seal" : "primary") + "\" " + (sealed ? "disabled" : "") + ">" +
+        (sealed ? "VAULTSEAL LOCKED" : (ready ? "ENGAGE VAULTSEAL GATE" : "NEEDS: " + g.reqProbes.join(" + "))) +
+        "</button>";
+      var b = div.querySelector("button");
+      b.addEventListener("click", function () { sealGate(g.id); });
+      gList.appendChild(div);
+    });
+
+    var eBox = document.getElementById("ending-box");
+    if (state.verdict) {
+      eBox.className = "ending-box show";
+      eBox.textContent = state.verdict.summary;
+    } else {
+      eBox.className = "ending-box";
+      eBox.textContent = "";
+    }
+
+    renderCli();
+  }
+
+  document.getElementById("act-tabs").addEventListener("click", function (ev) {
+    var tab = ev.target.closest(".act-tab");
+    if (!tab) { return; }
+    state.act = parseInt(tab.getAttribute("data-act"), 10);
+    renderAll();
+  });
+
+  document.getElementById("btn-run-cli").addEventListener("click", function () {
+    var inp = document.getElementById("cli-input");
+    runProbe(inp.value);
+    inp.value = "";
+  });
+
+  document.getElementById("cli-input").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      runProbe(ev.target.value);
+      ev.target.value = "";
+    }
+  });
+
+  var indictBtns = document.querySelectorAll("[data-indict]");
+  for (var j = 0; j < indictBtns.length; j++) {
+    indictBtns[j].addEventListener("click", function (ev) {
+      issueVerdict(ev.currentTarget.getAttribute("data-indict"));
+    });
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      logLine("\n[SAVE] Case state persisted to LocalStorage (" + state.probesRun.length + "/6 probes, " + state.gatesSealed.length + "/3 gates).");
+    } catch (err) {
+      logLine("\n[SAVE ERR] LocalStorage unavailable: " + err.message);
+    }
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        logLine("\n[LOAD] No saved case snapshot found in LocalStorage.");
+        return;
+      }
+      state = JSON.parse(raw);
+      logLine("\n[LOAD] Restored saved investigation snapshot.");
+      renderAll();
+    } catch (err) {
+      logLine("\n[LOAD ERR] Corrupt save data: " + err.message);
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = defaultState();
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    renderAll();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

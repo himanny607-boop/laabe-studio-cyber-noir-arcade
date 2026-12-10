@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRANSBAY ARCHIVE: ZERO HOUR | Laabe Studio</title>
+<style>
+:root {
+  --bg: #070b12;
+  --panel: #0d1522;
+  --panel-alt: #111c2e;
+  --border: #1e354d;
+  --border-hi: #34c6d8;
+  --text: #e6eff8;
+  --muted: #8ea6bf;
+  --cyan: #4ce2f0;
+  --red: #f25f54;
+  --amber: #f0b94b;
+  --green: #4ee39c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+body {
+  background-image:
+    radial-gradient(circle at 85% 10%, rgba(52, 198, 216, 0.11), transparent 36%),
+    radial-gradient(circle at 12% 88%, rgba(242, 95, 84, 0.08), transparent 40%),
+    linear-gradient(rgba(30, 53, 77, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 53, 77, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+.app {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: rgba(13, 21, 34, 0.94);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--cyan);
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin-bottom: 14px;
+}
+.brand-wrap h1 {
+  font-size: 1.28rem;
+  letter-spacing: 0.08em;
+  color: #f4f9ff;
+}
+.brand-wrap h1 span { color: var(--red); }
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.hud-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+}
+.pill.warn { color: var(--amber); border-color: rgba(240, 185, 75, 0.45); }
+.pill.ok { color: var(--green); border-color: rgba(78, 227, 156, 0.45); }
+.pill.silent { color: #b7d7e8; }
+.nav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tab-btn {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tab-btn:hover { border-color: var(--cyan); color: var(--text); }
+.tab-btn.active {
+  background: rgba(52, 198, 216, 0.14);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  font-weight: 700;
+}
+.tab-btn.final-btn {
+  border-color: rgba(242, 95, 84, 0.55);
+  color: #ff9c94;
+}
+.tab-btn.final-btn.active {
+  background: rgba(242, 95, 84, 0.18);
+  border-color: var(--red);
+  color: #fff;
+}
+.panel {
+  display: none;
+  background: rgba(13, 21, 34, 0.94);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+}
+.panel.active { display: block; }
+.brief-banner {
+  background: linear-gradient(90deg, rgba(242, 95, 84, 0.14), rgba(52, 198, 216, 0.08));
+  border: 1px solid rgba(242, 95, 84, 0.35);
+  border-radius: 8px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+  color: #dbe8f5;
+}
+.brief-banner strong { color: var(--amber); }
+.grid-2 {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 16px;
+}
+@media (max-width: 860px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.doc-item {
+  text-align: left;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.15s ease;
+}
+.doc-item:hover { border-color: var(--cyan); }
+.doc-item.selected {
+  border-color: var(--cyan);
+  background: rgba(52, 198, 216, 0.12);
+}
+.doc-item .doc-id {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--cyan);
+  display: flex;
+  justify-content: space-between;
+}
+.doc-item .doc-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-top: 3px;
+}
+.doc-item .doc-meta {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.doc-viewer {
+  background: #080e18;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+}
+.doc-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.doc-header h2 { font-size: 1.08rem; color: #f5fbff; }
+.doc-stamp {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+}
+.doc-body {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: #cfe0f2;
+  white-space: pre-wrap;
+  background: rgba(13, 21, 34, 0.7);
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #16293d;
+  margin-bottom: 14px;
+}
+.clue-box-title {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--cyan);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+.clue-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+  font-size: 0.84rem;
+}
+.clue-row.logged { border-color: rgba(78, 227, 156, 0.55); }
+.btn {
+  background: rgba(52, 198, 216, 0.16);
+  color: var(--cyan);
+  border: 1px solid var(--cyan);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { background: rgba(52, 198, 216, 0.28); }
+.btn.ok {
+  border-color: var(--green);
+  color: var(--green);
+  background: rgba(78, 227, 156, 0.12);
+}
+.btn.danger {
+  border-color: var(--red);
+  color: #ffb0a8;
+  background: rgba(242, 95, 84, 0.16);
+}
+.btn.amber {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: rgba(240, 185, 75, 0.14);
+}
+/* Terminal */
+.term-shell {
+  background: #050910;
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.term-bar {
+  background: #102033;
+  padding: 8px 14px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--cyan);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.term-log {
+  height: 310px;
+  overflow-y: auto;
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #cbe7f7;
+}
+.term-line.cmd { color: var(--amber); }
+.term-line.ok { color: var(--green); }
+.term-line.err { color: var(--red); }
+.term-line.sys { color: #79b8d4; }
+.term-input-row {
+  display: flex;
+  border-top: 1px solid var(--border);
+  background: #08101c;
+}
+.term-prompt {
+  padding: 10px 10px 10px 14px;
+  font-family: var(--mono);
+  color: var(--green);
+  font-size: 0.85rem;
+}
+.term-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  padding: 10px 8px;
+}
+.quick-cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.chip {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  color: #b7d3e8;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--cyan); color: var(--cyan); }
+/* Comparator */
+.comp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+@media (max-width: 760px) { .comp-grid { grid-template-columns: 1fr; } }
+.comp-box {
+  background: #080e18;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.comp-box label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--cyan);
+  margin-bottom: 6px;
+}
+.comp-box select {
+  width: 100%;
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px;
+  font-size: 0.84rem;
+}
+.comp-result {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+}
+.contra-card {
+  background: rgba(78, 227, 156, 0.08);
+  border: 1px solid rgba(78, 227, 156, 0.4);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 10px;
+  font-size: 0.86rem;
+}
+.contra-card.locked {
+  background: rgba(13, 21, 34, 0.6);
+  border-color: var(--border);
+  color: var(--muted);
+}
+/* Verdict & Endings */
+.verdict-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.field-card {
+  background: #080e18;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+.field-card label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+.field-card select, .field-card input {
+  width: 100%;
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.ending-box {
+  display: none;
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 10px;
+  border: 2px solid var(--cyan);
+  background: linear-gradient(180deg, rgba(16, 32, 50, 0.96), rgba(8, 13, 22, 0.98));
+}
+.ending-box.show { display: block; }
+.ending-tag {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+/* Achievements */
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.ach-card {
+  background: #080e18;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+.ach-card.unlocked {
+  border-color: var(--amber);
+  background: rgba(240, 185, 75, 0.08);
+}
+.ach-name {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+.ach-card:not(.unlocked) .ach-name { color: var(--muted); }
+.ach-desc { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+/* Tri-channel Conversion Cards */
+.cta-strip {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.cta-card {
+  background: linear-gradient(135deg, rgba(16, 28, 46, 0.95), rgba(10, 18, 30, 0.95));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  text-decoration: none;
+  color: var(--text);
+  display: block;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.cta-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cyan);
+}
+.cta-kicker {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.cta-title { font-size: 0.95rem; font-weight: 700; margin: 4px 0; color: #f5fbff; }
+.cta-desc { font-size: 0.8rem; color: var(--muted); }
+.footer-note {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: #69839e;
+  margin-top: 16px;
+  padding-bottom: 12px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <h1>TRANSBAY ARCHIVE: <span>ZERO HOUR</span></h1>
+      <div class="brand-sub">CLARA VANCE 10TH ANNIVERSARY FINALE  //  SUBSEA VAULT B-12  //  SAN FRANCISCO BAY</div>
+    </div>
+    <div class="hud-pills">
+      <span class="pill silent">100% SILENT MODE</span>
+      <span class="pill" id="hudClues">CLUES: 0 / 6</span>
+      <span class="pill warn" id="hudContra">CONTRADICTIONS: 0 / 3</span>
+      <span class="pill ok" id="hudKey">SHARD KEY: LOCKED</span>
+      <span class="pill" id="hudAch">BADGES: 0 / 6</span>
+    </div>
+  </header>
+
+  <div class="brief-banner">
+    <strong>INCIDENT BRIEF (00:00:00 PT):</strong> A rogue optical mirror tapped Transbay Subsea Vault B-12 during the scheduled midnight failover. Automated archive erasure triggers once you submit your audit. Inspect all <strong>6 interactive dossiers</strong>, run forensic commands in the <strong>CLI Terminal</strong>, expose <strong>3 logical contradictions</strong>, and deliver your final verdict.
+  </div>
+
+  <nav class="nav-tabs" role="tablist">
+    <button class="tab-btn active" data-tab="dossiers">1. DOSSIERS (6)</button>
+    <button class="tab-btn" data-tab="terminal">2. FORENSIC CLI</button>
+    <button class="tab-btn" data-tab="comparator">3. CONTRADICTION LAB</button>
+    <button class="tab-btn final-btn" data-tab="verdict">4. FINAL VERDICT (3 ENDINGS)</button>
+    <button class="tab-btn" data-tab="badges">5. ACHIEVEMENTS &amp; VAULT</button>
+  </nav>
+
+  <!-- PANEL 1: DOSSIERS -->
+  <section class="panel active" id="panel-dossiers">
+    <div class="grid-2">
+      <div class="doc-list" id="docList"></div>
+      <div class="doc-viewer" id="docViewer"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 2: FORENSIC CLI -->
+  <section class="panel" id="panel-terminal">
+    <div class="term-shell">
+      <div class="term-bar">
+        <span>CLARA_VANCE@TRANSBAY-B12:~/forensics$</span>
+        <span id="termStatus">AIR-GAPPED READ-ONLY SHELL</span>
+      </div>
+      <div class="term-log" id="termLog"></div>
+      <div class="term-input-row">
+        <span class="term-prompt">$</span>
+        <input class="term-input" id="termInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type command (try: help, ls, trace 10.44.9.12, decrypt DELTA-0407)...">
+        <button class="btn" id="termRunBtn" style="margin:6px 8px;">EXEC</button>
+      </div>
+    </div>
+    <div class="quick-cmds">
+      <span style="font-family:var(--mono);font-size:0.74rem;color:var(--muted);padding:5px 4px;">QUICK CMDS:</span>
+      <button class="chip" data-cmd="help">help</button>
+      <button class="chip" data-cmd="ls">ls</button>
+      <button class="chip" data-cmd="cat vault_note.txt">cat vault_note.txt</button>
+      <button class="chip" data-cmd="grep NODE-09 logs">grep NODE-09 logs</button>
+      <button class="chip" data-cmd="trace 10.44.9.12">trace 10.44.9.12</button>
+      <button class="chip" data-cmd="hash DOC-05">hash DOC-05</button>
+      <button class="chip" data-cmd="decrypt DELTA-0407">decrypt DELTA-0407</button>
+      <button class="chip" data-cmd="status">status</button>
+    </div>
+  </section>
+
+  <!-- PANEL 3: CONTRADICTION LAB -->
+  <section class="panel" id="panel-comparator">
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
+      Select two logged evidence statements below and run cross-examination to expose physical, timestamp, or cryptographic contradictions. Log clues in the Dossiers tab first (or inspect all 6 dossiers to unlock every statement).
+    </p>
+    <div class="comp-grid">
+      <div class="comp-box">
+        <label for="selA">STATEMENT A</label>
+        <select id="selA"></select>
+      </div>
+      <div class="comp-box">
+        <label for="selB">STATEMENT B</label>
+        <select id="selB"></select>
+      </div>
+    </div>
+    <button class="btn amber" id="btnCompare">CROSS-EXAMINE PAIR</button>
+    <div class="comp-result" id="compResult">Awaiting pair selection... Tip: Compare power telemetry vs badge logs, dark-fiber load vs maintenance memo, and thermal key shard vs signature hash.</div>
+    <div id="contraList" style="margin-top:14px;"></div>
+  </section>
+
+  <!-- PANEL 4: FINAL VERDICT -->
+  <section class="panel" id="panel-verdict">
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:14px;">
+      Transmit your final Zero-Hour Audit Packet. Your combination of suspect, hidden exfiltration node, and decrypted override key determines which of the <strong>3 branching endings</strong> triggers.
+    </p>
+    <div class="verdict-form">
+      <div class="field-card">
+        <label for="vSuspect">PRIMARY ARCHITECT</label>
+        <select id="vSuspect">
+          <option value="">-- Select Suspect --</option>
+          <option value="nina">Nina Park (Night Shift Fiber Tech)</option>
+          <option value="hale">Director Marcus Hale (Archive Compliance Chief)</option>
+          <option value="omari">Omari Vance-Kerr (Subsea UPS Contractor)</option>
+          <option value="auto">Automated Firmware Glitch (No Human Actor)</option>
+        </select>
+      </div>
+      <div class="field-card">
+        <label for="vNode">ROGUE EXFILTRATION TARGET</label>
+        <select id="vNode">
+          <option value="">-- Select Endpoint --</option>
+          <option value="node04">NODE-04 (Oakland Municipal Mirror)</option>
+          <option value="node09">NODE-09 (Unlisted Dark-Fiber Relay 10.44.9.12)</option>
+          <option value="node12">NODE-12 (SF Civic Cold Storage)</option>
+        </select>
+      </div>
+      <div class="field-card">
+        <label for="vKey">DECRYPTED MASTER OVERRIDE KEY</label>
+        <input id="vKey" type="text" placeholder="Run CLI decrypt (e.g. HALE-0407-ZERO)">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <button class="btn danger" id="btnSubmitVerdict">TRANSMIT ZERO-HOUR VERDICT</button>
+      <button class="btn" id="btnResetRun">RESET CURRENT RUN (KEEP BADGES)</button>
+    </div>
+
+    <div class="ending-box" id="endingBox"></div>
+  </section>
+
+  <!-- PANEL 5: ACHIEVEMENTS & CONVERSION VAULT -->
+  <section class="panel" id="panel-badges">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="font-size:1.05rem;color:#f5fbff;">PERSISTENT AGENT ACHIEVEMENTS (LOCALSTORAGE)</h2>
+        <p style="font-size:0.82rem;color:var(--muted);">Progress persists automatically in your browser across sessions. Collect all 3 endings and 6 forensic medals.</p>
+      </div>
+      <button class="btn danger" id="btnWipeStorage">CLEAR SAVED BADGES</button>
+    </div>
+    <div class="ach-grid" id="achGrid"></div>
+
+    <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px;">
+      <div class="clue-box-title">LAABE STUDIO ECOSYSTEM // CONTINUE THE INVESTIGATION</div>
+      <div class="cta-strip">
+        <a class="cta-card" href="https://laabe-studio.pages.dev/tools/?utm_source=itchio&utm_medium=game_vault&utm_campaign=itch10_zerohour" target="_blank" rel="noopener noreferrer">
+          <div class="cta-kicker">01 // OFFICIAL STUDIO HUB &amp; FREE TOOLS</div>
+          <div class="cta-title">Laabe Studio Web Hub &amp; /tools/</div>
+          <div class="cta-desc">Explore all 10 Clara Vance mysteries, zero-login browser utilities, and solo creator tools at laabe-studio.pages.dev.</div>
+        </a>
+        <a class="cta-card" href="https://quantong4.gumroad.com/?utm_source=itchio&utm_medium=game_vault&utm_campaign=itch10_zerohour" target="_blank" rel="noopener noreferrer">
+          <div class="cta-kicker">02 // GUMROAD DIGITAL STOREFRONT</div>
+          <div class="cta-title">Complete Casebooks &amp; Creator Vaults</div>
+          <div class="cta-desc">Download DRM-free noir novellas, hyperlinked planners, and parametric engineering kits directly on Gumroad.</div>
+        </a>
+        <a class="cta-card" href="https://laabestudio.substack.com/?utm_source=itchio&utm_medium=game_vault&utm_campaign=itch10_zerohour" target="_blank" rel="noopener noreferrer">
+          <div class="cta-kicker">03 // SUBSTACK ENGINEERING DISPATCH</div>
+          <div class="cta-title">Season 09: Multi-Store Monetization Playbooks</div>
+          <div class="cta-desc">Read weekly technical teardowns on building zero-dependency HTML5 games, CAD assets, and indie publishing pipelines.</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-note">
+    TRANSBAY ARCHIVE: ZERO HOUR (ITCH10 ANNIVERSARY EDITION) // 100% SILENT SINGLE-FILE HTML5 // LAABE STUDIO (QUANTONG MASTER INC)
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch10_zerohour_v1";
+
+  var DOSSIERS = [
+    {
+      id: "DOC-01",
+      title: "Subsea Optical Tap Telemetry",
+      stamp: "VAULT B-12 // FIBER",
+      meta: "23:58:00 - 00:06:30 PT",
+      body:
+        "LINE MONITOR: TRANSBAY-TRUNK-04 (SF -> OAKLAND)\n" +
+        "23:58:12 PT  Nominal throughput: 4.12 Gbps (encrypted civic ledger)\n" +
+        "00:01:05 PT  [WARN] Optical splitter insertion loss -3.4 dB on Rack 9\n" +
+        "00:01:18 PT  Outbound mirror stream opened -> IP 10.44.9.12 (14.80 Gbps)\n" +
+        "00:04:42 PT  Stream checksum finalized: 482 GB copied to unlisted node.\n" +
+        "NOTE: Trunk-04 physical splice door requires dual-factor or Director override.",
+      clueId: "C1",
+      clueLabel: "[DOC-01] 00:01:18 PT: 14.80 Gbps unlisted mirror stream routed to IP 10.44.9.12."
+    },
+    {
+      id: "DOC-02",
+      title: "Biometric & Keycard Access Audit",
+      stamp: "SECURITY // DOOR B12",
+      meta: "23:50:00 - 00:10:00 PT",
+      body:
+        "DOOR CONTROLLER B12-EAST (ONLINE MODE REQUIRED FOR BIO-HASH)\n" +
+        "23:51:04 PT  ENTRY  BADGE #409 (Nina Park, Fiber Tech) -- routine check\n" +
+        "23:56:19 PT  EXIT   BADGE #409 (Nina Park) -- logged out to Surface Lift\n" +
+        "00:02:14 PT  ENTRY  BADGE #409 (Nina Park) -- OFFLINE FALLBACK SWIPE\n" +
+        "00:05:09 PT  OVERRIDE  MASTER KEY #001 (Hale) -- audit log purge queued\n" +
+        "SYSTEM FOOTNOTE: Nina Park swiped into Surface Cafeteria at 00:02:20 PT (1.4 km away).",
+      clueId: "C2",
+      clueLabel: "[DOC-02] 00:02:14 PT: Door B12 logged an OFFLINE swipe of Nina Park's badge #409 while she was 1.4 km away."
+    },
+    {
+      id: "DOC-03",
+      title: "Dark-Fiber Relay Manifest",
+      stamp: "ROUTING // MIRROR",
+      meta: "LAST MODIFIED 23:40 PT",
+      body:
+        "AUTHORIZED MIRROR ENDPOINTS: \n" +
+        "  NODE-04  10.44.4.08  Oakland Municipal Mirror   [ACTIVE]\n" +
+        "  NODE-12  10.44.12.2  SF Civic Cold Storage      [ACTIVE]\n" +
+        "DECOMMISSIONED / UNLISTED: \n" +
+        "  NODE-09  10.44.9.12  Privately leased dark cage [DECOMMISSIONED 2025]\n" +
+        "ROUTING TABLE PATCH: Added static route to 10.44.9.12 using admin token 'HALE_COMPLIANCE'.",
+      clueId: "C3",
+      clueLabel: "[DOC-03] Static route to decommissioned NODE-09 (10.44.9.12) was pushed by token HALE_COMPLIANCE."
+    },
+    {
+      id: "DOC-04",
+      title: "UPS & Breaker Voltage Telemetry",
+      stamp: "POWER // SUBSEA UPS",
+      meta: "23:59:00 - 00:06:00 PT",
+      body:
+        "VAULT B-12 CIRCUIT MONITOR (SUB-PANEL 3B):\n" +
+        "00:00:55 PT  Mains Grid 240V -> STABLE\n" +
+        "00:01:02 PT  Breaker 3B (Door B12 Biometric Auth Server) MANUALLY TRIPPED\n" +
+        "00:01:02 PT  Door B12 forced into OFFLINE MAGSTRIPE FALLBACK for 180 seconds.\n" +
+        "00:04:05 PT  Breaker 3B restored locally. UPS load spike +920W matches portable optical splicer.\n" +
+        "CONTRACTOR NOTE: Omari Vance-Kerr completed UPS inspection at 21:30 PT and left facility.",
+      clueId: "C4",
+      clueLabel: "[DOC-04] 00:01:02 PT: Breaker 3B was manually tripped to force Door B12 into offline magstripe fallback."
+    },
+    {
+      id: "DOC-05",
+      title: "Internal Compliance Memo (Director Hale)",
+      stamp: "EXECUTIVE // SIGNED",
+      meta: "TIMESTAMP 00:06:10 PT",
+      body:
+        "FROM: Director Marcus Hale (Archive Compliance Chief)\n" +
+        "TO: Emergency Oversight Board\n" +
+        "SUBJECT: Containment of Rogue Tech Nina Park\n\n" +
+        "At 00:02 PT, night tech Nina Park re-entered Vault B-12 and accidentally triggered a\n" +
+        "firmware failover loop. Zero external data left the vault; all routing tables remained\n" +
+        "strictly limited to NODE-04 and NODE-12. Recommend immediate lockdown and archive scrub.\n" +
+        "DIGITAL SIGNATURE SHA-FRAG: 9F4A-HALE-ZERO (verify via CLI 'hash DOC-05').",
+      clueId: "C5",
+      clueLabel: "[DOC-05] Director Hale claims zero data left Vault B-12 and no routing outside NODE-04/NODE-12."
+    },
+    {
+      id: "DOC-06",
+      title: "Recovered Air-Gapped Thermal Printout",
+      stamp: "PHYSICAL // SHRED BIN",
+      meta: "RECOVERED NEAR RACK 9",
+      body:
+        "--- THERMAL STRIP #8841 (AIR-GAPPED HSM) ---\n" +
+        "EMERGENCY OVERRIDE SHARD ISSUED TO: M. HALE\n" +
+        "CIPHER TOKEN: DELTA-0407\n" +
+        "EXPIRES: 00:15:00 PT\n" +
+        "USAGE: Execute 'decrypt DELTA-0407' inside local Forensic CLI to expose Master Override Key.\n" +
+        "WARNING: Memo DOC-05 signature was pre-generated at 23:45 PT -- 15 minutes BEFORE Zero Hour!",
+      clueId: "C6",
+      clueLabel: "[DOC-06] HSM thermal strip proves Hale's DOC-05 blame memo was pre-signed at 23:45 PT, 15 min before Zero Hour."
+    }
+  ];
+
+  var CONTRADICTIONS = [
+    {
+      id: "X1",
+      pair: ["C2", "C4"],
+      title: "CONTRADICTION #1: FORGED OFFLINE BADGE ENTRY",
+      detail: "Breaker 3B was manually tripped at 00:01:02 PT to disable biometric checks, letting an intruder swipe a cloned magstripe of Nina Park's badge #409 at 00:02:14 PT while Nina was physically 1.4 km away."
+    },
+    {
+      id: "X2",
+      pair: ["C1", "C5"],
+      title: "CONTRADICTION #2: 482 GB DARK-FIBER EXFILTRATION COVER-UP",
+      detail: "Director Hale's memo (DOC-05) claims zero data left Vault B-12, directly contradicted by DOC-01 showing a 14.80 Gbps optical tap exfiltrating 482 GB to unlisted IP 10.44.9.12."
+    },
+    {
+      id: "X3",
+      pair: ["C3", "C6"],
+      title: "CONTRADICTION #3: PREMEDITATED ROUTE & PRE-SIGNED BLAME MEMO",
+      detail: "Token HALE_COMPLIANCE patched the static route to NODE-09 at 23:40 PT and pre-signed the blame memo at 23:45 PT -- proving premeditation before midnight even struck."
+    }
+  ];
+
+  var BADGE_DEFS = [
+    { id: "reader", name: "ARCHIVE AUDITOR", desc: "Inspect and log clues from all 6 classified dossiers." },
+    { id: "hacker", name: "ZERO-HOUR DECODER", desc: "Trace IP 10.44.9.12 and decrypt DELTA-0407 in the Forensic CLI." },
+    { id: "logic", name: "CONTRADICTION HUNTER", desc: "Expose all 3 logical contradictions in the Comparator Lab." },
+    { id: "endA", name: "ENDING A: TRUE EXPOSE", desc: "Unlock the canonical True Ending by exposing Hale and NODE-09." },
+    { id: "endB", name: "ENDING B: SILENT CONTAINMENT", desc: "Unlock the Protocol Compromise ending." },
+    { id: "endC", name: "ENDING C: ARCHIVE LOCKDOWN", desc: "Trigger the Red Herring Lockdown ending." }
+  ];
+
+  function loadStore() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.badges) return parsed;
+      }
+    } catch (e) {}
+    return { badges: {} };
+  }
+
+  function saveStore(st) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  var persisted = loadStore();
+
+  var state = {
+    selectedDoc: "DOC-01",
+    clues: {},
+    contradictions: {},
+    tracedNode: false,
+    decryptedKey: false,
+    hashedDoc05: false
+  };
+
+  function unlockBadge(id) {
+    if (!persisted.badges[id]) {
+      persisted.badges[id] = true;
+      saveStore(persisted);
+    }
+    updateHud();
+    renderBadges();
+  }
+
+  function updateHud() {
+    var clueCount = Object.keys(state.clues).length;
+    var contraCount = Object.keys(state.contradictions).length;
+    var badgeCount = Object.keys(persisted.badges).length;
+    document.getElementById("hudClues").textContent = "CLUES: " + clueCount + " / 6";
+    document.getElementById("hudContra").textContent = "CONTRADICTIONS: " + contraCount + " / 3";
+    document.getElementById("hudKey").textContent = state.decryptedKey ? "SHARD KEY: HALE-0407-ZERO" : "SHARD KEY: LOCKED";
+    document.getElementById("hudAch").textContent = "BADGES: " + badgeCount + " / 6";
+  }
+
+  function renderDossiers() {
+    var listEl = document.getElementById("docList");
+    listEl.innerHTML = "";
+    DOSSIERS.forEach(function(d) {
+      var btn = document.createElement("button");
+      btn.className = "doc-item" + (state.selectedDoc === d.id ? " selected" : "");
+      var loggedTag = state.clues[d.clueId] ? "<span style='color:var(--green)'>[LOGGED]</span>" : "<span>[UNREAD]</span>";
+      btn.innerHTML =
+        "<div class='doc-id'><span>" + d.id + "</span>" + loggedTag + "</div>" +
+        "<div class='doc-title'>" + d.title + "</div>" +
+        "<div class='doc-meta'>" + d.meta + "</div>";
+      btn.addEventListener("click", function() {
+        state.selectedDoc = d.id;
+        renderDossiers();
+      });
+      listEl.appendChild(btn);
+    });
+
+    var cur = DOSSIERS.filter(function(x) { return x.id === state.selectedDoc; })[0] || DOSSIERS[0];
+    var isLogged = !!state.clues[cur.clueId];
+    var viewer = document.getElementById("docViewer");
+    viewer.innerHTML =
+      "<div class='doc-header'><h2>" + cur.id + " // " + cur.title + "</h2><span class='doc-stamp'>" + cur.stamp + "</span></div>" +
+      "<div class='doc-body'>" + cur.body.replace(/</g, "&lt;") + "</div>" +
+      "<div class='clue-box-title'>EXTRACTED KEY EVIDENCE STATEMENT</div>" +
+      "<div class='clue-row" + (isLogged ? " logged" : "") + "'>" +
+        "<span>" + cur.clueLabel + "</span>" +
+        "<button class='btn " + (isLogged ? "ok" : "") + "' id='logClueBtn'>" + (isLogged ? "LOGGED IN LAB" : "LOG CLUE") + "</button>" +
+      "</div>";
+    document.getElementById("logClueBtn").addEventListener("click", function() {
+      state.clues[cur.clueId] = true;
+      if (Object.keys(state.clues).length === 6) unlockBadge("reader");
+      updateHud();
+      renderDossiers();
+      renderComparatorSelects();
+    });
+  }
+
+  /* Terminal */
+  function appendTerm(text, cls) {
+    var log = document.getElementById("termLog");
+    var div = document.createElement("div");
+    div.className = "term-line " + (cls || "");
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function runCommand(raw) {
+    var cmd = (raw || "").trim();
+    if (!cmd) return;
+    appendTerm("$ " + cmd, "cmd");
+    var parts = cmd.split(/\s+/);
+    var head = parts[0].toLowerCase();
+    var arg = parts.slice(1).join(" ");
+
+    if (head === "help") {
+      appendTerm("AVAILABLE FORENSIC COMMANDS:", "sys");
+      appendTerm("  ls                   -- list air-gapped vault files");
+      appendTerm("  cat vault_note.txt   -- read Clara's field handoff note");
+      appendTerm("  grep NODE-09 logs    -- search dark-fiber logs for NODE-09");
+      appendTerm("  trace 10.44.9.12     -- trace optical mirror route hops");
+      appendTerm("  hash DOC-05          -- verify DOC-05 timestamp signature");
+      appendTerm("  decrypt DELTA-0407   -- decrypt HSM shard key from DOC-06");
+      appendTerm("  status               -- show forensic audit completion");
+      appendTerm("  clear                -- clear terminal viewport");
+    } else if (head === "ls") {
+      appendTerm("vault_note.txt   logs/fiber_04.log   hsm/delta_shard.enc   memos/DOC-05.sig");
+    } else if (head === "cat") {
+      if (arg.indexOf("vault_note") !== -1) {
+        appendTerm("CLARA VANCE FIELD NOTE: Check Breaker 3B timing against Nina's badge swipe. Then trace 10.44.9.12 and decrypt the HSM token printed on DOC-06.", "ok");
+      } else {
+        appendTerm("cat: file not found. Try 'cat vault_note.txt'", "err");
+      }
+    } else if (head === "grep") {
+      if (arg.toUpperCase().indexOf("NODE-09") !== -1) {
+        appendTerm("logs/fiber_04.log:41: 23:40:11 PT ROUTE_ADD 10.44.9.12 -> NODE-09 [TOKEN: HALE_COMPLIANCE]", "ok");
+        appendTerm("logs/fiber_04.log:89: 00:01:18 PT MIRROR_START 14.80Gbps -> NODE-09 (482 GB)", "ok");
+      } else {
+        appendTerm("No matches. Try: grep NODE-09 logs", "err");
+      }
+    } else if (head === "trace") {
+      if (arg.indexOf("10.44.9.12") !== -1) {
+        state.tracedNode = true;
+        appendTerm("HOP 01: TRANSBAY-RACK09 (10.44.0.1)    0.4 ms");
+        appendTerm("HOP 02: SUBSEA-SPLITTER-B (10.44.9.1)  1.1 ms");
+        appendTerm("HOP 03: NODE-09 DARK CAGE (10.44.9.12) 2.3 ms  [OWNER: SHELL LLC // BILLED TO M. HALE]", "ok");
+        if (state.tracedNode && state.decryptedKey) unlockBadge("hacker");
+      } else {
+        appendTerm("trace: unknown host. Check DOC-01 for the rogue IP (10.44.9.12).", "err");
+      }
+    } else if (head === "hash") {
+      if (arg.toUpperCase().indexOf("DOC-05") !== -1) {
+        state.hashedDoc05 = true;
+        appendTerm("SHA256 VERIFY DOC-05: VALID SIGNATURE BY M. HALE", "ok");
+        appendTerm("SIGNING EPOCH: 23:45:03 PT (15 MINUTES PRIOR TO INCIDENT -- PREMEDITATED!)", "ok");
+      } else {
+        appendTerm("hash: specify DOC-05 to audit executive memo signature.", "err");
+      }
+    } else if (head === "decrypt") {
+      if (arg.toUpperCase().indexOf("DELTA-0407") !== -1) {
+        state.decryptedKey = true;
+        appendTerm("[OK] HSM SHARD DECRYPTED SUCCESSFULLY!", "ok");
+        appendTerm("MASTER OVERRIDE KEY =>  HALE-0407-ZERO", "ok");
+        appendTerm("Key auto-copied to your HUD. Enter HALE-0407-ZERO in Final Verdict.", "sys");
+        document.getElementById("vKey").value = "HALE-0407-ZERO";
+        if (state.tracedNode && state.decryptedKey) unlockBadge("hacker");
+        updateHud();
+      } else {
+        appendTerm("decrypt: invalid cipher token. Inspect DOC-06 thermal printout for the token.", "err");
+      }
+    } else if (head === "status") {
+      appendTerm(
+        "AUDIT PROGRESS => Clues: " + Object.keys(state.clues).length + "/6 | " +
+        "Contradictions: " + Object.keys(state.contradictions).length + "/3 | " +
+        "Trace: " + (state.tracedNode ? "DONE" : "PENDING") + " | " +
+        "Shard Key: " + (state.decryptedKey ? "HALE-0407-ZERO" : "LOCKED"),
+        "sys"
+      );
+    } else if (head === "clear") {
+      document.getElementById("termLog").innerHTML = "";
+    } else {
+      appendTerm("Unknown command '" + head + "'. Type 'help' for valid forensic commands.", "err");
+    }
+  }
+
+  /* Comparator */
+  function renderComparatorSelects() {
+    var selA = document.getElementById("selA");
+    var selB = document.getElementById("selB");
+    var prevA = selA.value;
+    var prevB = selB.value;
+    selA.innerHTML = "";
+    selB.innerHTML = "";
+    DOSSIERS.forEach(function(d) {
+      var logged = !!state.clues[d.clueId];
+      var txt = (logged ? "[LOGGED] " : "[PREVIEW] ") + d.clueLabel;
+      var optA = document.createElement("option");
+      optA.value = d.clueId;
+      optA.textContent = txt;
+      selA.appendChild(optA);
+      var optB = document.createElement("option");
+      optB.value = d.clueId;
+      optB.textContent = txt;
+      selB.appendChild(optB);
+    });
+    if (prevA) selA.value = prevA;
+    if (prevB) selB.value = prevB;
+    else if (selB.options.length > 1) selB.selectedIndex = 3;
+    renderContradictionCards();
+  }
+
+  function renderContradictionCards() {
+    var wrap = document.getElementById("contraList");
+    wrap.innerHTML = "";
+    CONTRADICTIONS.forEach(function(c) {
+      var found = !!state.contradictions[c.id];
+      var div = document.createElement("div");
+      div.className = "contra-card" + (found ? "" : " locked");
+      div.innerHTML = found
+        ? "<strong style='color:var(--green)'>[VERIFIED] " + c.title + "</strong><div style='margin-top:4px;'>" + c.detail + "</div>"
+        : "<strong>[UNSOLVED] " + c.id + " -- Pair two conflicting dossier statements above to expose this discrepancy.</strong>";
+      wrap.appendChild(div);
+    });
+  }
+
+  function comparePair() {
+    var a = document.getElementById("selA").value;
+    var b = document.getElementById("selB").value;
+    var res = document.getElementById("compResult");
+    if (a === b) {
+      res.style.color = "var(--amber)";
+      res.textContent = "Select two DIFFERENT dossier statements to cross-examine.";
+      return;
+    }
+    var match = null;
+    CONTRADICTIONS.forEach(function(c) {
+      if ((c.pair[0] === a && c.pair[1] === b) || (c.pair[0] === b && c.pair[1] === a)) {
+        match = c;
+      }
+    });
+    if (match) {
+      state.contradictions[match.id] = true;
+      state.clues[a] = true;
+      state.clues[b] = true;
+      res.style.color = "var(--green)";
+      res.textContent = "[CONTRADICTION EXPOSED] " + match.title + " -- " + match.detail;
+      if (Object.keys(state.contradictions).length === 3) unlockBadge("logic");
+      if (Object.keys(state.clues).length === 6) unlockBadge("reader");
+      updateHud();
+      renderDossiers();
+      renderContradictionCards();
+    } else {
+      res.style.color = "var(--red)";
+      res.textContent = "No direct logical conflict between " + a + " and " + b + ". Check timestamps, power failover, and routing claims.";
+    }
+  }
+
+  /* Verdict & 3 Endings */
+  function submitVerdict() {
+    var suspect = document.getElementById("vSuspect").value;
+    var node = document.getElementById("vNode").value;
+    var key = (document.getElementById("vKey").value || "").trim().toUpperCase();
+    var contraCount = Object.keys(state.contradictions).length;
+    var box = document.getElementById("endingBox");
+
+    var tagText, tagColor, title, narrative;
+    if (suspect === "hale" && node === "node09" && key === "HALE-0407-ZERO" && contraCount >= 2) {
+      unlockBadge("endA");
+      tagText = "ENDING A // CANONICAL TRUE ENDING (100% VERIFIED)";
+      tagColor = "var(--green)";
+      title = "ZERO-HOUR EXPOSE: VAULT B-12 LOCKED IN THE LIGHT";
+      narrative =
+        "With master override key HALE-0407-ZERO and verified contradictions proving Breaker 3B sabotage, " +
+        "the cloned magstripe frame-up, and the 23:45 PT pre-signed memo, Clara Vance freezes the dark-fiber " +
+        "cage at NODE-09 before the exfiltrated 482 GB archive leaves the bay. Federal cyber-auditors arrest " +
+        "Director Marcus Hale on the Embarcadero Pier, and Nina Park is fully cleared. The 10-case Clara Vance " +
+        "Transbay Chronicle closes with the archive intact.";
+    } else if (suspect === "hale" && (node === "node09" || key === "HALE-0407-ZERO")) {
+      unlockBadge("endB");
+      tagText = "ENDING B // PROTOCOL COMPROMISE";
+      tagColor = "var(--amber)";
+      title = "SILENT CONTAINMENT: TRUNK SAVED, ARCHITECT ESCAPES";
+      narrative =
+        "Your emergency circuit cut severs the subsea optical mirror just in time to protect the remaining " +
+        "civic ledgers, but without the complete contradiction chain and verified HSM key HALE-0407-ZERO, " +
+        "Marcus Hale invokes executive privilege and scrubs the Rack 9 staging cache. The city wakes up safe, " +
+        "yet the dark-fiber trail goes cold. Re-enter the Contradiction Lab & CLI to earn Ending A.";
+    } else {
+      unlockBadge("endC");
+      tagText = "ENDING C // RED HERRING LOCKDOWN";
+      tagColor = "var(--red)";
+      title = "ARCHIVE LOCKDOWN: AUTOMATED WIPE TRIGGERED";
+      narrative =
+        "The Oversight Board accepts the false failover narrative and initiates an irreversible archive wipe " +
+        "of Vault B-12. Night tech Nina Park is wrongfully suspended while 482 GB of San Francisco civic keys " +
+        "vanish across unlisted dark fiber. Tip: Inspect DOC-02 vs DOC-04, DOC-01 vs DOC-05, and run 'decrypt DELTA-0407' in the CLI.";
+    }
+
+    box.innerHTML =
+      "<span class='ending-tag' style='border:1px solid " + tagColor + ";color:" + tagColor + ";'>" + tagText + "</span>" +
+      "<h2 style='font-size:1.2rem;color:#fff;margin-bottom:8px;'>" + title + "</h2>" +
+      "<p style='font-size:0.9rem;color:#d6e5f5;margin-bottom:14px;'>" + narrative + "</p>" +
+      "<div class='clue-box-title'>NEXT STOP // LAABE STUDIO TRI-CHANNEL VAULT</div>" +
+      "<div class='cta-strip'>" +
+        "<a class='cta-card' href='https://laabe-studio.pages.dev/?utm_source=itchio&utm_medium=ending_card&utm_campaign=itch10_zerohour' target='_blank' rel='noopener noreferrer'>" +
+          "<div class='cta-kicker'>STUDIO HUB &amp; FREE TOOLS</div>" +
+          "<div class='cta-title'>laabe-studio.pages.dev</div>" +
+          "<div class='cta-desc'>Play the full 10-game anthology &amp; open free browser utilities at /tools/.</div>" +
+        "</a>" +
+        "<a class='cta-card' href='https://quantong4.gumroad.com/?utm_source=itchio&utm_medium=ending_card&utm_campaign=itch10_zerohour' target='_blank' rel='noopener noreferrer'>" +
+          "<div class='cta-kicker'>GUMROAD STORE</div>" +
+          "<div class='cta-title'>Clara Vance Books &amp; Pro Kits</div>" +
+          "<div class='cta-desc'>Grab DRM-free EPUB3 thrillers, planners &amp; creator templates.</div>" +
+        "</a>" +
+        "<a class='cta-card' href='https://laabestudio.substack.com/?utm_source=itchio&utm_medium=ending_card&utm_campaign=itch10_zerohour' target='_blank' rel='noopener noreferrer'>" +
+          "<div class='cta-kicker'>SUBSTACK DISPATCH</div>" +
+          "<div class='cta-title'>Behind the Zero-Dependency Build</div>" +
+          "<div class='cta-desc'>Read Season 09 playbooks on solo multi-store publishing &amp; indie tools.</div>" +
+        "</a>" +
+      "</div>";
+    box.className = "ending-box show";
+  }
+
+  function renderBadges() {
+    var grid = document.getElementById("achGrid");
+    grid.innerHTML = "";
+    BADGE_DEFS.forEach(function(b) {
+      var ok = !!persisted.badges[b.id];
+      var card = document.createElement("div");
+      card.className = "ach-card" + (ok ? " unlocked" : "");
+      card.innerHTML =
+        "<div class='ach-name'>" + (ok ? "[UNLOCKED] " : "[LOCKED] ") + b.name + "</div>" +
+        "<div class='ach-desc'>" + b.desc + "</div>";
+      grid.appendChild(card);
+    });
+  }
+
+  /* Tab routing */
+  document.querySelectorAll(".tab-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var target = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
+      document.querySelectorAll(".panel").forEach(function(p) { p.classList.remove("active"); });
+      btn.classList.add("active");
+      document.getElementById("panel-" + target).classList.add("active");
+    });
+  });
+
+  document.getElementById("termRunBtn").addEventListener("click", function() {
+    var inp = document.getElementById("termInput");
+    runCommand(inp.value);
+    inp.value = "";
+    inp.focus();
+  });
+  document.getElementById("termInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+      runCommand(this.value);
+      this.value = "";
+    }
+  });
+  document.querySelectorAll(".chip").forEach(function(ch) {
+    ch.addEventListener("click", function() {
+      runCommand(ch.getAttribute("data-cmd"));
+    });
+  });
+  document.getElementById("btnCompare").addEventListener("click", comparePair);
+  document.getElementById("btnSubmitVerdict").addEventListener("click", submitVerdict);
+  document.getElementById("btnResetRun").addEventListener("click", function() {
+    state.clues = {};
+    state.contradictions = {};
+    state.tracedNode = false;
+    state.decryptedKey = false;
+    state.hashedDoc05 = false;
+    document.getElementById("vSuspect").value = "";
+    document.getElementById("vNode").value = "";
+    document.getElementById("vKey").value = "";
+    document.getElementById("endingBox").className = "ending-box";
+    updateHud();
+    renderDossiers();
+    renderComparatorSelects();
+  });
+  document.getElementById("btnWipeStorage").addEventListener("click", function() {
+    persisted = { badges: {} };
+    saveStore(persisted);
+    updateHud();
+    renderBadges();
+  });
+
+  /* Init */
+  appendTerm("TRANSBAY ARCHIVE B-12 FORENSIC SHELL v10.0 // 100% SILENT MODE", "sys");
+  appendTerm("Type 'help' or click a quick command chip below to begin.", "sys");
+  renderDossiers();
+  renderComparatorSelects();
+  renderBadges();
+  updateHud();
+})();
+</script>
+</body>
+</html>

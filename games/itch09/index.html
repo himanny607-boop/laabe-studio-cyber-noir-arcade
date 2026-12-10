@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAY BRIDGE BLACKOUT: PACKET 404 — Laabe Studio</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --panel: #0d1522;
+    --panel-alt: #111c2e;
+    --border: #203452;
+    --border-hi: #38bdf8;
+    --text: #e2ecf8;
+    --muted: #8aa2c2;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #102038 0%, #070b12 58%, #04070c 100%);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.5;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Top Brand & Traffic Bar */
+  .topbar {
+    background: rgba(8, 13, 22, 0.96);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pulse-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+  }
+  .brand-title {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    color: #f8fafc;
+  }
+  .silent-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: var(--emerald);
+    background: rgba(16, 185, 129, 0.1);
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .nav-cta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .nav-cta:hover {
+    border-color: var(--cyan);
+    background: #14243c;
+    text-decoration: none;
+  }
+  .nav-cta.highlight {
+    border-color: rgba(245, 158, 11, 0.6);
+    color: #fde68a;
+  }
+
+  /* Main Shell */
+  .shell {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 16px 18px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Hero Incident Header */
+  .incident-banner {
+    background: linear-gradient(135deg, rgba(16, 28, 46, 0.94), rgba(10, 17, 29, 0.96));
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--amber);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+  .incident-banner h1 {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    letter-spacing: 0.06em;
+    color: #f8fafc;
+  }
+  .incident-meta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .progress-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    background: #09101b;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-align: center;
+    min-width: 112px;
+  }
+  .stat-chip strong {
+    display: block;
+    font-size: 15px;
+    color: var(--cyan);
+  }
+  .stat-chip.done strong { color: var(--emerald); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); border-color: #36557d; }
+  .tab-btn.active {
+    background: #142842;
+    color: #ffffff;
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+  }
+
+  .panel {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .panel.active { display: block; }
+
+  /* Two-Column Logs Layout */
+  .logs-layout {
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 860px) {
+    .logs-layout { grid-template-columns: 1fr; }
+  }
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .log-item {
+    text-align: left;
+    background: #09101b;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    color: var(--text);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .log-item:hover { border-color: #3c608e; }
+  .log-item.active {
+    border-color: var(--cyan);
+    background: #12233b;
+  }
+  .log-item .lid {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--amber);
+    display: flex;
+    justify-content: space-between;
+  }
+  .log-item .ltitle {
+    font-weight: 600;
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .log-item .read-tag {
+    color: var(--emerald);
+    font-size: 10px;
+  }
+
+  .log-viewer {
+    background: #080d16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .log-header {
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .log-code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #cfe4ff;
+    background: #050910;
+    border: 1px solid #182942;
+    border-radius: 8px;
+    padding: 14px;
+    white-space: pre-wrap;
+    overflow-x: auto;
+    line-height: 1.65;
+  }
+  .hl-amber { color: #fbbf24; font-weight: 700; }
+  .hl-cyan { color: #38bdf8; font-weight: 700; }
+  .hl-rose { color: #fb7185; font-weight: 700; }
+  .hl-green { color: #34d399; font-weight: 700; }
+
+  .note-box {
+    background: rgba(56, 189, 248, 0.08);
+    border-left: 3px solid var(--cyan);
+    padding: 10px 12px;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+    color: #d6e9ff;
+  }
+
+  /* Cross-Reference Engine */
+  .xref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .xref-card {
+    background: #09101b;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+  }
+  .xref-card.selected {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.14);
+  }
+  .btn {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+    border: 1px solid #38bdf8;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.secondary {
+    background: #132033;
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .btn.amber {
+    background: linear-gradient(135deg, #d97706, #b45309);
+    border-color: #fbbf24;
+  }
+  .btn.danger {
+    background: linear-gradient(135deg, #be123c, #9f1239);
+    border-color: #fb7185;
+  }
+
+  .feedback {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    background: #09101b;
+  }
+  .feedback.ok { border-color: var(--emerald); background: rgba(16, 185, 129, 0.1); color: #d1fae5; }
+  .feedback.warn { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); color: #fef3c7; }
+  .feedback.err { border-color: var(--rose); background: rgba(244, 63, 94, 0.1); color: #ffe4e6; }
+
+  .contradiction-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .contra-slot {
+    background: #080e18;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+  }
+  .contra-slot.unlocked {
+    border-style: solid;
+    border-color: var(--emerald);
+    background: rgba(16, 185, 129, 0.07);
+  }
+
+  /* Route Hop Reconstruction */
+  .route-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0;
+    padding: 14px;
+    background: #080d16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .hop-slot {
+    flex: 1;
+    min-width: 155px;
+    min-height: 62px;
+    background: #0d1626;
+    border: 1px dashed #35527a;
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .hop-slot.filled {
+    border-style: solid;
+    border-color: var(--cyan);
+    background: #132742;
+    color: #fff;
+  }
+  .hop-arrow { color: var(--amber); font-family: var(--font-mono); font-weight: 700; }
+  .hop-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .hop-btn {
+    background: #111d30;
+    border: 1px solid #35547c;
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .hop-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Cipher & Checksum Lab */
+  .lab-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+  }
+  .lab-card {
+    background: #080e18;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .lab-card.solved { border-color: var(--emerald); }
+  .hex-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hex-pill {
+    font-family: var(--font-mono);
+    background: #111f34;
+    border: 1px solid #2b456b;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #93c5fd;
+  }
+  input[type="text"], select {
+    background: #050911;
+    border: 1px solid #2d486e;
+    color: #fff;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    width: 100%;
+  }
+  .cipher-preview {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    letter-spacing: 0.14em;
+    text-align: center;
+    padding: 12px;
+    background: #04070e;
+    border: 1px solid #233b5c;
+    border-radius: 8px;
+    color: var(--amber);
+  }
+
+  /* Verdict & Endings */
+  .verdict-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+  }
+  .choice-card {
+    background: #09101b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+  }
+  .choice-card.selected {
+    border-color: var(--cyan);
+    background: #122640;
+  }
+  .ending-box {
+    margin-top: 16px;
+    background: linear-gradient(160deg, #0c1729, #070d18);
+    border: 2px solid var(--cyan);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .ending-box.ending-b { border-color: var(--amber); }
+  .ending-box.ending-c { border-color: var(--rose); }
+  .cta-funnel {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
+  }
+  .funnel-card {
+    background: #0a1220;
+    border: 1px solid #263f63;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .funnel-card strong { color: #f8fafc; font-size: 14px; }
+  .funnel-card span { color: var(--muted); font-size: 12px; }
+  .funnel-card a {
+    margin-top: 4px;
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--amber);
+    font-weight: 700;
+  }
+
+  /* Achievements Drawer */
+  .ach-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .ach-item {
+    background: #080e18;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    opacity: 0.52;
+  }
+  .ach-item.earned {
+    opacity: 1;
+    border-color: var(--emerald);
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .ach-item .atitle { font-family: var(--font-mono); font-size: 12px; color: var(--emerald); font-weight: 700; }
+  .ach-item .adesc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    right: 18px;
+    bottom: 66px;
+    background: #0d1d31;
+    border: 1px solid var(--emerald);
+    color: #ecfdf5;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    display: none;
+    z-index: 90;
+  }
+
+  /* Bottom Footer Bar */
+  .footer {
+    background: rgba(7, 11, 18, 0.96);
+    border-top: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .footer-links { display: flex; gap: 14px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-block">
+    <span class="pulse-dot"></span>
+    <span class="brand-title">BAY BRIDGE BLACKOUT // PACKET 404</span>
+    <span class="silent-pill">100% SILENT TERMINAL</span>
+  </div>
+  <nav class="nav-links" aria-label="Studio Links">
+    <a class="nav-cta" href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">LAABE STUDIO HUB</a>
+    <a class="nav-cta highlight" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">GUMROAD CASE VAULT</a>
+    <a class="nav-cta" href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">NOIR SUBSTACK</a>
+  </nav>
+</header>
+
+<main class="shell">
+  <section class="incident-banner">
+    <div>
+      <h1>SAN FRANCISCO — 03:17 AM. 11 MINUTES OF DARKNESS. $620M GONE.</h1>
+      <p class="incident-meta">
+        Agent <strong>Clara Vance</strong>, East Span SCADA went dark during a fog squall while a phantom clearinghouse packet (<strong>PACKET 404</strong>) slipped through Yerba Buena Tunnel. Cross-reference 6 server logs, reconstruct the 5-hop shadow route, break the checksum &amp; pager cipher, and issue your final transmission.
+      </p>
+    </div>
+    <div class="progress-grid">
+      <div class="stat-chip" id="stat-logs"><strong id="v-logs">0 / 6</strong>LOGS READ</div>
+      <div class="stat-chip" id="stat-xref"><strong id="v-xref">0 / 3</strong>CONTRADICTIONS</div>
+      <div class="stat-chip" id="stat-route"><strong id="v-route">LOCKED</strong>ROUTE HOPS</div>
+      <div class="stat-chip" id="stat-cipher"><strong id="v-cipher">0 / 2</strong>LAB DECODES</div>
+      <div class="stat-chip" id="stat-ach"><strong id="v-ach">0 / 6</strong>ACHIEVEMENTS</div>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="tab-logs">1. SERVER LOGS (6)</button>
+    <button class="tab-btn" data-tab="tab-xref">2. CROSS-REFERENCE</button>
+    <button class="tab-btn" data-tab="tab-route">3. ROUTE RECONSTRUCTION</button>
+    <button class="tab-btn" data-tab="tab-cipher">4. CHECKSUM &amp; CIPHER LAB</button>
+    <button class="tab-btn" data-tab="tab-verdict">5. VERDICT &amp; ENDINGS</button>
+    <button class="tab-btn" data-tab="tab-ach">ACHIEVEMENTS</button>
+  </div>
+
+  <!-- TAB 1: 6 SERVER LOGS -->
+  <section id="tab-logs" class="panel active">
+    <div class="logs-layout">
+      <div class="log-list" id="log-list"></div>
+      <div class="log-viewer" id="log-viewer"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CROSS-REFERENCE ENGINE -->
+  <section id="tab-xref" class="panel">
+    <h2 style="font-family:var(--font-mono);font-size:16px;color:var(--cyan);">EVIDENCE CROSS-REFERENCE ENGINE</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:4px;">Select exactly <strong>2 server logs</strong> below and execute a forensic comparison to uncover all <strong>3 hidden contradictions</strong>.</p>
+    <div class="xref-grid" id="xref-grid"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn" id="btn-run-xref">RUN CROSS-REFERENCE</button>
+      <button class="btn secondary" id="btn-clear-xref">CLEAR SELECTION</button>
+    </div>
+    <div class="feedback" id="xref-feedback">Select two log files to inspect timestamp &amp; telemetry collisions.</div>
+    <div class="contradiction-list" id="contra-list"></div>
+  </section>
+
+  <!-- TAB 3: ROUTE HOP RECONSTRUCTION -->
+  <section id="tab-route" class="panel">
+    <h2 style="font-family:var(--font-mono);font-size:16px;color:var(--cyan);">PACKET 404 — 5-HOP SHADOW ROUTE RECONSTRUCTION</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:4px;">Rebuild the exact 5-node optical hijacking path from San Francisco Core to the Offshore Sink using evidence from <strong>LOG-02</strong> and <strong>LOG-04</strong>. Click nodes in order (click any filled slot to remove).</p>
+    <div class="route-chain" id="route-chain"></div>
+    <div class="hop-pool" id="hop-pool"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+      <button class="btn" id="btn-verify-route">VERIFY 5-HOP TRACE</button>
+      <button class="btn secondary" id="btn-reset-route">RESET CHAIN</button>
+      <button class="btn secondary" id="btn-hint-route">FORENSIC HINT</button>
+    </div>
+    <div class="feedback" id="route-feedback">Awaiting 5-hop packet path reconstruction...</div>
+  </section>
+
+  <!-- TAB 4: CHECKSUM & CIPHER LAB -->
+  <section id="tab-cipher" class="panel">
+    <h2 style="font-family:var(--font-mono);font-size:16px;color:var(--cyan);">TWO-STAGE CRYPTOGRAPHIC DECODER</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:4px;">Solve both Packet 404 cryptographic checks to authenticate the master audit bundle before submitting your verdict.</p>
+    <div class="lab-grid" style="margin-top:14px;">
+      <div class="lab-card" id="card-checksum">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--amber);font-weight:700;">STAGE A // PACKET 404 HEADER CHECKSUM</div>
+        <p style="font-size:13px;color:var(--muted);">From <strong>LOG-02</strong> &amp; <strong>LOG-06</strong>, sum the 4 intercepted frame-header octets (hexadecimal to decimal) to verify the forged clearinghouse signature:</p>
+        <div class="hex-row">
+          <span class="hex-pill">0x80 (128)</span>
+          <span class="hex-pill">0x90 (144)</span>
+          <span class="hex-pill">0x44 (68)</span>
+          <span class="hex-pill">0x40 (64)</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="input-checksum" placeholder="Enter decimal sum or hex (e.g. 404)" autocomplete="off">
+          <button class="btn" id="btn-check-sum" style="white-space:nowrap;">VALIDATE</button>
+        </div>
+        <div class="feedback" id="fb-checksum">Awaiting checksum validation...</div>
+      </div>
+
+      <div class="lab-card" id="card-caesar">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--amber);font-weight:700;">STAGE B // ENCRYPTED PAGER DECRYPTION</div>
+        <p style="font-size:13px;color:var(--muted);">Intercepted payload from <strong>LOG-05</strong>: <code>FVMHKI OEMRI</code>. Sweep the Caesar Shift dial until the cleartext authorization phrase snaps into focus, then lock it in.</p>
+        <div class="cipher-preview" id="cipher-preview">FVMHKI OEMRI</div>
+        <label style="font-family:var(--font-mono);font-size:12px;color:var(--cyan);">
+          DECODE SHIFT: <span id="shift-val">0</span>
+          <input type="range" id="shift-slider" min="0" max="25" value="0" style="width:100%;margin-top:6px;">
+        </label>
+        <button class="btn amber" id="btn-check-cipher">LOCK DECRYPTED PHRASE</button>
+        <div class="feedback" id="fb-cipher">Slide the cipher dial to reveal the two-word cleartext override.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: FINAL VERDICT & 3 ENDINGS -->
+  <section id="tab-verdict" class="panel">
+    <h2 style="font-family:var(--font-mono);font-size:16px;color:var(--cyan);">FINAL CASE TRANSMISSION &amp; ARCHITECT VERDICT</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:4px;">Name the architect behind the Bay Bridge Blackout and choose how Clara Vance transmits the Packet 404 dossier. Three distinct endings exist.</p>
+
+    <h3 style="font-family:var(--font-mono);font-size:13px;color:var(--amber);margin-top:16px;">STEP 1 — SELECT PRIMARY SUSPECT</h3>
+    <div class="verdict-grid" id="suspect-grid"></div>
+
+    <h3 style="font-family:var(--font-mono);font-size:13px;color:var(--amber);margin-top:14px;">STEP 2 — SELECT TRANSMISSION CHANNEL</h3>
+    <div class="verdict-grid" id="protocol-grid"></div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+      <button class="btn" id="btn-submit-verdict">TRANSMIT FINAL DOSSIER</button>
+      <button class="btn secondary" id="btn-reset-case">RESET CURRENT INVESTIGATION</button>
+    </div>
+
+    <div id="ending-container"></div>
+  </section>
+
+  <!-- TAB 6: ACHIEVEMENTS -->
+  <section id="tab-ach" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="font-family:var(--font-mono);font-size:16px;color:var(--emerald);">PERSISTENT FORENSIC ACHIEVEMENTS (LOCALSTORAGE)</h2>
+        <p style="font-size:13px;color:var(--muted);margin-top:2px;">Saved automatically in your browser across replays. Endings discovered: <strong id="endings-count" style="color:#fff;">0 / 3</strong>.</p>
+      </div>
+      <button class="btn danger" id="btn-wipe-storage">CLEAR SAVED PROFILE</button>
+    </div>
+    <div class="ach-grid" id="ach-grid"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<footer class="footer">
+  <span>LAABE STUDIO (QUANTONG MASTER INC) // ZERO-AUDIO, ZERO-CDN SINGLE-FILE HTML5</span>
+  <div class="footer-links">
+    <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">Official Hub</a>
+    <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Gumroad Novels &amp; Dossiers</a>
+    <a href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">Noir Substack</a>
+  </div>
+</footer>
+
+<script>
+(function() {
+  "use strict";
+
+  const STORAGE_KEY = "laabe_itch09_packet404_v1";
+
+  const LOGS = [
+    {
+      id: "LOG-01",
+      code: "SF-GRID-SCADA-07",
+      title: "East Span Substation Breaker Log",
+      ts: "03:17:02 PST",
+      body: `[SUBSYSTEM: BAY-BRIDGE-EAST-SCADA-07]
+03:12:41  GRID_LOAD=64.2%  STATUS=NOMINAL  LINE_TEMP=38C
+03:13:19  <span class="hl-amber">LOCAL_CONSOLE_AUTH: KEY #M-882 ACCEPTED (MANUAL OVERRIDE ENABLED)</span>
+03:16:58  LOAD_SIMULATION_INJECT: FAKE_SURGE_FLAG=TRUE
+03:17:02  <span class="hl-rose">BREAKER_TRIP_ALL: EAST_SPAN_LIGHTING + FIBER_BACKUP_UPS -> OFFLINE (11m 04s)</span>
+03:17:05  AUTO_INCIDENT_TICKET: "WEATHER OVERLOAD — AUTOMATIC TRIP" (FORGED_BY=LOCAL_CONSOLE)`,
+      note: "Official press report blamed an automatic fog-surge overload, yet a local console key (#M-882) armed a manual override four minutes prior."
+    },
+    {
+      id: "LOG-02",
+      code: "YB-TUNNEL-OPTICAL-TAP",
+      title: "Yerba Buena Tunnel Fiber Tap Dump",
+      ts: "03:15:30 PST",
+      body: `[NODE: YB-TUNNEL-TAP // DARK FIBER SPLITTER B2]
+03:15:30  MIRROR_PORT_OPEN -> <span class="hl-cyan">PACKET 404 STREAM DETECTED (11,402 FRAMES)</span>
+03:15:31  HEADER_OCTETS: <span class="hl-amber">0x80 | 0x90 | 0x44 | 0x40</span>  (CHECKSUM_FLAG=UNVERIFIED)
+03:15:33  TTL_ANOMALY: HOP_DROP=-1  EGRESS_NEXT_HOP=<span class="hl-rose">AS-64904-GHOST</span>
+03:16:49  TOTAL_MIRRORED_SETTLEMENT_VALUE: $620,000,000 USD
+03:17:02  SPAN_POWER_LOSS -> OPTICAL_LOG_BUFFER_FLUSHED`,
+      note: "Packet 404 began draining clearinghouse traffic 92 seconds BEFORE the blackout—meaning the power cut was timed to flush tunnel audit buffers."
+    },
+    {
+      id: "LOG-03",
+      code: "BAY-ACCESS-RFID-GATE",
+      title: "Maintenance Gate RFID & Plate Scan",
+      ts: "03:13:04 PST",
+      body: `[GATE: EAST-SPAN-SERVICE-PORTAL-02]
+03:13:04  PLATE_OCR: CA-7X9402 (UNMARKED UTILITY VAN)
+03:13:05  RFID_SWIPE: <span class="hl-amber">KEY #M-882</span> -> ACCESS_GRANTED
+03:13:05  HR_AUDIT_WARNING: <span class="hl-rose">KEY #M-882 REVOKED 18 DAYS AGO (EX-CONTRACTOR MARCUS HOLT)</span>
+03:13:06  REACTIVATION_SIGNATURE: <span class="hl-cyan">ADMIN_TOKEN=VK-EXEC-01 (ISSUED 23:40 PST)</span>
+03:21:14  EXIT_GATE_SCAN: CA-7X9402 DEPARTED WESTBOUND`,
+      note: "Former contractor Marcus Holt's revoked key #M-882 opened the substation gate—but it was secretly reactivated at 23:40 PST using executive token VK-EXEC-01."
+    },
+    {
+      id: "LOG-04",
+      code: "CAL-CLEAR-BGP-SNAPSHOT",
+      title: "Clearinghouse Core BGP Route Hijack",
+      ts: "03:15:32 PST",
+      body: `[BGP-MONITOR: CAL-CLEAR-BACKBONE]
+03:15:32  PREFIX 198.51.100.0/24 HIJACKED (LOCAL_PREF=999)
+03:15:32  INGRESS_ORIGIN: <span class="hl-cyan">SF-CORE-01</span>
+03:15:32  ACTIVE_PATH_VECTOR:
+          <span class="hl-amber">SF-CORE-01 -> YB-TUNNEL-TAP -> AS-64904-GHOST -> EMBARCADERO-HSM -> OFFSHORE-SINK-404</span>
+03:17:01  ROUTE_WITHDRAWN (EXACTLY 1 SECOND BEFORE EAST SPAN BLACKOUT)`,
+      note: "The exact 5-hop hijack vector is preserved in this BGP snapshot—ending at OFFSHORE-SINK-404 after passing through EMBARCADERO-HSM for live cryptographic signing."
+    },
+    {
+      id: "LOG-05",
+      code: "EXEC-PAGER-INTERCEPT",
+      title: "Encrypted Executive Pager & Alibi Memo",
+      ts: "03:14:55 PST",
+      body: `[INTERCEPT: VHF-PAGER-CH9 // REGISTERED TO VICTOR KAINE, VP GRID TELEMETRY]
+03:14:55  OUTBOUND_CIPHERTEXT (CAESAR_SHIFT_ENCRYPTED):
+          <span class="hl-amber">"FVMHKI OEMRI"</span>
+03:14:58  ACK_REPLY: "TAP LIVE. HSM READY AT B2."
+
+[SWORN INTERNAL STATEMENT — VICTOR KAINE (05:10 PST)]
+"Between 03:00 and 03:30 AM I never left the 14th-floor windowless boardroom.
+ My hardware HSM smartcard #VK-01 never left my jacket pocket."`,
+      note: "Victor Kaine claims he stayed on the 14th floor all night with smartcard #VK-01 untouched, yet his pager transmitted a Caesar-encrypted trigger phrase at 03:14:55."
+    },
+    {
+      id: "LOG-06",
+      code: "EMBARCADERO-HSM-RECEIPT",
+      title: "Cold-Storage HSM Physical Sign Receipt",
+      ts: "03:16:18 PST",
+      body: `[VAULT: EMBARCADERO-SUBLEVEL-B2 // HARDWARE SECURITY MODULE #04]
+03:16:12  BIOMETRIC_DOOR_OPEN: SUBLEVEL_B2_VAULT (OVERRIDE_BY_EXEC_CARD)
+03:16:18  <span class="hl-rose">PHYSICAL_SMARTCARD_INSERTED: #VK-01 (PIN VERIFIED LOCALLY)</span>
+03:16:19  SIGNED_PAYLOAD: PACKET 404 // $620,000,000 -> OFFSHORE-SINK-404
+03:16:19  FRAME_CHECKSUM_OCTETS: <span class="hl-cyan">0x80 + 0x90 + 0x44 + 0x40</span>
+03:16:22  SMARTCARD_REMOVED // VAULT_SEALED`,
+      note: "HSM #04 requires physical card insertion in Sublevel B2—shattering Victor Kaine's 14th-floor boardroom alibi at 03:16:18 AM."
+    }
+  ];
+
+  const CONTRADICTIONS = [
+    {
+      id: "C1",
+      pair: ["LOG-01", "LOG-03"],
+      title: "CONTRADICTION #1 — FORGED OVERLOAD & REVOKED KEY",
+      summary: "SCADA claimed an automatic weather trip, yet revoked contractor key #M-882 (reactivated by token VK-EXEC-01) manually triggered the blackout 4 minutes after entering the gate."
+    },
+    {
+      id: "C2",
+      pair: ["LOG-02", "LOG-04"],
+      title: "CONTRADICTION #2 — PRE-BLACKOUT BGP HIJACK",
+      summary: "Packet 404 diverted $620M through AS-64904-GHOST starting 92 seconds BEFORE the blackout, proving the bridge outage was deliberate log-buffer cover."
+    },
+    {
+      id: "C3",
+      pair: ["LOG-05", "LOG-06"],
+      title: "CONTRADICTION #3 — SHATTERED BOARDROOM ALIBI",
+      summary: "VP Victor Kaine swore he never left the 14th floor with smartcard #VK-01, but HSM #04 recorded physical insertion and PIN entry of #VK-01 in Sublevel B2 at 03:16:18."
+    }
+  ];
+
+  const CORRECT_ROUTE = [
+    "SF-CORE-01",
+    "YB-TUNNEL-TAP",
+    "AS-64904-GHOST",
+    "EMBARCADERO-HSM",
+    "OFFSHORE-SINK-404"
+  ];
+  const SHUFFLED_HOPS = [
+    "AS-64904-GHOST",
+    "OFFSHORE-SINK-404",
+    "SF-CORE-01",
+    "EMBARCADERO-HSM",
+    "YB-TUNNEL-TAP"
+  ];
+
+  const SUSPECTS = [
+    {
+      id: "kaine",
+      name: "Victor Kaine",
+      role: "VP of Grid Telemetry",
+      desc: "Controls executive token VK-EXEC-01, owns HSM smartcard #VK-01, and sent the 03:14:55 encrypted pager trigger."
+    },
+    {
+      id: "lin",
+      name: "Nadia Lin",
+      role: "East Span Substation Lead",
+      desc: "Duty supervisor on the East Span SCADA console; authored the initial weather-trip incident alert after power dropped."
+    },
+    {
+      id: "holt",
+      name: "Marcus Holt",
+      role: "Former Fiber Contractor",
+      desc: "Original holder of RFID key #M-882 before his contract was terminated 18 days prior to the blackout."
+    }
+  ];
+
+  const PROTOCOLS = [
+    {
+      id: "public",
+      name: "PUBLIC FEDERAL BROADCAST",
+      desc: "Transmit encrypted Packet 404 dossier simultaneously to the U.S. Attorney's Office, Grid Oversight Commission, and SF Chronicle."
+    },
+    {
+      id: "silent",
+      name: "BOARDROOM SILENT SEAL",
+      desc: "Route findings exclusively to the Clearinghouse Board of Directors to contain market panic behind closed doors."
+    }
+  ];
+
+  const ACHIEVEMENT_DEFS = [
+    { id: "FIRST_READ", title: "LOGGED ON", desc: "Inspect all 6 intercepted server & hardware logs." },
+    { id: "CONTRADICTION_HUNTER", title: "ALIBI SHATTERED", desc: "Expose all 3 hidden forensic contradictions." },
+    { id: "ROUTE_ARCHITECT", title: "GHOST TRACER", desc: "Reconstruct the exact 5-hop Packet 404 shadow route." },
+    { id: "PACKET_DECODER", title: "CHECKSUM 404 MASTER", desc: "Validate the Packet 404 checksum and crack the pager cipher." },
+    { id: "TRUE_JUSTICE", title: "BAY BRIDGE RESTORED", desc: "Unlock Ending A: Indict the true architect publicly." },
+    { id: "COMPLETIONIST", title: "ALL 3 TIMELINES", desc: "Discover all 3 endings across replays." }
+  ];
+
+  // State
+  let currentLogId = "LOG-01";
+  let selectedXref = [];
+  let routeSlots = [null, null, null, null, null];
+  let selectedSuspect = null;
+  let selectedProtocol = null;
+
+  let session = {
+    readLogs: ["LOG-01"],
+    contradictions: [],
+    routeSolved: false,
+    checksumSolved: false,
+    cipherSolved: false
+  };
+
+  let profile = loadProfile();
+
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+          endings: Array.isArray(parsed.endings) ? parsed.endings : []
+        };
+      }
+    } catch (e) {}
+    return { achievements: [], endings: [] };
+  }
+
+  function saveProfile() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    } catch (e) {}
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
+  }
+
+  function unlockAchievement(id) {
+    if (!profile.achievements.includes(id)) {
+      profile.achievements.push(id);
+      saveProfile();
+      const def = ACHIEVEMENT_DEFS.find(a => a.id === id);
+      showToast("ACHIEVEMENT UNLOCKED: " + (def ? def.title : id));
+      renderAchievements();
+      updateStats();
+    }
+  }
+
+  function recordEnding(code) {
+    if (!profile.endings.includes(code)) {
+      profile.endings.push(code);
+      saveProfile();
+    }
+    if (profile.endings.length >= 3) {
+      unlockAchievement("COMPLETIONIST");
+    }
+    renderAchievements();
+  }
+
+  function updateStats() {
+    document.getElementById("v-logs").textContent = session.readLogs.length + " / 6";
+    document.getElementById("stat-logs").classList.toggle("done", session.readLogs.length === 6);
+
+    document.getElementById("v-xref").textContent = session.contradictions.length + " / 3";
+    document.getElementById("stat-xref").classList.toggle("done", session.contradictions.length === 3);
+
+    document.getElementById("v-route").textContent = session.routeSolved ? "VERIFIED" : "LOCKED";
+    document.getElementById("stat-route").classList.toggle("done", session.routeSolved);
+
+    const labCount = (session.checksumSolved ? 1 : 0) + (session.cipherSolved ? 1 : 0);
+    document.getElementById("v-cipher").textContent = labCount + " / 2";
+    document.getElementById("stat-cipher").classList.toggle("done", labCount === 2);
+
+    document.getElementById("v-ach").textContent = profile.achievements.length + " / 6";
+    document.getElementById("stat-ach").classList.toggle("done", profile.achievements.length === 6);
+  }
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // Render Logs
+  function renderLogs() {
+    const list = document.getElementById("log-list");
+    list.innerHTML = "";
+    LOGS.forEach(lg => {
+      const read = session.readLogs.includes(lg.id);
+      const b = document.createElement("button");
+      b.className = "log-item" + (lg.id === currentLogId ? " active" : "");
+      b.innerHTML = `
+        <div class="lid"><span>${lg.id} // ${lg.ts}</span><span class="read-tag">${read ? "READ" : "NEW"}</span></div>
+        <div class="ltitle">${lg.title}</div>
+      `;
+      b.addEventListener("click", () => {
+        currentLogId = lg.id;
+        if (!session.readLogs.includes(lg.id)) {
+          session.readLogs.push(lg.id);
+          if (session.readLogs.length === 6) unlockAchievement("FIRST_READ");
+        }
+        renderLogs();
+        updateStats();
+      });
+      list.appendChild(b);
+    });
+
+    const cur = LOGS.find(l => l.id === currentLogId);
+    const viewer = document.getElementById("log-viewer");
+    viewer.innerHTML = `
+      <div class="log-header">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--amber);">${cur.id} // ${cur.code}</div>
+          <div style="font-size:17px;font-weight:700;color:#fff;margin-top:2px;">${cur.title}</div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--cyan);">TIMESTAMP: ${cur.ts}</div>
+      </div>
+      <div class="log-code">${cur.body}</div>
+      <div class="note-box"><strong>CLARA'S FIELD NOTE:</strong> ${cur.note}</div>
+    `;
+  }
+
+  // Render Cross-Reference
+  function renderXref() {
+    const grid = document.getElementById("xref-grid");
+    grid.innerHTML = "";
+    LOGS.forEach(lg => {
+      const isSel = selectedXref.includes(lg.id);
+      const card = document.createElement("button");
+      card.className = "xref-card" + (isSel ? " selected" : "");
+      card.innerHTML = `
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--amber);">${lg.id}</div>
+        <div style="font-weight:600;font-size:13px;margin-top:2px;">${lg.title}</div>
+      `;
+      card.addEventListener("click", () => {
+        if (isSel) {
+          selectedXref = selectedXref.filter(x => x !== lg.id);
+        } else {
+          if (selectedXref.length >= 2) selectedXref.shift();
+          selectedXref.push(lg.id);
+        }
+        renderXref();
+      });
+      grid.appendChild(card);
+    });
+
+    const clist = document.getElementById("contra-list");
+    clist.innerHTML = "";
+    CONTRADICTIONS.forEach(c => {
+      const ok = session.contradictions.includes(c.id);
+      const div = document.createElement("div");
+      div.className = "contra-slot" + (ok ? " unlocked" : "");
+      div.innerHTML = ok
+        ? `<div style="font-family:var(--font-mono);font-size:12px;color:var(--emerald);font-weight:700;">${c.title}</div><p style="margin-top:6px;color:#d1fae5;">${c.summary}</p>`
+        : `<div style="font-family:var(--font-mono);font-size:12px;color:var(--muted);">LOCKED CONTRADICTION (${c.id})</div><p style="margin-top:6px;color:var(--muted);">Pair the conflicting telemetry &amp; testimony logs to unlock.</p>`;
+      clist.appendChild(div);
+    });
+  }
+
+  document.getElementById("btn-clear-xref").addEventListener("click", () => {
+    selectedXref = [];
+    renderXref();
+  });
+
+  document.getElementById("btn-run-xref").addEventListener("click", () => {
+    const fb = document.getElementById("xref-feedback");
+    if (selectedXref.length !== 2) {
+      fb.className = "feedback warn";
+      fb.textContent = "Please select exactly 2 logs to run a forensic collision check.";
+      return;
+    }
+    const sorted = [...selectedXref].sort().join("+");
+    const match = CONTRADICTIONS.find(c => [...c.pair].sort().join("+") === sorted);
+    if (match) {
+      if (!session.contradictions.includes(match.id)) {
+        session.contradictions.push(match.id);
+      }
+      fb.className = "feedback ok";
+      fb.innerHTML = `<strong>MATCH CONFIRMED — ${match.title}:</strong> ${match.summary}`;
+      if (session.contradictions.length === 3) {
+        unlockAchievement("CONTRADICTION_HUNTER");
+      }
+      selectedXref = [];
+      renderXref();
+      updateStats();
+    } else {
+      fb.className = "feedback warn";
+      fb.textContent = `No direct contradiction between ${selectedXref[0]} and ${selectedXref[1]}. Look for overlapping timestamps, key IDs (#M-882 / #VK-01), or AS-64904 routing tags.`;
+    }
+  });
+
+  // Route Hop Reconstruction
+  function renderRoute() {
+    const chain = document.getElementById("route-chain");
+    chain.innerHTML = "";
+    routeSlots.forEach((val, idx) => {
+      const slot = document.createElement("div");
+      slot.className = "hop-slot" + (val ? " filled" : "");
+      slot.innerHTML = `<span style="font-size:10px;color:var(--muted);">HOP ${idx + 1}</span><span>${val || "[ EMPTY ]"}</span>`;
+      slot.addEventListener("click", () => {
+        if (routeSlots[idx]) {
+          routeSlots[idx] = null;
+          renderRoute();
+        }
+      });
+      chain.appendChild(slot);
+      if (idx < 4) {
+        const arr = document.createElement("span");
+        arr.className = "hop-arrow";
+        arr.textContent = "->";
+        chain.appendChild(arr);
+      }
+    });
+
+    const pool = document.getElementById("hop-pool");
+    pool.innerHTML = "";
+    SHUFFLED_HOPS.forEach(hop => {
+      const used = routeSlots.includes(hop);
+      const b = document.createElement("button");
+      b.className = "hop-btn";
+      b.textContent = hop;
+      b.disabled = used;
+      b.addEventListener("click", () => {
+        const emptyIdx = routeSlots.indexOf(null);
+        if (emptyIdx !== -1) {
+          routeSlots[emptyIdx] = hop;
+          renderRoute();
+        }
+      });
+      pool.appendChild(b);
+    });
+  }
+
+  document.getElementById("btn-reset-route").addEventListener("click", () => {
+    routeSlots = [null, null, null, null, null];
+    renderRoute();
+    const fb = document.getElementById("route-feedback");
+    fb.className = "feedback";
+    fb.textContent = "Route slots cleared. Click nodes in path order.";
+  });
+
+  document.getElementById("btn-hint-route").addEventListener("click", () => {
+    const fb = document.getElementById("route-feedback");
+    fb.className = "feedback warn";
+    fb.textContent = "FORENSIC HINT: Inspect LOG-04 (ACTIVE_PATH_VECTOR). Traffic leaves SF-CORE-01, enters YB-TUNNEL-TAP, detours into AS-64904-GHOST, gets signed at EMBARCADERO-HSM, and exits to OFFSHORE-SINK-404.";
+  });
+
+  document.getElementById("btn-verify-route").addEventListener("click", () => {
+    const fb = document.getElementById("route-feedback");
+    if (routeSlots.includes(null)) {
+      fb.className = "feedback warn";
+      fb.textContent = "Fill all 5 hop slots before running trace verification.";
+      return;
+    }
+    const ok = routeSlots.every((v, i) => v === CORRECT_ROUTE[i]);
+    if (ok) {
+      session.routeSolved = true;
+      fb.className = "feedback ok";
+      fb.textContent = "5-HOP SHADOW ROUTE VERIFIED! Packet 404 hijacking chain locked into federal evidence manifest.";
+      unlockAchievement("ROUTE_ARCHITECT");
+      updateStats();
+    } else {
+      let correctCount = 0;
+      routeSlots.forEach((v, i) => { if (v === CORRECT_ROUTE[i]) correctCount++; });
+      fb.className = "feedback err";
+      fb.textContent = `Trace mismatch (${correctCount} / 5 hops in exact position). Check LOG-04 ACTIVE_PATH_VECTOR and click any slot to swap.`;
+    }
+  });
+
+  // Cipher & Checksum Lab
+  function checkLabAchievement() {
+    if (session.checksumSolved && session.cipherSolved) {
+      unlockAchievement("PACKET_DECODER");
+    }
+    updateStats();
+  }
+
+  document.getElementById("btn-check-sum").addEventListener("click", () => {
+    const raw = document.getElementById("input-checksum").value.trim().toUpperCase();
+    const fb = document.getElementById("fb-checksum");
+    if (raw === "404" || raw === "0X0194" || raw === "0X194" || raw === "194") {
+      session.checksumSolved = true;
+      document.getElementById("card-checksum").classList.add("solved");
+      fb.className = "feedback ok";
+      fb.textContent = "CHECKSUM VERIFIED: 128 + 144 + 68 + 64 = 404 (0x0194). Packet 404 frame signature authenticated!";
+      checkLabAchievement();
+    } else {
+      fb.className = "feedback err";
+      fb.textContent = "Checksum mismatch. Add the four decimal values shown above (128 + 144 + 68 + 64).";
+    }
+  });
+
+  const CIPHER_RAW = "FVMHKI OEMRI";
+  function shiftString(str, shift) {
+    let out = "";
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      if (c >= 65 && c <= 90) {
+        out += String.fromCharCode(((c - 65 - shift + 26) % 26) + 65);
+      } else {
+        out += str[i];
+      }
+    }
+    return out;
+  }
+
+  const slider = document.getElementById("shift-slider");
+  slider.addEventListener("input", () => {
+    const s = parseInt(slider.value, 10);
+    document.getElementById("shift-val").textContent = "-" + s;
+    document.getElementById("cipher-preview").textContent = shiftString(CIPHER_RAW, s);
+  });
+
+  document.getElementById("btn-check-cipher").addEventListener("click", () => {
+    const s = parseInt(slider.value, 10);
+    const decoded = shiftString(CIPHER_RAW, s);
+    const fb = document.getElementById("fb-cipher");
+    if (decoded === "BRIDGE KAINE") {
+      session.cipherSolved = true;
+      document.getElementById("card-caesar").classList.add("solved");
+      fb.className = "feedback ok";
+      fb.textContent = 'DECRYPTION LOCKED (SHIFT -4): "BRIDGE KAINE" — Direct executive authorization linked to Victor Kaine!';
+      checkLabAchievement();
+    } else {
+      fb.className = "feedback warn";
+      fb.textContent = `Current output "${decoded}" is still scrambled. Keep sweeping the shift slider until two clear English words appear.`;
+    }
+  });
+
+  // Verdict & 3 Endings
+  function renderVerdictChoices() {
+    const sg = document.getElementById("suspect-grid");
+    sg.innerHTML = "";
+    SUSPECTS.forEach(s => {
+      const b = document.createElement("button");
+      b.className = "choice-card" + (selectedSuspect === s.id ? " selected" : "");
+      b.innerHTML = `
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--cyan);font-weight:700;">${s.name}</div>
+        <div style="font-size:12px;color:var(--amber);margin-top:2px;">${s.role}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">${s.desc}</div>
+      `;
+      b.addEventListener("click", () => { selectedSuspect = s.id; renderVerdictChoices(); });
+      sg.appendChild(b);
+    });
+
+    const pg = document.getElementById("protocol-grid");
+    pg.innerHTML = "";
+    PROTOCOLS.forEach(p => {
+      const b = document.createElement("button");
+      b.className = "choice-card" + (selectedProtocol === p.id ? " selected" : "");
+      b.innerHTML = `
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--amber);font-weight:700;">${p.name}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">${p.desc}</div>
+      `;
+      b.addEventListener("click", () => { selectedProtocol = p.id; renderVerdictChoices(); });
+      pg.appendChild(b);
+    });
+  }
+
+  function renderEndingCard(code, title, badge, cssClass, story) {
+    const score = (session.contradictions.length * 15) + (session.routeSolved ? 25 : 0) + (session.checksumSolved ? 15 : 0) + (session.cipherSolved ? 15 : 0);
+    const ec = document.getElementById("ending-container");
+    ec.innerHTML = `
+      <div class="ending-box ${cssClass}">
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--amber);letter-spacing:0.1em;">${badge} // FORENSIC SCORE: ${score}/100</div>
+        <h3 style="font-family:var(--font-mono);font-size:21px;color:#fff;margin-top:6px;">${title}</h3>
+        <p style="margin-top:10px;font-size:14px;color:#d6e6fa;">${story}</p>
+
+        <div class="cta-funnel">
+          <div class="funnel-card">
+            <strong>LAABE STUDIO HUB</strong>
+            <span>Explore more silent cyber-noir mysteries, parametric 3D hardware, and study soundtracks.</span>
+            <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">VISIT LAABE-STUDIO.PAGES.DEV -&gt;</a>
+          </div>
+          <div class="funnel-card">
+            <strong>CLARA VANCE NOVELS &amp; DOSSIERS</strong>
+            <span>Unlock full-length noir novels, bonus forensic case packs, and digital vault releases on Gumroad.</span>
+            <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">OPEN GUMROAD VAULT -&gt;</a>
+          </div>
+          <div class="funnel-card">
+            <strong>WEEKLY NOIR DISPATCHES</strong>
+            <span>Join Clara Vance's subscriber list for new encrypted puzzles and early chapter drops.</span>
+            <a href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">READ ON SUBSTACK -&gt;</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById("btn-submit-verdict").addEventListener("click", () => {
+    const ec = document.getElementById("ending-container");
+    if (!selectedSuspect || !selectedProtocol) {
+      ec.innerHTML = `<div class="feedback warn">Select both a Primary Suspect and a Transmission Channel before transmitting.</div>`;
+      return;
+    }
+
+    const strongProof = (session.contradictions.length >= 2) && (session.routeSolved || session.cipherSolved);
+
+    if (selectedSuspect === "kaine" && selectedProtocol === "public" && strongProof) {
+      recordEnding("ENDING_A");
+      unlockAchievement("TRUE_JUSTICE");
+      renderEndingCard(
+        "ENDING_A",
+        "ENDING A — GRID RESTORED & ARCHITECT INDICTED (TRUE ENDING)",
+        "TRUE ENDING UNLOCKED",
+        "",
+        "At 05:42 AM, your authenticated Packet 404 bundle hits federal wire desks and the San Francisco Chronicle simultaneously. Before OFFSHORE-SINK-404 can settle, federal marshals freeze the $620M transfer and arrest VP Victor Kaine outside Embarcadero Sublevel B2 with smartcard #VK-01 still in his coat. The East Span beacon returns to full luminance—and Clara Vance closes Case File 404."
+      );
+    } else if (selectedSuspect === "kaine" && selectedProtocol === "silent" && strongProof) {
+      recordEnding("ENDING_B");
+      renderEndingCard(
+        "ENDING_B",
+        "ENDING B — SILENT RE-ROUTE (SHADOW DEAL ENDING)",
+        "ENDING B UNLOCKED",
+        "ending-b",
+        "You send the airtight proof strictly to the Clearinghouse Board. Within forty minutes, the $620M transfer is quietly reversed and Victor Kaine submits an immediate 'medical resignation.' By dawn, the official press release still blames coastal fog for the 11-minute Bay Bridge blackout. Justice was traded for market silence—replay with PUBLIC FEDERAL BROADCAST for the True Ending."
+      );
+    } else {
+      recordEnding("ENDING_C");
+      const reason = selectedSuspect !== "kaine"
+        ? "Accusing a decoy triggered Kaine's remote wipe failsafe."
+        : "Your accusation lacked enough verified contradictions, route hops, or lab decodes to survive Kaine's counter-firewall.";
+      renderEndingCard(
+        "ENDING_C",
+        "ENDING C — PACKET 404 PURGED (TERMINAL LOCKOUT)",
+        "ENDING C UNLOCKED",
+        "ending-c",
+        reason + " Within seconds, AS-64904-GHOST self-destructs its BGP peering tables and the $620M vanishes across three offshore clearinghouses. Gather all 3 contradictions, verify the 5-hop route, and decode the Lab before accusing the true architect."
+      );
+    }
+  });
+
+  document.getElementById("btn-reset-case").addEventListener("click", () => {
+    session = { readLogs: ["LOG-01"], contradictions: [], routeSolved: false, checksumSolved: false, cipherSolved: false };
+    currentLogId = "LOG-01";
+    selectedXref = [];
+    routeSlots = [null, null, null, null, null];
+    selectedSuspect = null;
+    selectedProtocol = null;
+    document.getElementById("input-checksum").value = "";
+    document.getElementById("shift-slider").value = "0";
+    document.getElementById("shift-val").textContent = "0";
+    document.getElementById("cipher-preview").textContent = CIPHER_RAW;
+    document.getElementById("card-checksum").classList.remove("solved");
+    document.getElementById("card-caesar").classList.remove("solved");
+    document.getElementById("fb-checksum").className = "feedback";
+    document.getElementById("fb-checksum").textContent = "Awaiting checksum validation...";
+    document.getElementById("fb-cipher").className = "feedback";
+    document.getElementById("fb-cipher").textContent = "Slide the cipher dial to reveal the two-word cleartext override.";
+    document.getElementById("ending-container").innerHTML = "";
+    renderLogs();
+    renderXref();
+    renderRoute();
+    renderVerdictChoices();
+    updateStats();
+    showToast("Current case reset. Persistent achievements preserved.");
+  });
+
+  // Render Achievements
+  function renderAchievements() {
+    document.getElementById("endings-count").textContent = profile.endings.length + " / 3";
+    const ag = document.getElementById("ach-grid");
+    ag.innerHTML = "";
+    ACHIEVEMENT_DEFS.forEach(a => {
+      const earned = profile.achievements.includes(a.id);
+      const div = document.createElement("div");
+      div.className = "ach-item" + (earned ? " earned" : "");
+      div.innerHTML = `
+        <div class="atitle">${earned ? "[UNLOCKED] " : "[LOCKED] "}${a.title}</div>
+        <div class="adesc">${a.desc}</div>
+      `;
+      ag.appendChild(div);
+    });
+  }
+
+  document.getElementById("btn-wipe-storage").addEventListener("click", () => {
+    profile = { achievements: [], endings: [] };
+    saveProfile();
+    renderAchievements();
+    updateStats();
+    showToast("Local achievement profile cleared.");
+  });
+
+  // Boot
+  renderLogs();
+  renderXref();
+  renderRoute();
+  renderVerdictChoices();
+  renderAchievements();
+  updateStats();
+})();
+</script>
+</body>
+</html>

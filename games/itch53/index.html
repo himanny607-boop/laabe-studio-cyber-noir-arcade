@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kernel Ghost: The Mesh Bypass — Laabe Studio Noir (ITCH53)</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --panel: #0d1522;
+    --panel2: #111c2e;
+    --border: #203754;
+    --cyan: #38e8ff;
+    --emerald: #34f5a8;
+    --amber: #ffbd4a;
+    --crimson: #ff4f73;
+    --text: #dceaf7;
+    --muted: #7c97b5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 20% 0%, #101e36 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(9, 15, 25, 0.92);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--cyan);
+  }
+  .brand .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--emerald);
+  }
+  .btn {
+    background: #14253d;
+    color: var(--text);
+    border: 1px solid #2b4e78;
+    padding: 6px 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: #1d3557; border-color: var(--cyan); }
+  .btn.primary { border-color: var(--cyan); color: var(--cyan); }
+  .btn.emerald { border-color: var(--emerald); color: var(--emerald); }
+  .btn.danger { border-color: var(--crimson); color: var(--crimson); }
+  .btn.active { background: #1b3b5a; border-color: var(--cyan); color: #fff; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr 310px;
+    gap: 14px;
+    padding: 14px 18px;
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 1080px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--cyan);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+  }
+  .act-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .briefing {
+    font-size: 12px;
+    line-height: 1.55;
+    color: #c8dced;
+    background: #09101b;
+    border: 1px solid #1a2d47;
+    padding: 10px;
+    border-radius: 4px;
+  }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .terminal {
+    background: #04080f;
+    border: 1px solid #1d3654;
+    border-radius: 5px;
+    padding: 12px;
+    height: 360px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .line-cmd { color: var(--cyan); font-weight: bold; }
+  .line-ok { color: var(--emerald); }
+  .line-warn { color: var(--amber); }
+  .line-err { color: var(--crimson); }
+  .line-dim { color: var(--muted); }
+  .cli-bar {
+    display: flex;
+    gap: 8px;
+  }
+  .cli-bar input {
+    flex: 1;
+    background: #050a12;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .suspect {
+    background: #09111d;
+    border: 1px solid #1c314d;
+    border-radius: 5px;
+    padding: 9px;
+  }
+  .suspect-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .bar-bg {
+    background: #142236;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 5px 0;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--crimson));
+    transition: width 0.25s;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: #13253b;
+    border: 1px solid #294c75;
+    color: #9ed2ff;
+  }
+  .gate {
+    background: #09111d;
+    border: 1px solid #1f3959;
+    border-radius: 5px;
+    padding: 9px;
+    font-size: 12px;
+  }
+  .gate.sealed { border-color: var(--emerald); background: #081c19; }
+  .gate-title { font-weight: bold; color: #e2f1ff; margin-bottom: 4px; }
+  .tribunal-box {
+    background: #0d1626;
+    border: 1px solid var(--amber);
+    border-radius: 5px;
+    padding: 10px;
+    font-size: 12px;
+  }
+  .ending-banner {
+    display: none;
+    padding: 12px;
+    border-radius: 5px;
+    border: 1px solid var(--emerald);
+    background: #071e1a;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    background: #080e18;
+    padding: 11px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  footer a {
+    color: var(--cyan);
+    text-decoration: none;
+    margin-left: 14px;
+  }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>KERNEL GHOST: THE MESH BYPASS</h1>
+    <div class="sub">ITCH53 // 100% Offline Cyber Noir Forensics // Cilium eBPF &bull; Falco &bull; Istio Ambient mTLS &bull; Gateway API</div>
+  </div>
+  <div class="hud">
+    <span class="pill" id="hud-act">ACT 1 / 4</span>
+    <span class="pill" id="hud-probes">PROBES 0 / 6</span>
+    <span class="pill" id="hud-gates">KERNELGUARD 0 / 3</span>
+    <button class="btn primary" id="btn-save">Save</button>
+    <button class="btn" id="btn-load">Load</button>
+    <button class="btn danger" id="btn-reset">Reset</button>
+  </div>
+</header>
+
+<main>
+  <!-- Left Column: Acts & KernelGuard Gates -->
+  <section class="card">
+    <h2>Case Dossier &amp; 4 Acts</h2>
+    <div class="act-tabs" id="act-tabs"></div>
+    <div class="briefing" id="act-briefing"></div>
+
+    <h2>KernelGuard Remediation Gates</h2>
+    <div id="gates-panel"></div>
+  </section>
+
+  <!-- Center Column: Offline Forensics Terminal -->
+  <section class="card">
+    <h2>Offline Kernel &amp; Mesh Forensics CLI</h2>
+    <div class="probe-grid" id="probe-buttons"></div>
+    <div class="terminal" id="terminal"></div>
+    <div class="cli-bar">
+      <input id="cli-input" type="text" placeholder="Type probe command (e.g. cilium-l7-trace, help, status)..." autocomplete="off">
+      <button class="btn primary" id="btn-run">Execute</button>
+    </div>
+    <div class="ending-banner" id="ending-banner"></div>
+  </section>
+
+  <!-- Right Column: Dynamic 3-Suspect Exposure Matrix & Tribunal -->
+  <section class="card">
+    <h2>3-Suspect Exposure Matrix</h2>
+    <div id="suspects-panel"></div>
+
+    <div class="tribunal-box">
+      <div style="font-weight:bold;color:var(--amber);margin-bottom:6px;">ACT IV: KERNELGUARD TRIBUNAL</div>
+      <div style="margin-bottom:8px;color:#c2d8ee;">Gather probe evidence, seal all 3 KernelGuard gates, and indict the mesh saboteur.</div>
+      <div style="display:flex;flex-direction:column;gap:6px;" id="indict-buttons"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>Laabe Studio / QuanTong Master Inc &mdash; Zero-CDN Offline HTML5 Build (ITCH53)</div>
+  <div>
+    <span>Ecosystem:</span>
+    <a href="https://laabe-studio.pages.dev/tools/tool_270/" target="_blank" rel="noopener noreferrer">KernelGuard Tool 270</a>
+    <a href="https://laabe-studio.pages.dev/pro/ls-125/" target="_blank" rel="noopener noreferrer">Pro Pack LS-125</a>
+    <a href="https://laabe-studio.pages.dev/substack/issue-191/" target="_blank" rel="noopener noreferrer">Substack Dispatch #191</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "laabe_itch53_kernel_ghost_v1";
+
+  var ACTS = [
+    {
+      id: 1,
+      code: "ACT I",
+      title: "Cilium eBPF L7 Shadow",
+      briefing: "03:17 UTC — Production Cluster EU-North-07 reports silent east-west exfiltration from payments-ledger pods. Hubble drops show an unsigned eBPF tail-call bypassing Cilium L7 Envoy inspection. Start with `cilium-l7-trace` and `falco-syscall-dump`."
+    },
+    {
+      id: 2,
+      code: "ACT II",
+      title: "Ambient mTLS Downgrade",
+      briefing: "Falco captured a privileged `bpf(BPF_PROG_LOAD)` call originating from a sidecarless namespace. Someone flipped Istio Ambient PeerAuthentication from STRICT to PERMISSIVE, letting plaintext HBONE tunnels cross into core-vault. Run `istio-mtls-check` and `authz-policy-diff`."
+    },
+    {
+      id: 3,
+      code: "ACT III",
+      title: "Gateway API Route Hijack",
+      briefing: "An unauthorized cross-namespace `ReferenceGrant` + `HTTPRoute` mirror filter is siphoning signed settlement headers to an egress proxy outside the mesh. Execute `gateway-route-scan` and `kernel-seal-enforce` to map the full kill chain."
+    },
+    {
+      id: 4,
+      code: "ACT IV",
+      title: "KernelGuard Tribunal",
+      briefing: "All telemetry points to an insider with direct kernel eBPF verifier privileges who framed mesh and edge operators. Lock all 3 KernelGuard remediation gates and indict the true mastermind to earn Rank S."
+    }
+  ];
+
+  var PROBES = {
+    "cilium-l7-trace": {
+      label: "cilium-l7-trace",
+      actUnlock: 2,
+      lines: [
+        ["cmd", "$ cilium-l7-trace --namespace payments --verdict=ALL"],
+        ["warn", "[HUBBLE] policy_verdict=BYPASSED pod=payments-ledger-7f9c -> 10.42.8.19:8443"],
+        ["err",  "[EBPF]   Detached tc-ingress hook on eth0; custom prog_id=4912 loaded by uid=0"],
+        ["ok",   "[TRACE]  Commit signature matched GPG key of Kaelen Voss (eBPF Network Plane Lead)."]
+      ],
+      exposure: { kaelen: 34, nadia: 8, dario: 6 },
+      tags: { kaelen: "TC-Hook Bypass", nadia: "Envoy Gap" }
+    },
+    "falco-syscall-dump": {
+      label: "falco-syscall-dump",
+      actUnlock: 2,
+      lines: [
+        ["cmd", "$ falco-syscall-dump --window=15m --filter='evt.type in (bpf,ptrace,setns)'"],
+        ["err",  "[FALCO]  CRITICAL: CAP_BPF + CAP_SYS_ADMIN container escaped cgroup v2 namespace"],
+        ["warn", "[AUDIT]  syscall=bpf(BPF_LINK_CREATE) comm=bpftool_patch parent=kube-proxy-debug"],
+        ["ok",   "[TRACE]  Debug pod annotation `ops.laabe.dev/owner=kvoss` found in etcd audit log."]
+      ],
+      exposure: { kaelen: 32, nadia: 4, dario: 10 },
+      tags: { kaelen: "CAP_BPF Escape", dario: "Debug DaemonSet" }
+    },
+    "istio-mtls-check": {
+      label: "istio-mtls-check",
+      actUnlock: 3,
+      lines: [
+        ["cmd", "$ istio-mtls-check --ambient --verify-hbone"],
+        ["err",  "[ZTUNNEL] PeerAuthentication/default in payments set to PERMISSIVE (expected STRICT)"],
+        ["warn", "[SPIFFE]  Unverified workload identity spiffe://cluster.local/ns/debug/sa/ghost accepted"],
+        ["ok",   "[TRACE]   Patch applied via Nadia Lindqvist's stale CI token, replayed from Kaelen's bastion."]
+      ],
+      exposure: { kaelen: 18, nadia: 28, dario: 6 },
+      tags: { nadia: "PERMISSIVE Drift", kaelen: "Token Replay" }
+    },
+    "authz-policy-diff": {
+      label: "authz-policy-diff",
+      actUnlock: 3,
+      lines: [
+        ["cmd", "$ authz-policy-diff --baseline=gitops-main --live"],
+        ["err",  "[DIFF]   + action: ALLOW, principals: [\"*\"], paths: [\"/v2/settlement/*\"]"],
+        ["warn", "[POLICY] Waypoint proxy L7 AuthorizationPolicy weakened 4 minutes before breach"],
+        ["ok",   "[TRACE]  YAML indentation fingerprint matches automated patcher written by Kaelen Voss."]
+      ],
+      exposure: { kaelen: 16, nadia: 16, dario: 8 },
+      tags: { kaelen: "Wildcard AuthzPolicy", nadia: "Waypoint Drift" }
+    },
+    "gateway-route-scan": {
+      label: "gateway-route-scan",
+      actUnlock: 4,
+      lines: [
+        ["cmd", "$ gateway-route-scan --all-namespaces --check-refgrant"],
+        ["err",  "[GW-API] Rogue RequestMirror filter on HTTPRoute/settlement-gw -> svc/shadow-sink.edge"],
+        ["warn", "[GRANT]  Wildcard ReferenceGrant allows cross-namespace backendRef to edge-egress"],
+        ["ok",   "[TRACE]  Dario Chen approved ReferenceGrant ticket #4418 after Kaelen spoofed QA signoff."]
+      ],
+      exposure: { kaelen: 14, nadia: 5, dario: 31 },
+      tags: { dario: "Wildcard RefGrant", kaelen: "Spoofed Signoff" }
+    },
+    "kernel-seal-enforce": {
+      label: "kernel-seal-enforce",
+      actUnlock: 4,
+      lines: [
+        ["cmd", "$ kernel-seal-enforce --dry-run --verify-tetragon"],
+        ["ok",   "[TETRA]  TracingPolicy ready: block non-signed BPF_PROG_LOAD & enforce cgroup lockdown"],
+        ["ok",   "[MESH]   Istio Ambient STRICT mTLS + scoped AuthorizationPolicy manifest staged"],
+        ["ok",   "[GW-API] HTTPRoute mirror filter stripped; ReferenceGrant scoped to exact Service."]
+      ],
+      exposure: { kaelen: 12, nadia: 4, dario: 4 },
+      tags: { kaelen: "Kernel Ghost Core" }
+    }
+  };
+
+  var GATES = [
+    {
+      id: "gate1",
+      title: "Gate 1: Cilium L7 + Tetragon eBPF Lock",
+      desc: "Require `cilium-l7-trace` & `falco-syscall-dump` before pinning signed eBPF hooks.",
+      requires: ["cilium-l7-trace", "falco-syscall-dump"]
+    },
+    {
+      id: "gate2",
+      title: "Gate 2: Istio Ambient STRICT mTLS Seal",
+      desc: "Require `istio-mtls-check` & `authz-policy-diff` before purging wildcard principals.",
+      requires: ["istio-mtls-check", "authz-policy-diff"]
+    },
+    {
+      id: "gate3",
+      title: "Gate 3: Gateway API & Kernel Surface Seal",
+      desc: "Require `gateway-route-scan` & `kernel-seal-enforce` to strip rogue RequestMirror routes.",
+      requires: ["gateway-route-scan", "kernel-seal-enforce"]
+    }
+  ];
+
+  var SUSPECTS = [
+    { id: "kaelen", name: "Kaelen Voss", role: "eBPF Network Plane Lead" },
+    { id: "nadia",  name: "Nadia Lindqvist", role: "Istio Ambient mTLS Architect" },
+    { id: "dario",  name: "Dario Chen", role: "Gateway API & Edge SRE" }
+  ];
+
+  function defaultState() {
+    return {
+      act: 1,
+      maxAct: 1,
+      probesRun: [],
+      gatesSealed: [],
+      exposure: { kaelen: 10, nadia: 10, dario: 10 },
+      tags: { kaelen: [], nadia: [], dario: [] },
+      log: [
+        ["dim",  "=== KERNEL GHOST: THE MESH BYPASS (ITCH53) ==="],
+        ["ok",   "Offline forensics kernel initialized. Zero external telemetry active."],
+        ["warn", "ALERT 03:17 UTC: East-west settlement leak detected across Cilium eBPF & Istio Ambient mesh."],
+        ["dim",  "Click any probe above or type a command (e.g., `cilium-l7-trace`, `help`)."]
+      ],
+      ending: null
+    };
+  }
+
+  var state = defaultState();
+
+  function addLog(kind, text) {
+    state.log.push([kind, text]);
+    if (state.log.length > 140) {
+      state.log = state.log.slice(-140);
+    }
+  }
+
+  function runProbe(cmd) {
+    var clean = String(cmd || "").trim().toLowerCase();
+    if (!clean) return;
+    if (clean === "help") {
+      addLog("cmd", "$ help");
+      addLog("ok", "Available offline probes: " + Object.keys(PROBES).join(", ") + ", status, clear");
+      render();
+      return;
+    }
+    if (clean === "clear") {
+      state.log = [["dim", "Terminal buffer cleared."]];
+      render();
+      return;
+    }
+    if (clean === "status") {
+      addLog("cmd", "$ status");
+      addLog("ok", "Act=" + state.act + " | Probes=" + state.probesRun.length + "/6 | KernelGuard Gates=" + state.gatesSealed.length + "/3");
+      render();
+      return;
+    }
+    var p = PROBES[clean];
+    if (!p) {
+      addLog("cmd", "$ " + clean);
+      addLog("err", "Unknown probe `" + clean + "`. Type `help` to list valid forensic probes.");
+      render();
+      return;
+    }
+    for (var i = 0; i < p.lines.length; i++) {
+      addLog(p.lines[i][0], p.lines[i][1]);
+    }
+    if (state.probesRun.indexOf(clean) === -1) {
+      state.probesRun.push(clean);
+      for (var sid in p.exposure) {
+        if (Object.prototype.hasOwnProperty.call(p.exposure, sid)) {
+          state.exposure[sid] = Math.min(100, (state.exposure[sid] || 0) + p.exposure[sid]);
+        }
+      }
+      for (var tid in p.tags) {
+        if (Object.prototype.hasOwnProperty.call(p.tags, tid)) {
+          if (state.tags[tid].indexOf(p.tags[tid]) === -1) {
+            state.tags[tid].push(p.tags[tid]);
+          }
+        }
+      }
+      if (p.actUnlock > state.maxAct) {
+        state.maxAct = p.actUnlock;
+        state.act = p.actUnlock;
+        addLog("warn", ">>> UNLOCKED ACT " + state.maxAct + ": " + ACTS[state.maxAct - 1].title);
+      }
+    } else {
+      addLog("dim", "[INFO] Probe `" + clean + "` already archived in forensic dossier.");
+    }
+    render();
+  }
+
+  function sealGate(gateId) {
+    if (state.gatesSealed.indexOf(gateId) !== -1) return;
+    var gate = null;
+    for (var i = 0; i < GATES.length; i++) {
+      if (GATES[i].id === gateId) gate = GATES[i];
+    }
+    if (!gate) return;
+    for (var r = 0; r < gate.requires.length; r++) {
+      if (state.probesRun.indexOf(gate.requires[r]) === -1) {
+        addLog("err", "[KERNELGUARD] Gate blocked: run `" + gate.requires[r] + "` first.");
+        render();
+        return;
+      }
+    }
+    state.gatesSealed.push(gateId);
+    addLog("ok", "[KERNELGUARD SEALED] " + gate.title + " enforced with zero regression.");
+    if (state.gatesSealed.length === 3 && state.maxAct < 4) {
+      state.maxAct = 4;
+      state.act = 4;
+    }
+    render();
+  }
+
+  function indict(suspectId) {
+    var probes = state.probesRun.length;
+    var gates = state.gatesSealed.length;
+    var rank = "F";
+    var headline = "";
+    var summary = "";
+
+    if (suspectId === "kaelen" && probes === 6 && gates === 3) {
+      rank = "S";
+      headline = "RANK S — KERNEL GHOST NEUTRALIZED";
+      summary = "Perfect forensic chain! You unmasked Kaelen Voss's unsigned tc-ingress eBPF bypass, proved Nadia's token replay and Dario's spoofed ReferenceGrant signoff, and sealed all 3 KernelGuard gates with zero data loss.";
+    } else if (suspectId === "kaelen" && gates >= 2) {
+      rank = "A";
+      headline = "RANK A — MESH BREACH CONTAINED";
+      summary = "You correctly indicted Kaelen Voss and restored core mesh integrity, though minor telemetry or hardening gaps remain (" + probes + "/6 probes, " + gates + "/3 gates sealed).";
+    } else if (suspectId === "kaelen") {
+      rank = "B";
+      headline = "RANK B — PARTIAL ATTRIBUTION";
+      summary = "You identified Kaelen Voss, but unsealed KernelGuard gates allowed residual eBPF tail-calls to survive cluster rotation (" + gates + "/3 gates sealed).";
+    } else {
+      rank = "F";
+      headline = "RANK F — WRONGFUL INDICTMENT (MESH COMPROMISED)";
+      summary = "You indicted the wrong operator (" + suspectId.toUpperCase() + "). While incident command locked the wrong credentials, Kaelen Voss wiped the remaining eBPF maps and vanished into the kernel.";
+    }
+
+    state.ending = { rank: rank, headline: headline, summary: summary };
+    addLog(rank === "F" ? "err" : "ok", "=== TRIBUNAL VERDICT: " + headline + " ===");
+    addLog("dim", summary);
+    render();
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      addLog("ok", "[STORAGE] Investigation state saved to LocalStorage.");
+    } catch (e) {
+      addLog("warn", "[STORAGE] LocalStorage unavailable in this sandbox.");
+    }
+    render();
+  }
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        addLog("warn", "[STORAGE] No saved dossier found.");
+      } else {
+        state = JSON.parse(raw);
+        addLog("ok", "[STORAGE] Restored dossier from LocalStorage.");
+      }
+    } catch (e) {
+      addLog("err", "[STORAGE] Failed to parse saved dossier.");
+    }
+    render();
+  }
+
+  function resetState() {
+    state = defaultState();
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-act").textContent = "ACT " + state.act + " / 4";
+    document.getElementById("hud-probes").textContent = "PROBES " + state.probesRun.length + " / 6";
+    document.getElementById("hud-gates").textContent = "KERNELGUARD " + state.gatesSealed.length + " / 3";
+
+    // Acts
+    var actTabs = document.getElementById("act-tabs");
+    actTabs.innerHTML = "";
+    for (var i = 0; i < ACTS.length; i++) {
+      (function (a) {
+        var b = document.createElement("button");
+        b.className = "btn" + (state.act === a.id ? " active" : "");
+        b.textContent = a.code + (a.id > state.maxAct ? " [LOCK]" : "");
+        b.disabled = a.id > state.maxAct;
+        b.onclick = function () { state.act = a.id; render(); };
+        actTabs.appendChild(b);
+      })(ACTS[i]);
+    }
+    var curAct = ACTS[state.act - 1];
+    document.getElementById("act-briefing").innerHTML =
+      "<strong style='color:var(--cyan)'>" + curAct.code + ": " + curAct.title + "</strong><br><br>" + curAct.briefing;
+
+    // Gates
+    var gp = document.getElementById("gates-panel");
+    gp.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gate) {
+        var sealed = state.gatesSealed.indexOf(gate.id) !== -1;
+        var ready = true;
+        for (var r = 0; r < gate.requires.length; r++) {
+          if (state.probesRun.indexOf(gate.requires[r]) === -1) ready = false;
+        }
+        var div = document.createElement("div");
+        div.className = "gate" + (sealed ? " sealed" : "");
+        div.innerHTML =
+          "<div class='gate-title'>" + gate.title + "</div>" +
+          "<div style='color:var(--muted);margin-bottom:7px;'>" + gate.desc + "</div>";
+        var btn = document.createElement("button");
+        btn.className = "btn " + (sealed ? "emerald" : "primary");
+        btn.textContent = sealed ? "SEALED [PASS]" : (ready ? "Enforce KernelGuard Gate" : "Locked (Run Required Probes)");
+        btn.disabled = sealed || !ready;
+        btn.onclick = function () { sealGate(gate.id); };
+        div.appendChild(btn);
+        gp.appendChild(div);
+      })(GATES[g]);
+    }
+
+    // Probes
+    var pb = document.getElementById("probe-buttons");
+    pb.innerHTML = "";
+    var keys = Object.keys(PROBES);
+    for (var k = 0; k < keys.length; k++) {
+      (function (cmd) {
+        var done = state.probesRun.indexOf(cmd) !== -1;
+        var btn = document.createElement("button");
+        btn.className = "btn " + (done ? "emerald" : "primary");
+        btn.textContent = (done ? "[OK] " : "> ") + cmd;
+        btn.onclick = function () { runProbe(cmd); };
+        pb.appendChild(btn);
+      })(keys[k]);
+    }
+
+    // Terminal
+    var term = document.getElementById("terminal");
+    term.innerHTML = "";
+    for (var l = 0; l < state.log.length; l++) {
+      var span = document.createElement("div");
+      span.className = "line-" + state.log[l][0];
+      span.textContent = state.log[l][1];
+      term.appendChild(span);
+    }
+    term.scrollTop = term.scrollHeight;
+
+    // Suspects
+    var sp = document.getElementById("suspects-panel");
+    sp.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      var sus = SUSPECTS[s];
+      var exp = state.exposure[sus.id] || 0;
+      var sdiv = document.createElement("div");
+      sdiv.className = "suspect";
+      var tagsHtml = "";
+      var tlist = state.tags[sus.id] || [];
+      for (var t = 0; t < tlist.length; t++) {
+        tagsHtml += "<span class='tag'>" + tlist[t] + "</span>";
+      }
+      if (!tagsHtml) tagsHtml = "<span class='tag'>No hard link yet</span>";
+      sdiv.innerHTML =
+        "<div class='suspect-top'><strong>" + sus.name + "</strong><span style='color:var(--amber)'>" + exp + "% Exposure</span></div>" +
+        "<div style='font-size:11px;color:var(--muted)'>" + sus.role + "</div>" +
+        "<div class='bar-bg'><div class='bar-fill' style='width:" + exp + "%'></div></div>" +
+        "<div class='tags'>" + tagsHtml + "</div>";
+      sp.appendChild(sdiv);
+    }
+
+    // Indict buttons
+    var ib = document.getElementById("indict-buttons");
+    ib.innerHTML = "";
+    for (var j = 0; j < SUSPECTS.length; j++) {
+      (function (sus) {
+        var b = document.createElement("button");
+        b.className = "btn danger";
+        b.textContent = "Indict " + sus.name;
+        b.onclick = function () { indict(sus.id); };
+        ib.appendChild(b);
+      })(SUSPECTS[j]);
+    }
+
+    // Ending banner
+    var eb = document.getElementById("ending-banner");
+    if (state.ending) {
+      eb.style.display = "block";
+      eb.style.borderColor = state.ending.rank === "F" ? "var(--crimson)" : "var(--emerald)";
+      eb.innerHTML =
+        "<strong style='color:" + (state.ending.rank === "F" ? "var(--crimson)" : "var(--emerald)") + "'>" +
+        state.ending.headline + "</strong><br>" + state.ending.summary;
+    } else {
+      eb.style.display = "none";
+    }
+  }
+
+  document.getElementById("btn-run").onclick = function () {
+    var inp = document.getElementById("cli-input");
+    runProbe(inp.value);
+    inp.value = "";
+  };
+  document.getElementById("cli-input").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      runProbe(ev.target.value);
+      ev.target.value = "";
+    }
+  });
+  document.getElementById("btn-save").onclick = saveState;
+  document.getElementById("btn-load").onclick = loadState;
+  document.getElementById("btn-reset").onclick = resetState;
+
+  render();
+})();
+</script>
+</body>
+</html>

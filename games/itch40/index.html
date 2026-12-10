@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phantom State: The Drift Protocol -- ITCH40 Cyber-Noir Forensics</title>
+<style>
+  :root {
+    --bg: #080d14;
+    --panel: #0f1722;
+    --panel2: #131f2e;
+    --border: #233852;
+    --accent: #38e2b7;
+    --warn: #f5b942;
+    --danger: #ff5d73;
+    --text: #dce9f5;
+    --muted: #84a0bc;
+    --mono: "Menlo", "Consolas", "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 20% 10%, #102033 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10, 17, 26, 0.94);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+  .brand p {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hud {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .pill {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  .pill b { color: var(--accent); }
+  .pill.warn b { color: var(--warn); }
+  .pill.danger b { color: var(--danger); }
+  .controls button, .nav button, .action-btn {
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    transition: all 0.15s ease;
+  }
+  .controls button:hover, .nav button:hover, .action-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .nav {
+    display: flex;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #0b121c;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .nav button.active {
+    background: #14333d;
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  main {
+    flex: 1;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 18px 20px 28px;
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-family: var(--mono);
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+  .story-box {
+    line-height: 1.62;
+    font-size: 14px;
+    color: #d6e4f0;
+  }
+  .story-box .stamp {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--warn);
+    margin-bottom: 8px;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .choice-btn {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #101d2b;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .choice-btn:hover {
+    border-color: var(--accent);
+    background: #142736;
+  }
+  .terminal {
+    background: #05090e;
+    border: 1px solid #1d354f;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    min-height: 290px;
+    max-height: 390px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: #9de8cf;
+  }
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .cmd-btn {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #274463;
+    background: #0d1c2b;
+    color: #b7e8ff;
+    cursor: pointer;
+    text-align: left;
+  }
+  .cmd-btn.done {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #0d2929;
+  }
+  .suspect-card, .gate-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .bar-bg {
+    height: 8px;
+    background: #09111a;
+    border-radius: 5px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38e2b7, #f5b942, #ff5d73);
+    transition: width 0.25s ease;
+  }
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    margin-left: 6px;
+  }
+  .badge.locked { border-color: var(--accent); color: var(--accent); }
+  .badge.open { border-color: var(--danger); color: var(--danger); }
+  .evidence-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+  .evidence-list li {
+    padding: 8px 10px;
+    background: #0c1520;
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    font-family: var(--mono);
+  }
+  .ending-box {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: #0c2228;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    background: #070c12;
+    padding: 12px 20px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+  }
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-family: var(--mono);
+    margin-right: 14px;
+  }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>PHANTOM STATE: THE DRIFT PROTOCOL // ITCH40</h1>
+    <p>100% Offline Cyber-Noir Terraform Remote State Secret Hijack &amp; Destructive Drift Forensics (Laabe Studio)</p>
+  </div>
+  <div class="hud">
+    <span class="pill">ACT <b id="hud-act">1/4</b></span>
+    <span class="pill">CLUES <b id="hud-clues">0/6</b></span>
+    <span class="pill warn">GATES <b id="hud-gates">0/3</b></span>
+    <span class="pill danger">DRIFT RISK <b id="hud-risk">92%</b></span>
+    <div class="controls">
+      <button type="button" id="btn-save">SAVE</button>
+      <button type="button" id="btn-load">LOAD</button>
+      <button type="button" id="btn-reset">RESET</button>
+    </div>
+  </div>
+</header>
+
+<nav class="nav">
+  <button type="button" class="active" data-view="brief">01 // INCIDENT BRIEF</button>
+  <button type="button" data-view="cli">02 // AIR-GAPPED FORENSIC CLI</button>
+  <button type="button" data-view="suspects">03 // SUSPECT MATRIX</button>
+  <button type="button" data-view="gates">04 // DRIFTGUARD GATES &amp; TRIBUNAL</button>
+</nav>
+
+<main>
+  <section class="card">
+    <div id="view-brief" class="view active">
+      <h2>CASE FILE // 04:19:08 UTC -- S3 BACKEND STATE HIJACK</h2>
+      <div class="story-box" id="story-content"></div>
+      <div class="choices" id="story-choices"></div>
+    </div>
+
+    <div id="view-cli" class="view">
+      <h2>AIR-GAPPED FORENSIC TERMINAL (6 READ-ONLY PROBES)</h2>
+      <div class="cmd-grid" id="cmd-grid"></div>
+      <div class="terminal" id="cli-output">[BOOT] TerraformDriftGuard Air-Gapped Shell v4.0 ready.
+[INFO] Select any forensic probe above to inspect remote state lineage, KMS grants, DynamoDB lock status, and CI OIDC claims.</div>
+    </div>
+
+    <div id="view-suspects" class="view">
+      <h2>SUSPECT EXPOSURE MATRIX (3 INSIDER &amp; PIPELINE ACTORS)</h2>
+      <div id="suspect-list"></div>
+    </div>
+
+    <div id="view-gates" class="view">
+      <h2>TERRAFORMDRIFTGUARD REMEDIATION GATES &amp; FINAL TRIBUNAL</h2>
+      <div id="gate-list"></div>
+      <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-family:var(--mono); font-size:12px; color:var(--warn); margin-bottom:8px;">
+          SELECT PRIME CULPRIT &amp; SEAL REMOTE STATE TRIBUNAL:
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="accuse-row"></div>
+        <div id="tribunal-result"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>VERIFIED EVIDENCE LOCKER</h2>
+    <ul class="evidence-list" id="evidence-list">
+      <li>[PENDING] Run forensic CLI probes to unlock cryptographic evidence artifacts.</li>
+    </ul>
+    <h2 style="margin-top:16px;">ACTIVITY LOG</h2>
+    <div class="terminal" id="side-log" style="min-height:140px; max-height:200px; color:#b8d0e8;"></div>
+  </aside>
+</main>
+
+<footer>
+  <div>
+    <strong>Ecosystem Links (QuanTong Master Inc / Laabe Studio):</strong>
+    <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free Terraform State &amp; Drift Auditor (tool_165)</a>
+    <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">TerraformDriftGuard Pro CLI (LS-85)</a>
+    <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #139 Deep Dive</a>
+  </div>
+  <div>ITCH40 MILESTONE EDITION // ZERO-CDN OFFLINE HTML5</div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch40_phantom_state_v1";
+
+  var PROBES = [
+    {
+      id: "tf-state-inspect",
+      label: "tf-state-inspect",
+      title: "Inspect prod/terraform.tfstate lineage & sensitive attributes",
+      suspect: "vega",
+      delta: 34,
+      clue: "CLUE-01: State serial #418 exported plaintext RDS master_password & Stripe webhook secret without sensitive suppression.",
+      output:
+        "$ tf-state-inspect --bucket prod-tfstate-vault --key core/terraform.tfstate\n" +
+        "serial: 418 (jumped from 415 -> 418 outside release window)\n" +
+        "encrypt_header: NONE (SSE-KMS stripped on PutObject at 04:17:11 UTC)\n" +
+        "plaintext_secrets_detected: 2 [aws_db_instance.ledger.passphrase, stripe_webhook.signing_key]\n" +
+        "checksum_anomaly: state_lineage_id mutated by Principal 'svc-tf-bootstrap-legacy'"
+    },
+    {
+      id: "s3-backend-audit",
+      label: "s3-backend-audit",
+      title: "Audit S3 backend encryption, versioning & public ACLs",
+      suspect: "kline",
+      delta: 28,
+      clue: "CLUE-02: S3 backend bucket policy allowed s3:GetObject from external VPC endpoint vpce-09f8a2 with encrypt=false.",
+      output:
+        "$ s3-backend-audit --bucket prod-tfstate-vault\n" +
+        "block_public_acls: true | bucket_policy_wildcard_vpce: EXPOSED (vpce-09f8a2)\n" +
+        "require_sse_kms_condition: MISSING (x-amz-server-side-encryption not enforced)\n" +
+        "object_versioning: SUSPENDED at 04:15:02 UTC by role arn:aws:iam::9104:role/ci-drift-exempt"
+    },
+    {
+      id: "ddb-lock-trace",
+      label: "ddb-lock-trace",
+      title: "Trace DynamoDB state lock bypass (-lock=false)",
+      suspect: "vega",
+      delta: 32,
+      clue: "CLUE-03: Destructive apply executed with -lock=false and -auto-approve while DynamoDB lock table was detached.",
+      output:
+        "$ ddb-lock-trace --table tf-prod-locks --window 04:10..04:25Z\n" +
+        "lock_events_recorded: 0 (LOCK BYPASS DETECTED)\n" +
+        "terraform_cli_flags: apply -lock=false -auto-approve -var='kms_rotation=false'\n" +
+        "caller_ip: 10.244.18.92 (ephemeral self-hosted runner tagged 'vega-hotfix-node')"
+    },
+    {
+      id: "tf-plan-drift-diff",
+      label: "tf-plan-drift-diff",
+      title: "Diff planned vs live destructive resource replacements",
+      suspect: "mercer",
+      delta: 22,
+      clue: "CLUE-04: Silent drift replaced aws_kms_key.vault_cmk and opened security group sg-048f to 0.0.0.0/0 on port 5432.",
+      output:
+        "$ tf-plan-drift-diff --baseline serial-415 --live serial-418\n" +
+        "DESTRUCTIVE REPLACE: aws_kms_key.vault_cmk (lifecycle.prevent_destroy REMOVED)\n" +
+        "MUTATED RULE: aws_security_group.db_core ingress 0.0.0.0/0 tcp/5432\n" +
+        "DRIFT APPROVAL TOKEN: MISSING (bypassed OPA/Conftest plan gate)"
+    },
+    {
+      id: "iam-kms-decrypt-log",
+      label: "iam-kms-decrypt-log",
+      title: "Inspect CloudTrail KMS Decrypt & AssumeRole chain",
+      suspect: "vega",
+      delta: 34,
+      clue: "CLUE-05: Role ci-drift-exempt assumed from Vega's forked branch 'fix/state-unlock' using wildcard OIDC subject.",
+      output:
+        "$ iam-kms-decrypt-log --principal ci-drift-exempt\n" +
+        "04:14:55 UTC AssumeRoleWithWebIdentity sub='repo:quantong/infra:ref:refs/heads/fix/state-unlock'\n" +
+        "04:16:12 UTC kms:Decrypt on alias/prod-tfstate-cmk (243 KB state blob exfiltrated)\n" +
+        "04:17:11 UTC s3:PutObject core/terraform.tfstate (unencrypted overwrite)"
+    },
+    {
+      id: "ci-runner-oidc-check",
+      label: "ci-runner-oidc-check",
+      title: "Audit GitHub Actions OIDC trust policy & runner isolation",
+      suspect: "kline",
+      delta: 26,
+      clue: "CLUE-06: OIDC IAM trust policy used 'repo:quantong/infra:*' instead of pinning refs/heads/main & environment=prod.",
+      output:
+        "$ ci-runner-oidc-check --role arn:aws:iam::9104:role/ci-drift-exempt\n" +
+        "trust_condition_sub: 'repo:quantong/infra:*'  <-- CRITICAL WILDCARD\n" +
+        "required_environment_claim: MISSING\n" +
+        "plan_artifact_signature: UNSIGNED (no SLSA/Cosign attestation)"
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "vega",
+      name: "Maren Vega (Staff Infra Engineer)",
+      role: "Maintains legacy bootstrap roles & hotfix self-hosted runners",
+      motive: "Bypassed change-advisory freeze via forked branch 'fix/state-unlock' and -lock=false apply to extract KMS-protected DB secrets."
+    },
+    {
+      id: "kline",
+      name: "Devon Kline (Cloud Platform Lead)",
+      role: "Authored initial S3 backend & OIDC trust policy templates",
+      motive: "Left wildcard OIDC trust and optional SSE-KMS bucket policy from 2026 migration -- negligent architect, not the 04:14Z operator."
+    },
+    {
+      id: "mercer",
+      name: "Sloane Mercer (Release Automation Bot Owner)",
+      role: "Operates nightly drift-detection dashboards",
+      motive: "Alerts were muted during scheduled maintenance; no AssumeRole or S3 PutObject provenance linked to Mercer."
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate-kms",
+      title: "GATE 1 // Enforce S3 SSE-KMS + Object Versioning + Block Unencrypted PutObject",
+      detail: "Deny any s3:PutObject without aws:kms and re-enable MFA-delete versioned remote state protection.",
+      reqClue: "s3-backend-audit"
+    },
+    {
+      id: "gate-lock",
+      title: "GATE 2 // Mandate DynamoDB State Lock & Block -lock=false Destructive Drift",
+      detail: "Bind TerraformDriftGuard policy to reject unapproved resource replacements and missing lock IDs.",
+      reqClue: "ddb-lock-trace"
+    },
+    {
+      id: "gate-oidc",
+      title: "GATE 3 // Pin OIDC Trust Policy to refs/heads/main + SLSA Signed Plan Gates",
+      detail: "Eliminate wildcard repo:* OIDC trust and require cryptographic plan attestation before apply.",
+      reqClue: "ci-runner-oidc-check"
+    }
+  ];
+
+  var ACTS = [
+    {
+      act: 1,
+      stamp: "ACT I // 04:19:08 UTC -- THE PHANTOM SERIAL #418",
+      text: "Production ledger alerts fire across us-west-2. Nobody approved a Terraform run, yet core/terraform.tfstate jumped from serial #415 to #418, SSE-KMS encryption vanished, and a rogue security group rule opened port 5432. Switch to the Air-Gapped Forensic CLI or advance your investigation.",
+      choices: [
+        { label: "Open Air-Gapped Forensic CLI and run state/backend probes", action: "goto-cli" },
+        { label: "Advance to Act II: Correlate DynamoDB Lock Bypass & KMS Decrypt Chain", action: "next-act" }
+      ]
+    },
+    {
+      act: 2,
+      stamp: "ACT II // 04:24:31 UTC -- THE LOCKLESS APPLY",
+      text: "State serial #418 carries zero DynamoDB lock entries. Whoever hijacked the remote state executed an unencrypted PutObject and injected a destructive KMS key replacement while production CI slept. Inspect the OIDC trust claims and Suspect Matrix.",
+      choices: [
+        { label: "Review Suspect Exposure Matrix", action: "goto-suspects" },
+        { label: "Advance to Act III: Lock Down TerraformDriftGuard Gates", action: "next-act" }
+      ]
+    },
+    {
+      act: 3,
+      stamp: "ACT III // 04:31:15 UTC -- CONTAINING THE DRIFT",
+      text: "A second apply wave is queued against prod-tfstate-vault. Before naming the culprit at the Tribunal, activate all three TerraformDriftGuard remediation gates to block unencrypted state writes, lockless applies, and wildcard OIDC token forgery.",
+      choices: [
+        { label: "Engage TerraformDriftGuard Gates", action: "goto-gates" },
+        { label: "Advance to Act IV: Final Incident Tribunal", action: "next-act" }
+      ]
+    },
+    {
+      act: 4,
+      stamp: "ACT IV // 04:38:00 UTC -- THE DRIFT TRIBUNAL",
+      text: "All telemetry is frozen in the immutable evidence locker. Proceed to the DriftGuard Gates & Tribunal panel, lock every remaining security gate, and issue your final attribution verdict.",
+      choices: [
+        { label: "Proceed to Tribunal Verdict Panel", action: "goto-gates" }
+      ]
+    }
+  ];
+
+  var state = {
+    act: 1,
+    probed: {},
+    gates: {},
+    exposure: { vega: 10, kline: 10, mercer: 10 },
+    verdict: null,
+    logs: ["[04:19:08Z] Incident ITCH40 opened: prod-tfstate-vault serial #418 anomaly."]
+  };
+
+  function log(msg) {
+    state.logs.unshift(msg);
+    if (state.logs.length > 24) state.logs.pop();
+    renderSideLog();
+  }
+
+  function switchView(name) {
+    var btns = document.querySelectorAll(".nav button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-view") === name);
+    }
+    var views = document.querySelectorAll(".view");
+    for (var j = 0; j < views.length; j++) {
+      views[j].classList.toggle("active", views[j].id === "view-" + name);
+    }
+  }
+
+  function countObj(o) {
+    var n = 0;
+    for (var k in o) {
+      if (Object.prototype.hasOwnProperty.call(o, k) && o[k]) n++;
+    }
+    return n;
+  }
+
+  function renderHUD() {
+    var clues = countObj(state.probed);
+    var gates = countObj(state.gates);
+    var risk = Math.max(0, 92 - clues * 8 - gates * 14 - (state.verdict === "S" ? 2 : 0));
+    document.getElementById("hud-act").textContent = state.act + "/4";
+    document.getElementById("hud-clues").textContent = clues + "/6";
+    document.getElementById("hud-gates").textContent = gates + "/3";
+    document.getElementById("hud-risk").textContent = risk + "%";
+  }
+
+  function renderStory() {
+    var a = ACTS[state.act - 1];
+    document.getElementById("story-content").innerHTML =
+      '<div class="stamp">' + a.stamp + "</div><p>" + a.text + "</p>";
+    var wrap = document.getElementById("story-choices");
+    wrap.innerHTML = "";
+    for (var i = 0; i < a.choices.length; i++) {
+      (function (ch) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = "> " + ch.label;
+        btn.addEventListener("click", function () {
+          if (ch.action === "goto-cli") switchView("cli");
+          else if (ch.action === "goto-suspects") switchView("suspects");
+          else if (ch.action === "goto-gates") switchView("gates");
+          else if (ch.action === "next-act" && state.act < 4) {
+            state.act += 1;
+            log("[ACT " + state.act + "] Investigation advanced.");
+            renderAll();
+          }
+        });
+        wrap.appendChild(btn);
+      })(a.choices[i]);
+    }
+  }
+
+  function renderCLI() {
+    var grid = document.getElementById("cmd-grid");
+    grid.innerHTML = "";
+    for (var i = 0; i < PROBES.length; i++) {
+      (function (p) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cmd-btn" + (state.probed[p.id] ? " done" : "");
+        btn.textContent = (state.probed[p.id] ? "[OK] " : "$ ") + p.label;
+        btn.title = p.title;
+        btn.addEventListener("click", function () {
+          document.getElementById("cli-output").textContent = p.output;
+          if (!state.probed[p.id]) {
+            state.probed[p.id] = true;
+            state.exposure[p.suspect] = Math.min(100, state.exposure[p.suspect] + p.delta);
+            if (countObj(state.probed) >= 2 && state.act < 2) state.act = 2;
+            if (countObj(state.probed) >= 4 && state.act < 3) state.act = 3;
+            log("[PROBE] Executed " + p.label + " -> evidence locked.");
+            renderAll();
+          }
+        });
+        grid.appendChild(btn);
+      })(PROBES[i]);
+    }
+  }
+
+  function renderEvidence() {
+    var ul = document.getElementById("evidence-list");
+    ul.innerHTML = "";
+    var found = 0;
+    for (var i = 0; i < PROBES.length; i++) {
+      if (state.probed[PROBES[i].id]) {
+        found++;
+        var li = document.createElement("li");
+        li.textContent = PROBES[i].clue;
+        ul.appendChild(li);
+      }
+    }
+    if (found === 0) {
+      var empty = document.createElement("li");
+      empty.textContent = "[PENDING] Run forensic CLI probes to unlock cryptographic evidence artifacts.";
+      ul.appendChild(empty);
+    }
+  }
+
+  function renderSuspects() {
+    var box = document.getElementById("suspect-list");
+    box.innerHTML = "";
+    for (var i = 0; i < SUSPECTS.length; i++) {
+      var s = SUSPECTS[i];
+      var pct = state.exposure[s.id];
+      var div = document.createElement("div");
+      div.className = "suspect-card";
+      div.innerHTML =
+        "<strong>" + s.name + "</strong> <span class=\"badge\">EXPOSURE " + pct + "%</span>" +
+        '<div style="font-size:12px; color:var(--muted); margin-top:4px;">' + s.role + "</div>" +
+        '<div class="bar-bg"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div style="font-size:12.5px; color:#cfe0f0;">' + s.motive + "</div>";
+      box.appendChild(div);
+    }
+  }
+
+  function renderGates() {
+    var box = document.getElementById("gate-list");
+    box.innerHTML = "";
+    for (var i = 0; i < GATES.length; i++) {
+      (function (g) {
+        var locked = !!state.gates[g.id];
+        var ready = !!state.probed[g.reqClue];
+        var div = document.createElement("div");
+        div.className = "gate-card";
+        div.innerHTML =
+          "<strong>" + g.title + "</strong>" +
+          '<span class="badge ' + (locked ? "locked" : "open") + '">' + (locked ? "ENFORCED" : "VULNERABLE") + "</span>" +
+          '<p style="font-size:12.5px; color:var(--muted); margin:6px 0 10px;">' + g.detail + "</p>";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "action-btn";
+        btn.textContent = locked ? "GATE LOCKED [VERIFIED]" : (ready ? "LOCK REMEDIATION GATE" : "REQUIRES PROBE: " + g.reqClue);
+        btn.disabled = locked || !ready;
+        btn.addEventListener("click", function () {
+          state.gates[g.id] = true;
+          if (countObj(state.gates) === 3 && state.act < 4) state.act = 4;
+          log("[DRIFTGUARD] Locked " + g.id + ".");
+          renderAll();
+        });
+        div.appendChild(btn);
+        box.appendChild(div);
+      })(GATES[i]);
+    }
+
+    var row = document.getElementById("accuse-row");
+    row.innerHTML = "";
+    for (var j = 0; j < SUSPECTS.length; j++) {
+      (function (s) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "action-btn";
+        btn.textContent = "INDICT: " + s.name.split(" (")[0];
+        btn.addEventListener("click", function () {
+          evaluateVerdict(s.id);
+        });
+        row.appendChild(btn);
+      })(SUSPECTS[j]);
+    }
+    renderVerdictBox();
+  }
+
+  function evaluateVerdict(suspectId) {
+    var clues = countObj(state.probed);
+    var gates = countObj(state.gates);
+    state.act = 4;
+    if (suspectId === "vega" && clues === 6 && gates === 3) {
+      state.verdict = "S";
+    } else if (suspectId === "vega" && gates >= 2) {
+      state.verdict = "A";
+    } else if (suspectId === "vega") {
+      state.verdict = "B";
+    } else {
+      state.verdict = "F";
+    }
+    log("[TRIBUNAL] Verdict finalized -> RANK " + state.verdict + ".");
+    renderAll();
+  }
+
+  function renderVerdictBox() {
+    var el = document.getElementById("tribunal-result");
+    if (!state.verdict) {
+      el.innerHTML = "";
+      return;
+    }
+    var endings = {
+      S: "RANK S // ZERO-TRUST MASTER SEAL: You indicted Maren Vega with all 6 forensic proofs and locked all 3 TerraformDriftGuard gates (SSE-KMS mandatory, DynamoDB lock enforced, OIDC pinned + SLSA signed). Production state serial #419 restored cleanly with zero secret exposure.",
+      A: "RANK A // CONTAINED BREACH: Maren Vega was removed and core remote state controls were restored, though incomplete evidence left one legacy audit gap to close in post-mortem.",
+      B: "RANK B // PARTIAL ATTRIBUTION: You identified Maren Vega, but left critical DriftGuard gates unlocked. Another lockless apply remains possible until SSE-KMS and OIDC pinning are enforced.",
+      F: "RANK F // MISATTRIBUTION & STATE WIPE: Wrong suspect indicted. While attention shifted away, Maren Vega triggered a second -lock=false destructive replace against production KMS keys. Reset and re-run all 6 CLI probes."
+    };
+    el.innerHTML = '<div class="ending-box"><strong>TRIBUNAL OUTCOME:</strong><br>' + endings[state.verdict] + "</div>";
+  }
+
+  function renderSideLog() {
+    document.getElementById("side-log").textContent = state.logs.join("\n");
+  }
+
+  function renderAll() {
+    renderHUD();
+    renderStory();
+    renderCLI();
+    renderEvidence();
+    renderSuspects();
+    renderGates();
+    renderSideLog();
+  }
+
+  var navBtns = document.querySelectorAll(".nav button");
+  for (var i = 0; i < navBtns.length; i++) {
+    navBtns[i].addEventListener("click", function () {
+      switchView(this.getAttribute("data-view"));
+    });
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      log("[SAVE] Case progress stored in localStorage.");
+    } catch (e) {
+      log("[WARN] localStorage unavailable in sandboxed preview.");
+    }
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        log("[LOAD] Case progress restored from localStorage.");
+        renderAll();
+      } else {
+        log("[LOAD] No saved checkpoint found.");
+      }
+    } catch (e) {
+      log("[WARN] localStorage read failed.");
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = {
+      act: 1,
+      probed: {},
+      gates: {},
+      exposure: { vega: 10, kline: 10, mercer: 10 },
+      verdict: null,
+      logs: ["[RESET] Case ITCH40 reset to 04:19:08 UTC."]
+    };
+    renderAll();
+    switchView("brief");
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

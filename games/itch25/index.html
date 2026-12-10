@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cert-Zero: TLS Chain Noir | Laabe Studio (25th Edition)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0d1526;
+    --panel2: #121e36;
+    --border: #23385b;
+    --accent: #38bdf8;
+    --gold: #f5bf4f;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --purple: #a855f7;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 20% 10%, #14223d 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: rgba(11, 18, 34, 0.94);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge-25 {
+    background: linear-gradient(135deg, #f5bf4f, #d97706);
+    color: #0b1120;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .title-block h1 { margin: 0; font-size: 18px; letter-spacing: 0.04em; color: #f8fafc; }
+  .title-block p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .hud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill strong { color: var(--accent); }
+  .pill.gold strong { color: var(--gold); }
+  .pill.danger strong { color: var(--red); }
+  .pill.ok strong { color: var(--green); }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    gap: 14px;
+    padding: 14px 18px 18px;
+    max-width: 1420px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+  }
+  .act-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .act-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(245, 191, 79, 0.12);
+    border: 1px solid rgba(245, 191, 79, 0.45);
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+  .scene-title { margin: 0; font-size: 20px; color: #f8fafc; line-height: 1.25; }
+  .narrative { font-size: 13.5px; line-height: 1.62; color: #cbd5e1; margin: 0; }
+  .artifact-box {
+    background: #060a12;
+    border: 1px solid #1e3154;
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 11.8px;
+    line-height: 1.48;
+    color: #93c5fd;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  .artifact-box .warn { color: var(--amber); font-weight: 700; }
+  .artifact-box .crit { color: var(--red); font-weight: 700; }
+  .artifact-box .good { color: var(--green); font-weight: 700; }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+  .choice-btn {
+    background: var(--panel2);
+    border: 1px solid #2b4570;
+    color: #f1f5f9;
+    text-align: left;
+    padding: 10px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: #172745; transform: translateX(2px); }
+  .choice-btn .choice-kicker {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-right: 8px;
+  }
+  .choice-btn.gold-border { border-color: rgba(245, 191, 79, 0.55); }
+  .choice-btn.gold-border .choice-kicker { color: var(--gold); }
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+  .section-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .cmd-btn {
+    background: #0a1222;
+    border: 1px solid #264069;
+    color: #7dd3fc;
+    border-radius: 7px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+  .cmd-btn:hover { border-color: var(--accent); background: #13213c; }
+  .cmd-btn.ran { border-color: var(--green); color: #6ee7b7; background: rgba(16, 185, 129, 0.09); }
+  .console-log {
+    background: #050810;
+    border: 1px solid #1e2d4a;
+    border-radius: 8px;
+    padding: 9px 11px;
+    min-height: 112px;
+    max-height: 162px;
+    overflow-y: auto;
+    font-size: 11.4px;
+    line-height: 1.46;
+    color: #a7f3d0;
+  }
+  .console-line { margin-bottom: 5px; }
+  .console-line.err { color: #fda4af; }
+  .console-line.meta { color: #94a3b8; }
+  .cmd-form { display: flex; gap: 6px; }
+  .cmd-input {
+    flex: 1;
+    background: #060b16;
+    border: 1px solid #264069;
+    border-radius: 7px;
+    color: #f8fafc;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .cmd-submit {
+    background: #1d4ed8;
+    border: none;
+    color: #fff;
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .evidence-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ev-item {
+    background: #09101f;
+    border: 1px dashed #243757;
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 11px;
+    color: #64748b;
+  }
+  .ev-item.locked {
+    border-style: solid;
+    border-color: rgba(16, 185, 129, 0.6);
+    background: rgba(16, 185, 129, 0.08);
+    color: #d1fae5;
+  }
+  .ev-item strong { display: block; font-size: 11px; color: inherit; margin-bottom: 2px; }
+  .suspects { display: flex; flex-direction: column; gap: 7px; }
+  .suspect-row {
+    background: #09101f;
+    border: 1px solid #1d2f4d;
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .suspect-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .suspect-role { font-size: 10.8px; color: var(--muted); }
+  .bar-bg { height: 6px; background: #162238; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
+  .verdict-banner {
+    border-radius: 10px;
+    padding: 13px 15px;
+    border: 1px solid var(--gold);
+    background: linear-gradient(135deg, rgba(245, 191, 79, 0.14), rgba(16, 185, 129, 0.12));
+  }
+  .verdict-banner.fail {
+    border-color: var(--red);
+    background: rgba(244, 63, 94, 0.12);
+  }
+  .verdict-rank { font-size: 22px; font-weight: 800; color: var(--gold); margin: 0 0 4px; }
+  .verdict-banner.fail .verdict-rank { color: var(--red); }
+  .footer-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 20px;
+    border-top: 1px solid var(--border);
+    background: rgba(8, 13, 24, 0.92);
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .footer-bar a { color: var(--accent); text-decoration: none; }
+  .btn-reset {
+    background: transparent;
+    border: 1px solid #35527d;
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .btn-reset:hover { border-color: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge-25">itch.io #25 Milestone</span>
+    <div class="title-block">
+      <h1>CERT-ZERO: TLS CHAIN NOIR</h1>
+      <p>4-Act Offline X.509 PKI &amp; Payment Gateway Hijack Forensics | Laabe Studio</p>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="pill gold"><span>ACT</span><strong id="hud-act">1 / 4</strong></div>
+    <div class="pill danger"><span>CUTOVER</span><strong id="hud-timer" class="mono">09:42</strong></div>
+    <div class="pill ok"><span>EVIDENCE</span><strong id="hud-ev">0 / 6</strong></div>
+    <div class="pill"><span>TRUST SCORE</span><strong id="hud-score">72%</strong></div>
+    <button class="btn-reset" id="btn-restart" type="button">Restart Case</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="story-panel">
+    <div class="act-bar">
+      <span class="act-tag" id="act-tag">ACT 1 // EMBARCADERO GATEWAY ALERT</span>
+      <span class="mono" style="font-size:11.5px;color:#94a3b8;" id="case-id">CASE #PKI-2027-025</span>
+    </div>
+    <h2 class="scene-title" id="scene-title">Loading Case...</h2>
+    <p class="narrative" id="scene-body"></p>
+    <div class="artifact-box mono" id="scene-artifact"></div>
+    <div id="verdict-slot"></div>
+    <div class="choices" id="choices-box"></div>
+  </section>
+
+  <aside class="sidebar">
+    <section class="card">
+      <div class="section-hdr">
+        <span>OFFLINE x509-noir FORENSIC CONSOLE</span>
+        <span class="mono" style="color:#10b981;">ZERO-CLOUD // AIR-GAPPED</span>
+      </div>
+      <div class="cmd-grid" id="cmd-grid"></div>
+      <div class="console-log mono" id="console-log"></div>
+      <form class="cmd-form" id="cmd-form" autocomplete="off">
+        <input class="cmd-input mono" id="cmd-input" type="text" placeholder="Type command (e.g. inspect chain, verify ocsp)..." />
+        <button class="cmd-submit" type="submit">RUN</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-hdr">
+        <span>CRYPTOGRAPHIC EVIDENCE LOCKER</span>
+        <span class="mono" id="ev-counter">0 / 6 LOCKED</span>
+      </div>
+      <div class="evidence-list" id="evidence-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-hdr">
+        <span>PKI ENGINEERING SUSPECT MATRIX</span>
+        <span class="mono">EXPOSURE INDEX</span>
+      </div>
+      <div class="suspects" id="suspects-box"></div>
+    </section>
+  </aside>
+</main>
+
+<footer class="footer-bar">
+  <span>Laabe Studio (QuanTong Master Inc) | Companion Utility: <a id="tools-link" href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">tool_65 Free X.509 Auditor</a> &amp; LS-45 CertGuard Pro</span>
+  <span class="mono">100% Offline Single-File HTML5 | Zero CDN | Zero Telemetry</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const EVIDENCE_CATALOG = [
+    { id: "ev_ca_true", code: "EV-01", title: "Rogue Sub-CA (CA:TRUE)", detail: "Leaf-tier cert minted with BasicConstraints CA:TRUE, pathlen:0" },
+    { id: "ev_sha1", code: "EV-02", title: "SHA-1 Signature Downgrade", detail: "Intermediate signed with deprecated sha1WithRSAEncryption" },
+    { id: "ev_root_exp", code: "EV-03", title: "Expiring Cross-Root G1", detail: "Pinned LegacyRoot-G1 expires at 03:00 UTC (9m remaining)" },
+    { id: "ev_ocsp", code: "EV-04", title: "Frozen OCSP Staple Cache", detail: "Stapled response forged 19h old; revocation status masked" },
+    { id: "ev_ctlog", code: "EV-05", title: "Missing CT SCT Stamp", detail: "Rogue intermediate absent from public CT transparency logs" },
+    { id: "ev_hsm", code: "EV-06", title: "HSM Slot-4 Override Log", detail: "YubiHSM audit proves Marcus Vance bypassed dual-custody" }
+  ];
+
+  const INITIAL_SUSPECTS = [
+    { id: "elena", name: "Elena Rostova", role: "Principal Edge Proxy Architect", risk: 42, note: "Owns NGINX fullchain.pem reload automation" },
+    { id: "marcus", name: "Marcus Vance", role: "Senior PKI & HSM Custodian", risk: 48, note: "Holds offline HSM Slot-4 signing quorum key" },
+    { id: "priya", name: "Priya Nair", role: "Payments Reliability Lead", risk: 28, note: "Approved emergency gateway failover ticket #4419" }
+  ];
+
+  const COMMANDS = {
+    "inspect chain": {
+      label: "$ inspect chain",
+      unlocks: ["ev_ca_true", "ev_sha1", "ev_root_exp"],
+      riskDelta: { marcus: 18, elena: 10, priya: -5 },
+      scoreDelta: 10,
+      lines: [
+        "[x509-noir] Parsing /etc/gateway/tls/fullchain.pem (3 PEM blocks, 0 external calls)...",
+        "[CRIT] Block #1 (pay.bayclear.example): SAN valid, expires in 88d -- BUT AKI points to unapproved Sub-CA.",
+        "[CRIT] Block #2 (CN=BayTrust-SubCA-2027): BasicConstraints=CA:TRUE (unlisted!), sigAlg=sha1WithRSAEncryption.",
+        "[WARN] Block #3 (CN=LegacyRoot-G1): Cross-signed anchor expires 2027-09-07 03:00:00 UTC (T-minus 9m!).",
+        "[LOCKED] EV-01 Rogue Sub-CA, EV-02 SHA-1 Downgrade, EV-03 Expiring Cross-Root G1."
+      ]
+    },
+    "verify ocsp": {
+      label: "$ verify ocsp",
+      unlocks: ["ev_ocsp"],
+      riskDelta: { elena: 14, marcus: 8 },
+      scoreDelta: 6,
+      lines: [
+        "[x509-noir] Decoding stapled OCSP DER response from edge proxy shard #07...",
+        "[CRIT] OCSP thisUpdate is 19 hours stale; nextUpdate manually pinned via nginx cache override.",
+        "[INFO] Live offline CRL snapshot shows BayTrust-SubCA-2027 serial 0x7A91F0 was flagged for emergency revocation.",
+        "[LOCKED] EV-04 Frozen OCSP Staple Cache."
+      ]
+    },
+    "audit ctlog": {
+      label: "$ audit ctlog",
+      unlocks: ["ev_ctlog"],
+      riskDelta: { marcus: 15, priya: -8 },
+      scoreDelta: 6,
+      lines: [
+        "[x509-noir] Verifying embedded X.509 SCT extension (OID 1.3.6.1.4.1.11129.2.4.2)...",
+        "[CRIT] Zero valid Signed Certificate Timestamps found on rogue sub-CA chain.",
+        "[INFO] Priya Nair's failover ticket #4419 explicitly requested CT-logged DigiCert G2 bundle -- someone swapped the bundle.",
+        "[LOCKED] EV-05 Missing CT SCT Stamp."
+      ]
+    },
+    "correlate hsm": {
+      label: "$ correlate hsm",
+      unlocks: ["ev_hsm"],
+      riskDelta: { marcus: 26, elena: -16, priya: -10 },
+      scoreDelta: 8,
+      lines: [
+        "[x509-noir] Reading air-gapped YubiHSM-2 tamper-evident audit ring buffer...",
+        "[CRIT] 02:14:09 UTC: Operator badge MV-04 (Marcus Vance) invoked Slot-4 LegacyRoot-G1 key using maintenance bypass token.",
+        "[CRIT] Marcus minted BayTrust-SubCA-2027 with SHA-1 legacy flag to intercept mirrored settlement traffic during 03:00 UTC root expiry.",
+        "[INFO] Elena Rostova's proxy reload script merely pulled the tampered bundle from Marcus's signed artifact bucket.",
+        "[LOCKED] EV-06 HSM Slot-4 Override Log."
+      ]
+    }
+  };
+
+  const SCENES = {
+    act1: {
+      actNum: 1,
+      tag: "ACT 1 // EMBARCADERO GATEWAY ALERT",
+      timer: "09:42",
+      title: "Midnight Fog Over Pier 14: The Expiring Chain",
+      body: "Rain needles the glass of the Embarcadero settlement war room at 02:50 UTC. Your offline CertGuard sentinel trips a crimson alarm on payment gateway shard #07: in less than ten minutes, 38,000 retail terminals will reject TLS handshakes. At first glance, the leaf certificate shows 88 days remaining. Run offline diagnostics in the x509-noir console before choosing your next investigative lead.",
+      artifact:
+        "GATEWAY TLS HANDSHAKE TRACE (OFFLINE CAPTURE)\n" +
+        "Endpoint : pay.bayclear.example:443 (Settlement Cluster West)\n" +
+        "Block 0  : Leaf SAN=pay.bayclear.example  [NotAfter: +88d] <span class=\"good\">OK</span>\n" +
+        "Block 1  : CN=BayTrust-SubCA-2027        [Sig: sha1WithRSA] <span class=\"crit\">ANOMALY</span>\n" +
+        "Block 2  : CN=LegacyRoot-G1              [NotAfter: 03:00 UTC] <span class=\"warn\">EXPIRING</span>",
+      choices: [
+        {
+          kicker: "FORENSIC LEAD A",
+          text: "Dissect the fullchain.pem anomaly and trace why an unapproved SHA-1 intermediate sits in production.",
+          next: "act2",
+          autoCmd: "inspect chain"
+        },
+        {
+          kicker: "FORENSIC LEAD B",
+          text: "Inspect the NGINX OCSP stapling cache on shard #07 to see why revocation monitors stayed silent.",
+          next: "act2",
+          autoCmd: "verify ocsp"
+        }
+      ]
+    },
+    act2: {
+      actNum: 2,
+      tag: "ACT 2 // ROGUE INTERMEDIATE & CT GAP",
+      timer: "06:18",
+      title: "The Shadow Sub-CA Beneath LegacyRoot-G1",
+      body: "The picture sharpens. This is not an accidental expiration -- it is a precision timing trap. Someone paired a dying cross-signed root (LegacyRoot-G1) with a privately minted intermediate CA carrying BasicConstraints CA:TRUE and a downgraded SHA-1 signature, masking the swap behind a frozen OCSP staple so automated monitors stayed green until the 03:00 UTC cutover. Cross-check CT logs and HSM signing custody before interrogating the team.",
+      artifact:
+        "X.509 POLICY VIOLATION MATRIX (CERTGUARD ENGINE)\n" +
+        "[FAIL] Gate 04: Signature Algorithm = sha1WithRSAEncryption (Deprecated)\n" +
+        "[FAIL] Gate 06: Unregistered Sub-CA with CA:TRUE bound to settlement edge\n" +
+        "[FAIL] Gate 11: OCSP staple frozen 19h behind authoritative CRL\n" +
+        "[FAIL] Gate 12: Embedded CT SCT Count = 0 (Chrome/iOS hard reject)",
+      choices: [
+        {
+          kicker: "INTERROGATION PREP A",
+          text: "Pull the air-gapped HSM Slot-4 audit log and confront the three PKI engineers in the war room.",
+          next: "act3",
+          autoCmd: "correlate hsm"
+        },
+        {
+          kicker: "INTERROGATION PREP B",
+          text: "Verify the Certificate Transparency SCT audit first, then open formal questioning.",
+          next: "act3",
+          autoCmd: "audit ctlog"
+        }
+      ]
+    },
+    act3: {
+      actNum: 3,
+      tag: "ACT 3 // WAR ROOM CROSS-EXAMINATION",
+      timer: "02:55",
+      title: "Three Engineers, One Tampered Trust Anchor",
+      body: "Elena Rostova insists her NGINX automation only syncs bundles signed by the PKI release bucket. Priya Nair produces change ticket #4419 showing she requested a standard ECDSA P-384 DigiCert chain. Marcus Vance stays calm, blaming a 'legacy OpenSSL cron script' -- yet the air-gapped HSM ring buffer tells a very different story. With less than three minutes before 03:00 UTC, deliver your final PKI tribunal verdict.",
+      artifact:
+        "WAR ROOM TESTIMONY VS CRYPTOGRAPHIC RECORD\n" +
+        "1. Elena Rostova (Edge) : Proxy reload verified deterministic; OCSP cache pinned via PKI config PR.\n" +
+        "2. Priya Nair (Payments): Ticket #4419 requested ECDSA P-384 + CT SCTs (bundle swapped downstream).\n" +
+        "3. Marcus Vance (PKI)   : Badge MV-04 unlocked HSM Slot-4 at 02:14 UTC; minted BayTrust-SubCA-2027.",
+      choices: [
+        {
+          kicker: "VERDICT // RECOMMENDED",
+          gold: true,
+          text: "Indict Marcus Vance (HSM Slot-4 hijack), revoke BayTrust-SubCA-2027, purge LegacyRoot-G1, and hot-swap to pinned ECDSA P-384 chain with live OCSP.",
+          next: "act4",
+          verdict: "marcus_full"
+        },
+        {
+          kicker: "VERDICT // PARTIAL",
+          text: "Blame Elena Rostova's NGINX OCSP cache and roll back shard #07 without revoking HSM Slot-4.",
+          next: "act4",
+          verdict: "elena_wrong"
+        },
+        {
+          kicker: "VERDICT // EMERGENCY",
+          text: "Approve Priya's emergency bypass by disabling strict SAN & CT verification across all terminals.",
+          next: "act4",
+          verdict: "bypass_fail"
+        }
+      ]
+    },
+    act4: {
+      actNum: 4,
+      tag: "ACT 4 // FINAL PKI TRIBUNAL VERDICT",
+      timer: "00:00",
+      title: "Dawn Over the Bay: Trust Chain Resolution",
+      body: "",
+      artifact: "",
+      choices: []
+    }
+  };
+
+  let state = null;
+
+  function safeExternalUrl(url) {
+    return typeof url === "string" && url.startsWith("https://") ? url : "https://laabe-studio.pages.dev/tools/";
+  }
+
+  function resetState() {
+    state = {
+      scene: "act1",
+      ranCmds: {},
+      evidence: {},
+      suspects: INITIAL_SUSPECTS.map(function (s) { return Object.assign({}, s); }),
+      score: 72,
+      verdict: null,
+      logs: [
+        { cls: "meta", text: "[boot] x509-noir v2.5 initialized offline (0 network requests)." },
+        { cls: "meta", text: "[hint] Click any diagnostic command above or type: inspect chain" }
+      ]
+    };
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function runCommand(cmdRaw, silentIfAlreadyRan) {
+    const cmd = (cmdRaw || "").trim().toLowerCase();
+    const spec = COMMANDS[cmd];
+    if (!spec) {
+      state.logs.push({ cls: "err", text: "[err] Unknown command: '" + cmd + "'. Try: inspect chain | verify ocsp | audit ctlog | correlate hsm" });
+      render();
+      return;
+    }
+    if (state.ranCmds[cmd]) {
+      if (!silentIfAlreadyRan) {
+        state.logs.push({ cls: "meta", text: "[cache] Command '" + cmd + "' already verified and locked into case locker." });
+      }
+      render();
+      return;
+    }
+    state.ranCmds[cmd] = true;
+    spec.unlocks.forEach(function (evId) {
+      state.evidence[evId] = true;
+    });
+    Object.keys(spec.riskDelta).forEach(function (sid) {
+      const target = state.suspects.find(function (s) { return s.id === sid; });
+      if (target) {
+        target.risk = clamp(target.risk + spec.riskDelta[sid], 5, 99);
+      }
+    });
+    state.score = clamp(state.score + spec.scoreDelta, 10, 100);
+    spec.lines.forEach(function (line) {
+      state.logs.push({ cls: line.indexOf("[CRIT]") === 0 ? "err" : "ok", text: line });
+    });
+    render();
+  }
+
+  function buildVerdictOutcome() {
+    const evCount = Object.keys(state.evidence).length;
+    if (state.verdict === "marcus_full" && evCount >= 5) {
+      return {
+        ok: true,
+        rank: "S-RANK // ZERO-TRUST CONTAINMENT ACHIEVED",
+        summary: "With " + evCount + "/6 cryptographic proofs locked, you isolated Marcus Vance's rogue BayTrust-SubCA-2027 before 03:00 UTC, invalidated HSM Slot-4 quorum keys, purged expiring LegacyRoot-G1, and promoted the CT-logged ECDSA P-384 chain with zero dropped settlement transactions.",
+        artifact:
+          "POST-INCIDENT PKI VERIFICATION REPORT (03:01 UTC)\n" +
+          "Culprit Indicted   : Marcus Vance (HSM Slot-4 Maintenance Bypass)\n" +
+          "Rogue Sub-CA       : BayTrust-SubCA-2027 REVOKED & BLACKLISTED\n" +
+          "Active Production  : ECDSA P-384 + SHA-384 + 3 Valid CT SCTs [100% PASS]\n" +
+          "Gateway Uptime     : 100.00% across 38,000 retail settlement terminals\n" +
+          "Final Trust Score  : " + state.score + "% | Evidence Locked: " + evCount + "/6"
+      };
+    }
+    if (state.verdict === "marcus_full") {
+      return {
+        ok: true,
+        rank: "A-RANK // GATEWAY SAVED (INCOMPLETE AUDIT TRAIL)",
+        summary: "You identified Marcus Vance and halted the rogue intermediate swap in time, protecting the 03:00 UTC settlement cutover. However, only " + evCount + "/6 forensic artifacts were locked; external auditors requested follow-up OCSP and CT evidence.",
+        artifact:
+          "POST-INCIDENT PKI VERIFICATION REPORT (03:02 UTC)\n" +
+          "Culprit Indicted   : Marcus Vance (Provisional Suspension)\n" +
+          "Active Production  : ECDSA P-384 Restored [PASS]\n" +
+          "Audit Gap          : Run all 4 x509-noir commands for full S-Rank exoneration.\n" +
+          "Final Trust Score  : " + state.score + "% | Evidence Locked: " + evCount + "/6"
+      };
+    }
+    if (state.verdict === "elena_wrong") {
+      return {
+        ok: false,
+        rank: "B-RANK // MISATTRIBUTED ROOT CAUSE",
+        summary: "Rolling back Elena Rostova's NGINX cache temporarily cleared the stale OCSP staple, but leaving HSM Slot-4 intact allowed Marcus Vance's rogue Sub-CA to persist on secondary regional shards for 14 minutes.",
+        artifact:
+          "POST-INCIDENT WARNING (03:14 UTC)\n" +
+          "Status             : Partial Exposure on EU-West Settlement Shards\n" +
+          "Root Cause Missed  : HSM Slot-4 audit log never correlated\n" +
+          "Recommendation     : Replay case and run 'correlate hsm' before Act 4 verdict."
+      };
+    }
+    return {
+      ok: false,
+      rank: "F-RANK // PAYMENT GATEWAY TLS HIJACK",
+      summary: "Disabling strict SAN and CT verification opened every retail terminal to silent Man-in-the-Middle interception under BayTrust-SubCA-2027. Settlement networks froze automated clearing within 90 seconds.",
+      artifact:
+        "CRITICAL SECURITY BREACH (03:01 UTC)\n" +
+        "Status             : TLS Trust Collapse -- Clearing Halted\n" +
+        "Root Cause         : Certificate verification guardrails disabled under pressure\n" +
+        "Recommendation     : Restart case and enforce offline X.509 policy gates."
+    };
+  }
+
+  function render() {
+    const sc = SCENES[state.scene];
+    const evCount = Object.keys(state.evidence).length;
+
+    document.getElementById("hud-act").textContent = sc.actNum + " / 4";
+    document.getElementById("hud-timer").textContent = sc.timer;
+    document.getElementById("hud-ev").textContent = evCount + " / 6";
+    document.getElementById("hud-score").textContent = state.score + "%";
+    document.getElementById("ev-counter").textContent = evCount + " / 6 LOCKED";
+    document.getElementById("act-tag").textContent = sc.tag;
+    document.getElementById("scene-title").textContent = sc.title;
+
+    const verdictSlot = document.getElementById("verdict-slot");
+    const choicesBox = document.getElementById("choices-box");
+    choicesBox.innerHTML = "";
+    verdictSlot.innerHTML = "";
+
+    if (state.scene === "act4") {
+      const outcome = buildVerdictOutcome();
+      document.getElementById("scene-body").textContent = outcome.summary;
+      document.getElementById("scene-artifact").textContent = outcome.artifact;
+      const banner = document.createElement("div");
+      banner.className = "verdict-banner" + (outcome.ok ? "" : " fail");
+      banner.innerHTML =
+        "<div class=\"verdict-rank\">" + outcome.rank + "</div>" +
+        "<div style=\"font-size:12.5px;color:#e2e8f0;\">Case #PKI-2027-025 Closed | Replay to test alternate verdicts or explore tool_65 offline.</div>";
+      verdictSlot.appendChild(banner);
+
+      const replayBtn = document.createElement("button");
+      replayBtn.type = "button";
+      replayBtn.className = "choice-btn gold-border";
+      replayBtn.innerHTML = "<span class=\"choice-kicker\">NEW INVESTIGATION</span>Replay Cert-Zero from Act 1 (Reset Evidence Locker)";
+      replayBtn.addEventListener("click", function () {
+        resetState();
+        render();
+      });
+      choicesBox.appendChild(replayBtn);
+    } else {
+      document.getElementById("scene-body").textContent = sc.body;
+      document.getElementById("scene-artifact").innerHTML = sc.artifact;
+      sc.choices.forEach(function (ch) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn" + (ch.gold ? " gold-border" : "");
+        btn.innerHTML = "<span class=\"choice-kicker\">" + ch.kicker + "</span>" + ch.text;
+        btn.addEventListener("click", function () {
+          if (ch.autoCmd) {
+            runCommand(ch.autoCmd, true);
+          }
+          if (ch.verdict) {
+            state.verdict = ch.verdict;
+          }
+          state.scene = ch.next;
+          render();
+        });
+        choicesBox.appendChild(btn);
+      });
+    }
+
+    // Command buttons
+    const cmdGrid = document.getElementById("cmd-grid");
+    cmdGrid.innerHTML = "";
+    Object.keys(COMMANDS).forEach(function (cmdKey) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cmd-btn mono" + (state.ranCmds[cmdKey] ? " ran" : "");
+      btn.textContent = COMMANDS[cmdKey].label + (state.ranCmds[cmdKey] ? " [OK]" : "");
+      btn.addEventListener("click", function () {
+        runCommand(cmdKey, false);
+      });
+      cmdGrid.appendChild(btn);
+    });
+
+    // Console log
+    const logBox = document.getElementById("console-log");
+    logBox.innerHTML = "";
+    state.logs.slice(-10).forEach(function (entry) {
+      const div = document.createElement("div");
+      div.className = "console-line " + entry.cls;
+      div.textContent = entry.text;
+      logBox.appendChild(div);
+    });
+    logBox.scrollTop = logBox.scrollHeight;
+
+    // Evidence locker
+    const evList = document.getElementById("evidence-list");
+    evList.innerHTML = "";
+    EVIDENCE_CATALOG.forEach(function (ev) {
+      const locked = Boolean(state.evidence[ev.id]);
+      const card = document.createElement("div");
+      card.className = "ev-item" + (locked ? " locked" : "");
+      card.innerHTML = "<strong>" + ev.code + ": " + (locked ? ev.title : "[UNVERIFIED]") + "</strong>" +
+        (locked ? ev.detail : "Run offline x509-noir command to unlock.");
+      evList.appendChild(card);
+    });
+
+    // Suspect matrix
+    const suspBox = document.getElementById("suspects-box");
+    suspBox.innerHTML = "";
+    state.suspects.forEach(function (s) {
+      const col = s.risk >= 70 ? "#f43f5e" : (s.risk >= 45 ? "#f59e0b" : "#10b981");
+      const row = document.createElement("div");
+      row.className = "suspect-row";
+      row.innerHTML =
+        "<div class=\"suspect-top\"><strong>" + s.name + "</strong><span class=\"mono\" style=\"color:" + col + ";\">" + s.risk + "% RISK</span></div>" +
+        "<div class=\"suspect-role\">" + s.role + " -- " + s.note + "</div>" +
+        "<div class=\"bar-bg\" style=\"margin-top:5px;\"><div class=\"bar-fill\" style=\"width:" + s.risk + "%;background:" + col + ";\"></div></div>";
+      suspBox.appendChild(row);
+    });
+  }
+
+  document.getElementById("cmd-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    const inp = document.getElementById("cmd-input");
+    if (inp.value.trim()) {
+      runCommand(inp.value, false);
+      inp.value = "";
+    }
+  });
+
+  document.getElementById("btn-restart").addEventListener("click", function () {
+    resetState();
+    render();
+  });
+
+  const toolsLink = document.getElementById("tools-link");
+  toolsLink.href = safeExternalUrl(toolsLink.getAttribute("href"));
+
+  resetState();
+  const params = new URLSearchParams(window.location.search);
+  const demo = params.get("demo");
+  if (demo === "act1") {
+    runCommand("inspect chain", true);
+    runCommand("verify ocsp", true);
+  } else if (demo === "act4") {
+    runCommand("inspect chain", true);
+    runCommand("verify ocsp", true);
+    runCommand("audit ctlog", true);
+    runCommand("correlate hsm", true);
+    state.verdict = "marcus_full";
+    state.scene = "act4";
+  }
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silent Trail: The Erased Region — Cyber-Noir CloudTrail Blindspot &amp; API BOLA Forensics</title>
+<style>
+:root {
+  --bg: #070b12;
+  --panel: #0e1524;
+  --panel2: #131d31;
+  --border: #243654;
+  --text: #dce8f8;
+  --muted: #8aa0be;
+  --cyan: #38d6ff;
+  --amber: #f5b942;
+  --red: #ff5468;
+  --green: #3ce695;
+  --violet: #a78bfa;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 18% 0%, #121f36 0%, #070b12 60%);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.wrap {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 16px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(16,28,50,0.96), rgba(9,14,26,0.98));
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--cyan);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 0.4px;
+  color: #f2f8ff;
+}
+.brand .sub {
+  font-size: 12px;
+  color: var(--cyan);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+.pill strong { color: var(--cyan); }
+.pill.warn strong { color: var(--amber); }
+.pill.good strong { color: var(--green); }
+.ctrl-btn {
+  background: #17243c;
+  color: var(--text);
+  border: 1px solid #304970;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ctrl-btn:hover { border-color: var(--cyan); color: #fff; }
+.grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+}
+@media (max-width: 960px) {
+  .grid { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.card h2 {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--cyan);
+  font-family: var(--mono);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.act-tabs, .view-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tab-btn {
+  background: var(--panel2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: #173052;
+  color: #fff;
+  border-color: var(--cyan);
+}
+.story-box {
+  background: #0a101c;
+  border: 1px solid #1f304c;
+  border-radius: 8px;
+  padding: 13px 15px;
+  margin-bottom: 11px;
+  font-size: 14px;
+}
+.story-box .act-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber);
+  margin-bottom: 5px;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choice-btn {
+  text-align: left;
+  background: linear-gradient(90deg, #122038, #0f1a2d);
+  border: 1px solid #2a4166;
+  border-left: 3px solid var(--cyan);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.choice-btn:hover { border-color: var(--cyan); background: #172a49; }
+.choice-btn.done { border-left-color: var(--green); opacity: 0.86; }
+.forensic-pre {
+  background: #060a11;
+  border: 1px solid #1d2e4a;
+  border-radius: 8px;
+  padding: 11px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b7d4f4;
+  white-space: pre-wrap;
+  max-height: 255px;
+  overflow-y: auto;
+}
+.cli-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cli-chip {
+  background: #102036;
+  border: 1px solid #2c4a75;
+  color: var(--cyan);
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.cli-chip:hover { background: #183254; color: #fff; }
+.cli-chip.ran { border-color: var(--green); color: var(--green); }
+.cli-input-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cli-input {
+  flex: 1;
+  background: #060a11;
+  border: 1px solid #2b4368;
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+.terminal-log {
+  background: #05080f;
+  border: 1px solid #1b2c47;
+  border-radius: 8px;
+  padding: 10px;
+  height: 195px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #a9d6ff;
+  white-space: pre-wrap;
+}
+.suspect-card {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.suspect-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.suspect-role { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+.meter-track {
+  height: 8px;
+  background: #08101c;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 6px 0;
+  border: 1px solid #223552;
+}
+.meter-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--red)); transition: width 0.25s; }
+.gate-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+}
+.gate-row.locked { border-color: var(--green); background: rgba(20, 56, 42, 0.35); }
+.gate-title { font-size: 12.5px; font-weight: 600; color: #eef6ff; }
+.gate-desc { font-size: 11.5px; color: var(--muted); }
+.gate-btn {
+  background: #1b2e4d;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gate-btn.locked {
+  background: #133b2c;
+  color: var(--green);
+  border-color: var(--green);
+  cursor: default;
+}
+.tribunal-box {
+  background: linear-gradient(135deg, rgba(25,20,44,0.85), rgba(11,17,30,0.95));
+  border: 1px solid #3c346e;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 8px;
+}
+.accuse-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.accuse-btn {
+  background: #231833;
+  color: #f3e8ff;
+  border: 1px solid var(--violet);
+  border-radius: 6px;
+  padding: 8px 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.accuse-btn:hover { background: #362252; }
+.ending-banner {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--cyan);
+  background: #0b182c;
+  font-size: 13px;
+}
+.ending-banner.rank-S { border-color: var(--green); background: rgba(16, 52, 38, 0.55); }
+.ending-banner.rank-A { border-color: var(--cyan); background: rgba(14, 42, 66, 0.55); }
+.ending-banner.rank-B { border-color: var(--amber); background: rgba(58, 42, 14, 0.45); }
+.ending-banner.rank-F { border-color: var(--red); background: rgba(62, 16, 26, 0.5); }
+footer {
+  margin-top: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.eco-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.eco-links a {
+  color: var(--cyan);
+  text-decoration: none;
+  font-family: var(--mono);
+  border: 1px solid #28466e;
+  background: #0d1a2e;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+.eco-links a:hover { border-color: var(--cyan); color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>SILENT TRAIL: THE ERASED REGION</h1>
+      <div class="sub">ITCH38 // AWS CloudTrail StopLogging + Unmonitored Region Shadow Role + API Gateway BOLA Forensics</div>
+    </div>
+    <div class="hud">
+      <div class="pill">ACT <strong id="hud-act">1/4</strong></div>
+      <div class="pill">CLUES <strong id="hud-clues">0/8</strong></div>
+      <div class="pill warn">CLI <strong id="hud-cli">0/6</strong></div>
+      <div class="pill good">GATES <strong id="hud-gates">0/3</strong></div>
+      <button class="ctrl-btn" id="btn-save">SAVE</button>
+      <button class="ctrl-btn" id="btn-load">LOAD</button>
+      <button class="ctrl-btn" id="btn-reset">RESET</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2><span>INVESTIGATION NARRATIVE &amp; BRANCHES</span><span id="act-label">ACT I</span></h2>
+        <div class="act-tabs" id="act-tabs"></div>
+        <div class="story-box" id="story-box"></div>
+        <div class="choices" id="choices-box"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>CLOUDTRAIL &amp; API GATEWAY BOLA FORENSICS DESK</span><span style="color:var(--muted);font-size:11px;">100% OFFLINE</span></h2>
+        <div class="view-tabs" id="view-tabs"></div>
+        <pre class="forensic-pre" id="forensic-pre"></pre>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2><span>AIR-GAPPED FORENSICS CLI TERMINAL</span><span style="color:var(--green);font-size:11px;">6 PROBES</span></h2>
+        <div class="cli-bar" id="cli-bar"></div>
+        <div class="cli-input-row">
+          <input class="cli-input" id="cli-input" placeholder="Type command (e.g. ct-trail-status) and press Enter...">
+          <button class="ctrl-btn" id="cli-run">RUN</button>
+        </div>
+        <div class="terminal-log" id="terminal-log"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>SUSPECT EXPOSURE MATRIX (3 SUSPECTS)</span><span style="color:var(--amber);font-size:11px;">LIVE TRACE</span></h2>
+        <div id="suspects-box"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>CLOUDTRAILSIEMGUARD REMEDIATION GATES</span><span id="gates-status" style="color:var(--amber);font-size:11px;">0/3 LOCKED</span></h2>
+        <div id="gates-box"></div>
+        <div class="tribunal-box">
+          <div style="font-family:var(--mono);font-size:12px;color:var(--violet);">ACT IV TRIBUNAL -- ISSUE FINAL INDICTMENT</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Identify the orchestrator behind StopLogging, the me-central-1 shadow role, and API Gateway BOLA exfiltration. Lock all 3 CloudTrailSIEMGuard gates for Rank S.</div>
+          <div class="accuse-grid" id="accuse-grid"></div>
+          <div id="ending-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div style="color:var(--muted);font-family:var(--mono);">Laabe Studio (QuanTong Master Inc) // 100% Offline Zero-CDN HTML5 Noir Engine</div>
+    <div class="eco-links">
+      <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free CloudTrail &amp; SIEM Auditor (tool_149)</a>
+      <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">CloudTrailSIEMGuard Pro CLI (LS-79)</a>
+      <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #131 Deep Dive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var SAVE_KEY = "laabe_itch38_silent_trail_v1";
+
+  var ACTS = [
+    {
+      id: 1,
+      code: "ACT I",
+      title: "02:17 UTC: The 43-Minute CloudTrail Blackout",
+      narrative: "Rain hammers the glass above SOC Deck 4. At 02:17:09 UTC, primary trail 'prod-us-east-audit' emitted a single StopLogging API event before going dark for 43 minutes. No pager fired because the SIEM ingest monitor only checked HTTP 200 delivery from the S3 log bucket -- never verifying missing digest intervals. You open the offline forensic workbench.",
+      choices: [
+        {
+          id: "c1_digest",
+          text: "Inspect S3 CloudTrail SHA-256 digest chain around 02:17 UTC",
+          clue: "CLUE-01: Log file validation was disabled on 'prod-us-east-audit', leaving a silent 43-minute gap with no broken-chain alarm.",
+          suspectDelta: { kira: 18, tomasz: 10 },
+          log: "[ACT I] Digest audit shows EnableLogFileValidation=false on prod-us-east-audit. SIEM alert silence was deliberate."
+        },
+        {
+          id: "c1_caller",
+          text: "Trace caller ARN and sourceIPAddress on the StopLogging call",
+          clue: "CLUE-02: StopLogging came from assumed role 'CloudOps-Deploy-Breakglass' via internal NAT egress 10.44.8.19 -- matching Kira Halvorsen's Terraform runner.",
+          suspectDelta: { kira: 24, devon: 6 },
+          log: "[ACT I] Caller session 'tf-drift-sync-0217' invoked cloudtrail:StopLogging from 10.44.8.19."
+        }
+      ]
+    },
+    {
+      id: 2,
+      code: "ACT II",
+      title: "The Erased Region: Shadow IAM Role in me-central-1",
+      narrative: "Primary telemetry covers us-east-1 and eu-west-1, but the organization trail has IsMultiRegionTrail=false. During the 43-minute blackout, an opt-in region -- me-central-1 -- was silently enabled and used to mint a persistent IAM shadow role ('ShadowTelemetrySyncRole') trusting external account 8841-9022-7710 with sts:AssumeRole.",
+      choices: [
+        {
+          id: "c2_region",
+          text: "Cross-check AWS Organizations opt-in region activation events",
+          clue: "CLUE-03: Account opt-in for me-central-1 was triggered 90 seconds after StopLogging; zero CloudTrail trails existed in me-central-1.",
+          suspectDelta: { kira: 22, tomasz: 12 },
+          log: "[ACT II] Unmonitored region me-central-1 hosted ShadowTelemetrySyncRole with zero regional trail coverage."
+        },
+        {
+          id: "c2_siem",
+          text: "Question SOC Engineer Tomasz Zielinski on why SIEM dropped silence alerts",
+          clue: "CLUE-04: Tomasz left a legacy EventBridge filter excluding 'StopLogging' from P1 paging during a 2027 migration -- negligent, not malicious.",
+          suspectDelta: { tomasz: 16, kira: 10 },
+          log: "[ACT II] Tomasz's SIEM EventBridge dead-letter queue held 14 unrouted CloudTrail heartbeat failures."
+        }
+      ]
+    },
+    {
+      id: 3,
+      code: "ACT III",
+      title: "API Gateway BOLA Drain on /v2/billing/invoices/{id}",
+      narrative: "With the shadow role active, the attacker bypassed the internal Kong/APISIX gateway schema check and executed 1,420 sequential GET requests against /v2/billing/invoices/{invoice_id} using a valid low-privilege JWT. Because the gateway verified token signature only -- never object ownership (OWASP API1:2023 BOLA) -- 14,800 customer ledger records were exfiltrated.",
+      choices: [
+        {
+          id: "c3_bola",
+          text: "Replay gateway access logs to correlate JWT 'sub' vs requested tenant_id",
+          clue: "CLUE-05: JWT sub='svc-audit-readonly' queried 1,420 foreign tenant invoice IDs; Kong route lacked OPA/claim ownership binding.",
+          suspectDelta: { devon: 20, kira: 18 },
+          log: "[ACT III] Confirmed BOLA exploit: 1,420 cross-tenant invoice reads returned HTTP 200 without tenant_id check."
+        },
+        {
+          id: "c3_key",
+          text: "Match KMS decrypt principal on S3 invoice archive against gateway caller",
+          clue: "CLUE-06: Only Kira Halvorsen's breakglass token held both iam:CreateRole in me-central-1 AND Kong admin-API route-override permission.",
+          suspectDelta: { kira: 28, devon: -6 },
+          log: "[ACT III] Cryptographic correlation complete: Kira Halvorsen bridged CloudTrail StopLogging, me-central-1 shadow IAM, and BOLA route bypass."
+        }
+      ]
+    },
+    {
+      id: 4,
+      code: "ACT IV",
+      title: "CloudTrailSIEMGuard Tribunal & Zero-Trust Containment",
+      narrative: "All three links of the kill chain sit on your glowing glass desk: (1) Single-region CloudTrail stopped without SCP protection, (2) Shadow IAM role planted in unmonitored region me-central-1, and (3) API Gateway BOLA cross-tenant drain masked by a muted SIEM forwarder. Lock all 3 CloudTrailSIEMGuard remediation gates, run remaining CLI proofs, and issue your final indictment.",
+      choices: [
+        {
+          id: "c4_scp",
+          text: "Verify Organization SCP denial block on cloudtrail:StopLogging & DeleteTrail",
+          clue: "CLUE-07: Drafted SCP Guardrail denying StopLogging, DeleteTrail, and UpdateTrail across all non-root principals.",
+          suspectDelta: { kira: 8 },
+          log: "[ACT IV] SCP tamper-resistance policy staged for organization-wide deployment."
+        },
+        {
+          id: "c4_tribunal",
+          text: "Freeze ShadowTelemetrySyncRole sessions and present evidence to CISO board",
+          clue: "CLUE-08: Revoked active STS sessions for ShadowTelemetrySyncRole and sealed forensic evidence bundle.",
+          suspectDelta: { kira: 10 },
+          log: "[ACT IV] Shadow sessions terminated. Tribunal ready for formal indictment below."
+        }
+      ]
+    }
+  ];
+
+  var FORENSIC_VIEWS = [
+    {
+      id: "cloudtrail",
+      label: "CloudTrail StopLogging",
+      content: [
+        "=== AWS CLOUDTRAIL EVENT RECORD (LAST EVENT BEFORE 43-MIN BLACKOUT) ===",
+        "eventTime:         2028-03-17T02:17:09Z",
+        "eventSource:       cloudtrail.amazonaws.com",
+        "eventName:         StopLogging",
+        "awsRegion:         us-east-1",
+        "sourceIPAddress:   10.44.8.19  (terraform-drift-runner-prod)",
+        "userIdentity.arn:  arn:aws:sts::190488210044:assumed-role/CloudOps-Deploy-Breakglass/tf-drift-sync-0217",
+        "requestParameters: { \"name\": \"prod-us-east-audit\" }",
+        "",
+        "[AUDIT FINDING CT-001 CRITICAL] IsMultiRegionTrail = false",
+        "[AUDIT FINDING CT-002 HIGH]     LogFileValidationEnabled = false",
+        "[AUDIT FINDING CT-003 CRITICAL] No Organization SCP blocking cloudtrail:StopLogging"
+      ].join("\n")
+    },
+    {
+      id: "blindspot",
+      label: "Unmonitored Regions",
+      content: [
+        "=== MULTI-REGION CLOUDTRAIL COVERAGE MATRIX ===",
+        "us-east-1      | TRAIL: prod-us-east-audit | STATUS: STOPPED (02:17-03:00 UTC)",
+        "eu-west-1      | TRAIL: prod-eu-audit      | STATUS: LOGGING (No Digest)",
+        "ap-northeast-1 | TRAIL: NONE               | STATUS: BLINDSPOT",
+        "me-central-1   | TRAIL: NONE (OPT-IN NEW)  | STATUS: CRITICAL SHADOW ACTIVITY!",
+        "",
+        ">>> DETECTED IN me-central-1 (02:18:41 UTC):",
+        "    iam:CreateRole -> arn:aws:iam::190488210044:role/ShadowTelemetrySyncRole",
+        "    TrustPolicy Principal: arn:aws:iam::884190227710:root (EXTERNAL ACCOUNT!)",
+        "    Attached Policy: arn:aws:iam::aws:policy/ReadOnlyAccess + custom-kms-decrypt"
+      ].join("\n")
+    },
+    {
+      id: "bola",
+      label: "API Gateway BOLA",
+      content: [
+        "=== KONG / APISIX API GATEWAY ACCESS TRACE (OWASP API1:2023 BOLA) ===",
+        "Route:        GET /v2/billing/invoices/{invoice_id}",
+        "Auth Plugin:  jwt (RS256 signature valid, NO tenant_id claim match!)",
+        "Caller sub:   svc-audit-readonly (tenant_id=T-0091)",
+        "",
+        "02:24:01Z  GET /v2/billing/invoices/INV-10001  owner=T-4402  HTTP 200  18.4KB",
+        "02:24:02Z  GET /v2/billing/invoices/INV-10002  owner=T-4409  HTTP 200  21.1KB",
+        "02:24:03Z  GET /v2/billing/invoices/INV-10003  owner=T-5120  HTTP 200  19.7KB",
+        "... [1,417 additional cross-tenant sequential IDs exfiltrated] ...",
+        "",
+        "[AUDIT FINDING API-BOLA-01 CRITICAL] Missing object-level authorization binding",
+        "[AUDIT FINDING API-RATE-02 HIGH]     Gateway route override disabled per-subject rate limit"
+      ].join("\n")
+    },
+    {
+      id: "siem",
+      label: "SIEM Forwarder Diff",
+      content: [
+        "=== SIEM EVENTBRIDGE / S3 INGESTION PIPELINE AUDIT ===",
+        "Forwarder Rule:   soc-cloudtrail-p1-router",
+        "Filter Pattern:   { \"detail\": { \"eventName\": [{ \"anything-but\": [\"StopLogging\", \"UpdateTrail\"] }] } }",
+        "Dead-Letter Queue: sqs://soc-siem-dlq-prod (14 UNPROCESSED HEARTBEAT ALERTS)",
+        "KMS Key Policy:   cloudtrail-s3-archive-key (No Condition on aws:PrincipalOrgID)",
+        "",
+        "[CONCLUSION] Legacy exclusion filter hid StopLogging; DLQ had zero CloudWatch alarm."
+      ].join("\n")
+    }
+  ];
+
+  var CLI_PROBES = [
+    {
+      cmd: "ct-trail-status",
+      desc: "Inspect CloudTrail multi-region & digest status",
+      out: "[ct-trail-status] prod-us-east-audit: IsLogging=FALSE (stopped 02:17:09Z) | IsMultiRegionTrail=FALSE | LogFileValidation=FALSE | KMSKeyId=NONE -> CRITICAL TAMPER EXPOSURE.",
+      suspectDelta: { kira: 10 }
+    },
+    {
+      cmd: "region-blindspot-scan",
+      desc: "Scan all 28 AWS regions for unmonitored opt-ins",
+      out: "[region-blindspot-scan] 26 regions unmonitored! Active shadow activity found in me-central-1 (enabled 02:18:39Z) with zero CloudTrail trail attached.",
+      suspectDelta: { kira: 12 }
+    },
+    {
+      cmd: "sts-shadow-role-diff",
+      desc: "Diff IAM trust policies against Git baseline",
+      out: "[sts-shadow-role-diff] DRIFT ALERT: Role 'ShadowTelemetrySyncRole' created out-of-band in me-central-1 trusting external account 884190227710 with kms:Decrypt.",
+      suspectDelta: { kira: 14 }
+    },
+    {
+      cmd: "s3-log-digest-verify",
+      desc: "Verify CloudTrail S3 SHA-256 digest continuity",
+      out: "[s3-log-digest-verify] FAIL: Zero digest files found for 2028-03-17 02:00Z-03:00Z. Bucket lacks Object Lock (WORM) compliance mode.",
+      suspectDelta: { tomasz: 8, kira: 6 }
+    },
+    {
+      cmd: "apigw-bola-replay",
+      desc: "Replay /v2/billing/invoices/{id} for BOLA violation",
+      out: "[apigw-bola-replay] VULNERABLE (OWASP API1:2023): Token tenant=T-0091 fetched owner=T-4402 with HTTP 200. Admin override signed by Kira's breakglass session.",
+      suspectDelta: { kira: 12, devon: 8 }
+    },
+    {
+      cmd: "siem-forwarder-audit",
+      desc: "Audit SIEM EventBridge filter & DLQ depth",
+      out: "[siem-forwarder-audit] WARNING: Filter explicitly ignored StopLogging; SQS DLQ holds 14 dropped heartbeat failures from 02:17-03:00 UTC.",
+      suspectDelta: { tomasz: 10 }
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "kira",
+      name: "Kira Halvorsen",
+      role: "Principal Cloud Platform Architect",
+      baseExposure: 26,
+      note: "Controls Terraform breakglass IAM roles, AWS Org opt-in regions, and Kong Admin API emergency bypasses."
+    },
+    {
+      id: "devon",
+      name: "Devon Marchetti",
+      role: "Lead API Gateway & Kong Maintainer",
+      baseExposure: 18,
+      note: "Authored the /v2/billing OpenAPI spec without OPA object-ownership checks, but lacked AWS Org breakglass access."
+    },
+    {
+      id: "tomasz",
+      name: "Tomasz Zielinski",
+      role: "SOC SIEM Pipeline Engineer",
+      baseExposure: 15,
+      note: "Left a stale EventBridge exclusion rule on StopLogging during a 2027 migration; zero access to billing APIs."
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_trail",
+      title: "Gate 1: Multi-Region Org Trail + SHA-256 Digest + S3 Object Lock",
+      desc: "Enforce IsMultiRegionTrail=true, EnableLogFileValidation=true, and WORM retention across all 28 regions."
+    },
+    {
+      id: "gate_scp",
+      title: "Gate 2: Organization SCP Deny StopLogging & Opt-In Region Guard",
+      desc: "Deny cloudtrail:StopLogging, DeleteTrail, and unauthorized account:EnableRegion via AWS Organizations SCP."
+    },
+    {
+      id: "gate_bola",
+      title: "Gate 3: API Gateway BOLA Tenant-Claim Binding + SIEM Heartbeat Alarm",
+      desc: "Bind JWT tenant_id to resource ownership in Kong/APISIX and page P1 on 5-minute CloudTrail digest silence."
+    }
+  ];
+
+  function freshState() {
+    return {
+      act: 1,
+      view: "cloudtrail",
+      choicesDone: [],
+      clues: [],
+      cliRan: [],
+      gatesLocked: [],
+      exposure: { kira: 26, devon: 18, tomasz: 15 },
+      logs: [
+        "[BOOT] Silent Trail: The Erased Region (ITCH38) -- Offline Forensics Workbench Initialized.",
+        "[ALERT] 02:17:09 UTC: CloudTrail 'prod-us-east-audit' emitted StopLogging. Begin investigation."
+      ],
+      ending: null
+    };
+  }
+
+  var state = freshState();
+
+  function clamp(v) {
+    return Math.max(0, Math.min(100, v));
+  }
+
+  function appendLog(line) {
+    state.logs.push(line);
+    if (state.logs.length > 60) {
+      state.logs = state.logs.slice(-60);
+    }
+  }
+
+  function applyDeltas(deltas) {
+    if (!deltas) return;
+    Object.keys(deltas).forEach(function (k) {
+      if (typeof state.exposure[k] === "number") {
+        state.exposure[k] = clamp(state.exposure[k] + deltas[k]);
+      }
+    });
+  }
+
+  function pickChoice(choice) {
+    if (state.choicesDone.indexOf(choice.id) === -1) {
+      state.choicesDone.push(choice.id);
+      if (choice.clue && state.clues.indexOf(choice.clue) === -1) {
+        state.clues.push(choice.clue);
+      }
+      applyDeltas(choice.suspectDelta);
+      appendLog(choice.log);
+      // Auto-advance hint when both choices in an act are completed
+      var curActObj = ACTS[state.act - 1];
+      var allDone = curActObj.choices.every(function (c) {
+        return state.choicesDone.indexOf(c.id) !== -1;
+      });
+      if (allDone && state.act < 4) {
+        state.act += 1;
+        appendLog("[PROGRESSION] Act unlocked -> " + ACTS[state.act - 1].code + ": " + ACTS[state.act - 1].title);
+      }
+    } else {
+      appendLog("[INFO] Lead already documented: " + choice.id);
+    }
+    render();
+  }
+
+  function runCli(rawCmd) {
+    var cmd = (rawCmd || "").trim().toLowerCase();
+    if (!cmd) return;
+    if (cmd === "help") {
+      appendLog("$ help -> Available probes: " + CLI_PROBES.map(function (p) { return p.cmd; }).join(", "));
+      render();
+      return;
+    }
+    var probe = null;
+    for (var i = 0; i < CLI_PROBES.length; i++) {
+      if (CLI_PROBES[i].cmd === cmd) {
+        probe = CLI_PROBES[i];
+        break;
+      }
+    }
+    if (!probe) {
+      appendLog("$ " + cmd + " -> Unknown command. Type 'help' or click a probe button above.");
+      render();
+      return;
+    }
+    appendLog("$ " + probe.cmd);
+    appendLog(probe.out);
+    if (state.cliRan.indexOf(probe.cmd) === -1) {
+      state.cliRan.push(probe.cmd);
+      applyDeltas(probe.suspectDelta);
+    }
+    render();
+  }
+
+  function toggleGate(gateId) {
+    if (state.gatesLocked.indexOf(gateId) === -1) {
+      state.gatesLocked.push(gateId);
+      appendLog("[CLOUDTRAILSIEMGUARD] Enforced remediation gate: " + gateId + " (" + state.gatesLocked.length + "/3 locked).");
+      render();
+    }
+  }
+
+  function indict(suspectId) {
+    var cluesN = state.clues.length;
+    var cliN = state.cliRan.length;
+    var gatesN = state.gatesLocked.length;
+    var rank = "F";
+    var title = "";
+    var summary = "";
+
+    if (suspectId !== "kira") {
+      rank = "F";
+      title = "RANK F -- WRONGFUL INDICTMENT (SHADOW ROLE SURVIVES)";
+      summary = "You indicted the wrong engineer (" + suspectId.toUpperCase() + "). While DevSecOps disputed the warrant, Kira Halvorsen used ShadowTelemetrySyncRole in me-central-1 to rotate KMS keys and wipe the remaining BOLA gateway logs. Reset or Load to re-examine the cryptographic trail.";
+    } else if (gatesN === 3 && cluesN >= 6 && cliN >= 5) {
+      rank = "S";
+      title = "RANK S -- PERFECT ZERO-TRUST CONTAINMENT (ERASED REGION SEALED)";
+      summary = "Textbook forensic victory! You proved Kira Halvorsen orchestrated cloudtrail:StopLogging, spun up ShadowTelemetrySyncRole in unmonitored me-central-1, and bypassed Kong/APISIX BOLA checks -- AND you locked all 3 CloudTrailSIEMGuard gates to immunize all 28 AWS regions permanently.";
+    } else if (gatesN >= 2 && (cluesN >= 4 || cliN >= 3)) {
+      rank = "A";
+      title = "RANK A -- CULPRIT EXPOSED (PARTIAL GUARDRAIL HARDENING)";
+      summary = "You accurately indicted Kira Halvorsen and revoked ShadowTelemetrySyncRole, stopping the invoice drain. However, " + (3 - gatesN) + " CloudTrailSIEMGuard gate(s) remain open; lock all 3 gates and run 5+ CLI probes for Rank S.";
+    } else {
+      rank = "B";
+      title = "RANK B -- HASTY ARREST (INSUFFICIENT FORENSIC CHAIN)";
+      summary = "You named Kira Halvorsen correctly, but the board flagged incomplete evidence (" + cluesN + "/8 clues, " + cliN + "/6 CLI probes, " + gatesN + "/3 gates). Complete the remaining forensic checks and enforce all 3 CloudTrailSIEMGuard gates for an airtight case.";
+    }
+
+    state.ending = { rank: rank, title: title, summary: summary, accused: suspectId };
+    appendLog("[TRIBUNAL] Final verdict issued: " + title);
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-act").textContent = state.act + "/4";
+    document.getElementById("hud-clues").textContent = state.clues.length + "/8";
+    document.getElementById("hud-cli").textContent = state.cliRan.length + "/6";
+    document.getElementById("hud-gates").textContent = state.gatesLocked.length + "/3";
+    document.getElementById("gates-status").textContent = state.gatesLocked.length + "/3 LOCKED";
+
+    var curAct = ACTS[state.act - 1];
+    document.getElementById("act-label").textContent = curAct.code;
+
+    // Act tabs
+    var actTabs = document.getElementById("act-tabs");
+    actTabs.innerHTML = "";
+    ACTS.forEach(function (a) {
+      var b = document.createElement("button");
+      b.className = "tab-btn" + (a.id === state.act ? " active" : "");
+      b.textContent = a.code + ": " + a.title.split(":")[0];
+      b.addEventListener("click", function () {
+        state.act = a.id;
+        render();
+      });
+      actTabs.appendChild(b);
+    });
+
+    // Story box
+    var storyBox = document.getElementById("story-box");
+    storyBox.innerHTML = "";
+    var tag = document.createElement("div");
+    tag.className = "act-tag";
+    tag.textContent = curAct.code + " // " + curAct.title;
+    var p = document.createElement("div");
+    p.textContent = curAct.narrative;
+    storyBox.appendChild(tag);
+    storyBox.appendChild(p);
+
+    // Choices
+    var choicesBox = document.getElementById("choices-box");
+    choicesBox.innerHTML = "";
+    curAct.choices.forEach(function (ch) {
+      var done = state.choicesDone.indexOf(ch.id) !== -1;
+      var btn = document.createElement("button");
+      btn.className = "choice-btn" + (done ? " done" : "");
+      btn.textContent = (done ? "[VERIFIED] " : "[INVESTIGATE] ") + ch.text;
+      btn.addEventListener("click", function () { pickChoice(ch); });
+      choicesBox.appendChild(btn);
+    });
+
+    // Forensic views
+    var viewTabs = document.getElementById("view-tabs");
+    viewTabs.innerHTML = "";
+    var activeViewContent = FORENSIC_VIEWS[0].content;
+    FORENSIC_VIEWS.forEach(function (v) {
+      var b = document.createElement("button");
+      b.className = "tab-btn" + (v.id === state.view ? " active" : "");
+      b.textContent = v.label;
+      if (v.id === state.view) activeViewContent = v.content;
+      b.addEventListener("click", function () {
+        state.view = v.id;
+        render();
+      });
+      viewTabs.appendChild(b);
+    });
+    document.getElementById("forensic-pre").textContent = activeViewContent;
+
+    // CLI chips
+    var cliBar = document.getElementById("cli-bar");
+    cliBar.innerHTML = "";
+    CLI_PROBES.forEach(function (pr) {
+      var ran = state.cliRan.indexOf(pr.cmd) !== -1;
+      var chip = document.createElement("button");
+      chip.className = "cli-chip" + (ran ? " ran" : "");
+      chip.title = pr.desc;
+      chip.textContent = (ran ? "[OK] " : "$ ") + pr.cmd;
+      chip.addEventListener("click", function () { runCli(pr.cmd); });
+      cliBar.appendChild(chip);
+    });
+
+    var term = document.getElementById("terminal-log");
+    term.textContent = state.logs.join("\n");
+    term.scrollTop = term.scrollHeight;
+
+    // Suspects matrix
+    var suspBox = document.getElementById("suspects-box");
+    suspBox.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      var exp = state.exposure[s.id] || 0;
+      var card = document.createElement("div");
+      card.className = "suspect-card";
+      var head = document.createElement("div");
+      head.className = "suspect-head";
+      head.innerHTML = "<span>" + s.name + "</span><span style='color:var(--amber);font-family:var(--mono);'>" + exp + "% EXPOSURE</span>";
+      var role = document.createElement("div");
+      role.className = "suspect-role";
+      role.textContent = s.role;
+      var track = document.createElement("div");
+      track.className = "meter-track";
+      var fill = document.createElement("div");
+      fill.className = "meter-fill";
+      fill.style.width = exp + "%";
+      track.appendChild(fill);
+      var note = document.createElement("div");
+      note.style.fontSize = "11.5px";
+      note.style.color = "#9bb0cc";
+      note.textContent = s.note;
+      card.appendChild(head);
+      card.appendChild(role);
+      card.appendChild(track);
+      card.appendChild(note);
+      suspBox.appendChild(card);
+    });
+
+    // Gates
+    var gatesEl = document.getElementById("gates-box");
+    gatesEl.innerHTML = "";
+    GATES.forEach(function (g) {
+      var locked = state.gatesLocked.indexOf(g.id) !== -1;
+      var row = document.createElement("div");
+      row.className = "gate-row" + (locked ? " locked" : "");
+      var info = document.createElement("div");
+      var t = document.createElement("div");
+      t.className = "gate-title";
+      t.textContent = g.title;
+      var d = document.createElement("div");
+      d.className = "gate-desc";
+      d.textContent = g.desc;
+      info.appendChild(t);
+      info.appendChild(d);
+      var btn = document.createElement("button");
+      btn.className = "gate-btn" + (locked ? " locked" : "");
+      btn.textContent = locked ? "LOCKED" : "ENFORCE";
+      btn.disabled = locked;
+      btn.addEventListener("click", function () { toggleGate(g.id); });
+      row.appendChild(info);
+      row.appendChild(btn);
+      gatesEl.appendChild(row);
+    });
+
+    // Tribunal accuse buttons
+    var accGrid = document.getElementById("accuse-grid");
+    accGrid.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      var b = document.createElement("button");
+      b.className = "accuse-btn";
+      b.textContent = "INDICT " + s.name.split(" ")[0].toUpperCase();
+      b.addEventListener("click", function () { indict(s.id); });
+      accGrid.appendChild(b);
+    });
+
+    // Ending banner
+    var endBox = document.getElementById("ending-box");
+    endBox.innerHTML = "";
+    if (state.ending) {
+      var ban = document.createElement("div");
+      ban.className = "ending-banner rank-" + state.ending.rank;
+      var et = document.createElement("div");
+      et.style.fontFamily = "var(--mono)";
+      et.style.fontWeight = "700";
+      et.style.marginBottom = "4px";
+      et.textContent = state.ending.title;
+      var es = document.createElement("div");
+      es.textContent = state.ending.summary;
+      ban.appendChild(et);
+      ban.appendChild(es);
+      endBox.appendChild(ban);
+    }
+  }
+
+  document.getElementById("cli-run").addEventListener("click", function () {
+    var inp = document.getElementById("cli-input");
+    runCli(inp.value);
+    inp.value = "";
+  });
+  document.getElementById("cli-input").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      runCli(this.value);
+      this.value = "";
+    }
+  });
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      appendLog("[SAVE] Investigation snapshot written to LocalStorage (" + SAVE_KEY + ").");
+    } catch (e) {
+      appendLog("[WARN] LocalStorage unavailable in restricted sandbox.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        appendLog("[LOAD] Restored saved investigation snapshot.");
+      } else {
+        appendLog("[LOAD] No saved snapshot found.");
+      }
+    } catch (e) {
+      appendLog("[WARN] Could not read LocalStorage snapshot.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = freshState();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

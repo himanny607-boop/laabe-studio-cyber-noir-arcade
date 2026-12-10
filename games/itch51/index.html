@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perimeter Drift: The Shadow Bucket -- Multi-Cloud FinOps &amp; VPC-SC Cyber-Noir</title>
+<style>
+  :root {
+    --bg-deep: #070b10;
+    --bg-panel: #0d141d;
+    --bg-card: #121c29;
+    --cyan: #4be3ff;
+    --cyan-dim: #1d6478;
+    --emerald: #34e89e;
+    --amber: #f6bd52;
+    --crimson: #ff4d6d;
+    --text-main: #e6eef7;
+    --text-muted: #8ea1b5;
+    --border-line: rgba(75, 227, 255, 0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: radial-gradient(circle at 18% 12%, #102436 0%, #070b10 56%, #030508 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .shell {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 18px 20px 32px;
+  }
+  header.noir-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #0d1d2c 0%, #0a121b 60%, #17141f 100%);
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    box-shadow: 0 0 28px rgba(75, 227, 255, 0.14);
+    margin-bottom: 16px;
+  }
+  .title-block h1 {
+    font-size: 1.38rem;
+    color: var(--cyan);
+    letter-spacing: 0.05em;
+  }
+  .title-block .sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .badge-51 {
+    display: inline-block;
+    padding: 3px 9px;
+    margin-right: 8px;
+    border: 1px solid var(--emerald);
+    color: #06130e;
+    background: linear-gradient(90deg, var(--emerald), var(--cyan));
+    font-weight: 700;
+    font-size: 0.72rem;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  .hud-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border-line);
+    background: #132030;
+    color: var(--cyan);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    transition: all 0.16s ease;
+  }
+  button:hover {
+    background: #1a3046;
+    border-color: var(--cyan);
+    transform: translateY(-1px);
+  }
+  button.primary {
+    background: linear-gradient(135deg, #25b884, #4be3ff);
+    color: #051018;
+    font-weight: 700;
+    border-color: var(--cyan);
+  }
+  button.danger {
+    border-color: rgba(255, 77, 109, 0.55);
+    color: #ff8ba0;
+  }
+  button.armed {
+    background: rgba(52, 232, 158, 0.18);
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+  .act-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .act-tab {
+    padding: 10px 12px;
+    text-align: left;
+    background: var(--bg-panel);
+    border: 1px solid #1e2f42;
+    border-radius: 8px;
+    color: var(--text-muted);
+  }
+  .act-tab.active {
+    border-color: var(--cyan);
+    background: linear-gradient(180deg, #12273a 0%, #0d141d 100%);
+    color: var(--cyan);
+  }
+  .act-tab strong { display: block; font-size: 0.82rem; }
+  .act-tab span { font-size: 0.71rem; opacity: 0.85; }
+  .grid-main {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .grid-main { grid-template-columns: 1fr; }
+    .act-tabs { grid-template-columns: repeat(2, 1fr); }
+  }
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-line);
+    border-radius: 10px;
+    padding: 15px 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 0.94rem;
+    color: var(--amber);
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid rgba(246, 189, 82, 0.2);
+    padding-bottom: 6px;
+  }
+  .story-box {
+    font-size: 0.84rem;
+    color: var(--text-main);
+    background: var(--bg-card);
+    border-left: 3px solid var(--cyan);
+    padding: 12px 14px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 640px) {
+    .probe-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .probe-btn.done {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: rgba(52, 232, 158, 0.1);
+  }
+  .cli-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .cli-input-row input {
+    flex: 1;
+    background: #060a0f;
+    border: 1px solid #264159;
+    color: var(--emerald);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.8rem;
+  }
+  .terminal {
+    background: #05080c;
+    border: 1px solid #1d3347;
+    border-radius: 8px;
+    padding: 12px;
+    height: 295px;
+    overflow-y: auto;
+    font-size: 0.77rem;
+    white-space: pre-wrap;
+    color: #b7d7ec;
+  }
+  .term-cmd { color: var(--cyan); font-weight: 700; }
+  .term-alert { color: var(--crimson); }
+  .term-ok { color: var(--emerald); }
+  .term-warn { color: var(--amber); }
+  .suspect-item {
+    background: var(--bg-card);
+    border: 1px solid #1f3246;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .suspect-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+  }
+  .suspect-role { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 6px; }
+  .bar-track {
+    height: 8px;
+    background: #080e14;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--crimson));
+    transition: width 0.3s ease;
+  }
+  .tags-line { font-size: 0.7rem; color: var(--cyan); }
+  .gate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid #1f3246;
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 0.77rem;
+  }
+  .tribunal-panel {
+    background: linear-gradient(135deg, #131c2b 0%, #101620 100%);
+    border: 1px solid var(--amber);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .tribunal-panel select {
+    width: 100%;
+    background: #070b10;
+    color: var(--text-main);
+    border: 1px solid #2b455e;
+    border-radius: 6px;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    margin: 8px 0 10px;
+  }
+  .verdict-box {
+    margin-top: 10px;
+    padding: 11px;
+    border-radius: 6px;
+    background: #070c12;
+    border: 1px solid #243b52;
+    font-size: 0.8rem;
+    display: none;
+  }
+  .verdict-box.show { display: block; }
+  .kpi-strip {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .kpi-pill {
+    background: #0f1b28;
+    border: 1px solid #223b52;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: var(--text-main);
+  }
+  footer.promo-bar {
+    margin-top: 10px;
+    padding: 14px 18px;
+    background: #0b121a;
+    border: 1px solid var(--border-line);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.76rem;
+  }
+  footer.promo-bar a {
+    color: var(--cyan);
+    text-decoration: none;
+    border: 1px solid rgba(75, 227, 255, 0.35);
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: #102030;
+  }
+  footer.promo-bar a:hover {
+    background: #18344d;
+    color: var(--emerald);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="noir-bar">
+    <div class="title-block">
+      <h1><span class="badge-51">ITCH51</span>PERIMETER DRIFT: THE SHADOW BUCKET</h1>
+      <div class="sub">Laabe Studio Offline Multi-Cloud FinOps, GCP VPC-SC &amp; Azure Entra Forensics Noir // 100% Zero-CDN</div>
+    </div>
+    <div class="hud-controls">
+      <button id="btn-save" type="button">Save Case</button>
+      <button id="btn-load" type="button">Load Case</button>
+      <button id="btn-reset" class="danger" type="button">Reset</button>
+    </div>
+  </header>
+
+  <div class="kpi-strip">
+    <span class="kpi-pill">Probes Run: <strong id="kpi-probes">0 / 6</strong></span>
+    <span class="kpi-pill">PerimeterGuard Gates: <strong id="kpi-gates">0 / 3</strong></span>
+    <span class="kpi-pill">Active Act: <strong id="kpi-act">Act I</strong></span>
+    <span class="kpi-pill">Status: <strong id="kpi-status">INVESTIGATING</strong></span>
+  </div>
+
+  <div class="act-tabs" id="act-tabs">
+    <button class="act-tab active" data-act="0" type="button"><strong>Act I: Shadow Bucket</strong><span>02:14 UTC VPC-SC Drift</span></button>
+    <button class="act-tab" data-act="1" type="button"><strong>Act II: Entra Ghost</strong><span>CA Bypass &amp; AKS RBAC</span></button>
+    <button class="act-tab" data-act="2" type="button"><strong>Act III: FinOps Mirage</strong><span>GPU Waste &amp; Egress Bill</span></button>
+    <button class="act-tab" data-act="3" type="button"><strong>Act IV: Tribunal</strong><span>PerimeterGuard Seal</span></button>
+  </div>
+
+  <div class="grid-main">
+    <div>
+      <section class="card">
+        <h2 id="act-heading">Act I -- 02:14 UTC: The Shadow Bucket Anomaly</h2>
+        <div class="story-box" id="act-narrative"></div>
+        <div class="probe-grid" id="probe-grid"></div>
+        <div class="cli-input-row">
+          <input id="cli-input" type="text" placeholder="Type probe command (e.g. vpc-sc-trace, help) and press Enter...">
+          <button id="cli-run" class="primary" type="button">Execute CLI</button>
+        </div>
+        <div class="terminal" id="terminal"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>Suspect Dynamic Exposure Matrix (3 Principals)</h2>
+        <div id="suspect-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>PerimeterGuard Real-Time Remediation Gates (3)</h2>
+        <div id="gate-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Act IV -- Indictment &amp; Four-Ending Tribunal (S / A / B / F)</h2>
+        <div class="tribunal-panel">
+          <div style="font-size:0.78rem;color:var(--text-muted);">Select the insider architect who orchestrated the VPC-SC dry-run downgrade, Entra CA exclusion, and FinOps billing cover:</div>
+          <select id="accuse-select">
+            <option value="">-- Choose Suspect for Indictment --</option>
+            <option value="evelyn">Evelyn Park -- Principal Cloud FinOps Architect</option>
+            <option value="marcus">Marcus Vance -- GCP Platform &amp; VPC-SC Lead</option>
+            <option value="priya">Priya Nair -- Azure Entra Identity &amp; AKS Lead</option>
+          </select>
+          <button id="btn-indict" class="primary" type="button" style="width:100%;">Submit Tribunal Indictment</button>
+          <div class="verdict-box" id="verdict-box"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="promo-bar">
+    <div><strong>QuanTong Master Inc / Laabe Studio</strong> -- ITCH51 Multi-Cloud FinOps &amp; Perimeter Forensics Suite</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="https://laabe-studio.pages.dev/tools/tool_255/" target="_blank" rel="noopener noreferrer">Free VPC-SC &amp; FinOps Tool #255</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-120/" target="_blank" rel="noopener noreferrer">Pro Bundle LS-120</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-183/" target="_blank" rel="noopener noreferrer">Substack Issue #183 Dispatch</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "laabe_itch51_perimeter_drift_save_v1";
+
+  const ACTS = [
+    {
+      title: "Act I -- 02:14 UTC: The Shadow Bucket Anomaly",
+      narrative: "Rain hits the glass of the Cloud Operations War Room. At 02:14 UTC, 418 GB of regulated BigQuery billing projections vanished into an external shadow bucket (gs://qt-shadow-mirror-99) without triggering a single GCP VPC Service Controls block. Start with vpc-sc-trace and bq-acl-dump to see who switched the production perimeter to dry-run mode."
+    },
+    {
+      title: "Act II -- 02:41 UTC: Entra Conditional Access Ghost",
+      narrative: "The GCP service account key came from an Azure federated workload identity running inside an AKS cluster. Someone added a service principal to an Entra Conditional Access exclusion group and bound a wildcard ClusterRole in AKS. Run entra-ca-inspect and aks-rbac-diff to trace the cross-cloud identity pivot."
+    },
+    {
+      title: "Act III -- 03:09 UTC: The FinOps Billing Mirage",
+      narrative: "Why did nobody notice $47,800 in cross-region egress fees? Because the exfiltration bill was buried under a sudden wave of orphaned A100 GPU reservations and unattached persistent disks that flooded FinOps Slack alerts. Run finops-waste-scan and egress-cost-audit to pierce the smoke screen."
+    },
+    {
+      title: "Act IV -- 03:35 UTC: PerimeterGuard Containment & Tribunal",
+      narrative: "The shadow bucket transfer resumes in 6 minutes. Arm all three PerimeterGuard containment gates, cross-check the suspect exposure matrix, and deliver your binding tribunal indictment to earn Rank S clearance."
+    }
+  ];
+
+  const PROBES = {
+    "vpc-sc-trace": {
+      label: "vpc-sc-trace",
+      act: 0,
+      output: [
+        "[PROBE] vpc-sc-trace --perimeter=prod-ledger-sc --window=24h",
+        "  ! CRITICAL: Perimeter 'prod-ledger-sc' enforcedPolicy emptied at 01:48 UTC.",
+        "  ! CRITICAL: spec moved to dryRunSpec=true with egressPolicy allow_all_gcs_buckets=true.",
+        "  ! ACTOR: marcus.vance@qt-cloud.internal via terraform-override-token #MV-884.",
+        "  -> Evidence logged: VPC-SC Dry-Run Sabotage (Marcus Vance +38% exposure)."
+      ].join("\n"),
+      exposure: { marcus: 38, evelyn: 6, priya: 8 },
+      tag: { marcus: "VPC-SC Dry-Run Override" }
+    },
+    "bq-acl-dump": {
+      label: "bq-acl-dump",
+      act: 0,
+      output: [
+        "[PROBE] bq-acl-dump --dataset=finops_prod.settlement_lake",
+        "  ! HIGH: External dataset view granted roles/bigquery.dataViewer to allAuthenticatedUsers.",
+        "  ! HIGH: Scheduled export job 'nightly-archive-tmp' writes Parquet to gs://qt-shadow-mirror-99.",
+        "  ! CREATOR: svc-bq-bridge (impersonated by marcus.vance@qt-cloud.internal).",
+        "  -> Evidence logged: Shadow Bucket Export Pipeline (Marcus Vance +24% exposure)."
+      ].join("\n"),
+      exposure: { marcus: 24, evelyn: 12, priya: 4 },
+      tag: { marcus: "BQ Shadow Export Job" }
+    },
+    "entra-ca-inspect": {
+      label: "entra-ca-inspect",
+      act: 1,
+      output: [
+        "[PROBE] entra-ca-inspect --policy=CA001-Require-MFA-WorkloadFed",
+        "  ! CRITICAL: Group 'grp-temp-migration-bypass' excluded from CA001 at 01:55 UTC.",
+        "  ! AUDIT: Priya Nair created the empty group 14 days ago for a planned DR test;",
+        "           Marcus Vance injected svc-aks-federator into the group using PIM elevation.",
+        "  -> Evidence logged: Entra CA Exclusion Abuse (Marcus +16%, Priya +14%)."
+      ].join("\n"),
+      exposure: { marcus: 16, priya: 14, evelyn: 2 },
+      tag: { priya: "Stale DR Exclusion Group", marcus: "PIM CA Injection" }
+    },
+    "aks-rbac-diff": {
+      label: "aks-rbac-diff",
+      act: 1,
+      output: [
+        "[PROBE] aks-rbac-diff --cluster=aks-eu-finops-02 --baseline=gitops-head",
+        "  ! CRITICAL: Out-of-band ClusterRoleBinding 'crb-debug-workload-fed' bound to cluster-admin.",
+        "  ! POD: namespace=kube-system pod=egress-relay-7f9c holds GCP Workload Identity token.",
+        "  ! KUBE-AUDIT: kubectl apply signed from bastion IP assigned to Marcus Vance.",
+        "  -> Evidence logged: AKS Cluster-Admin Drift (Marcus +12%, Priya +10%)."
+      ].join("\n"),
+      exposure: { marcus: 12, priya: 10, evelyn: 4 },
+      tag: { priya: "AKS Drift Alert Missed", marcus: "Bastion Kubectl Relay" }
+    },
+    "finops-waste-scan": {
+      label: "finops-waste-scan",
+      act: 2,
+      output: [
+        "[PROBE] finops-waste-scan --clouds=gcp,azure --threshold-usd=5000",
+        "  ! WARN: 14 unattached 8TB SSD disks + 6 idle A100 nodes spun up in us-west4 ($31,400/mo).",
+        "  ! NOTE: Evelyn Park opened FinOps ticket FIN-4092 flagging the anomaly 40 minutes ago,",
+        "          proving she was hunting the waste rather than concealing it.",
+        "  -> Evidence logged: Distraction Waste Spike (Evelyn -8% suspicion, Marcus +5%)."
+      ].join("\n"),
+      exposure: { evelyn: -8, marcus: 5, priya: 2 },
+      tag: { evelyn: "Filed Ticket FIN-4092" }
+    },
+    "egress-cost-audit": {
+      label: "egress-cost-audit",
+      act: 2,
+      output: [
+        "[PROBE] egress-cost-audit --bucket=gs://qt-shadow-mirror-99 --correlate-billing",
+        "  ! CRITICAL: $47,820 multi-region egress spike tagged cost_center='gpu-training-eval'.",
+        "  ! BILLING TAG OWNER: Terraform state commit 8f3d21a authored by Marcus Vance.",
+        "  ! DEST ASN: Offshore transit bucket linked to external shell billing account.",
+        "  -> Evidence logged: Misattributed Egress Billing Tag (Marcus +15% exposure)."
+      ].join("\n"),
+      exposure: { marcus: 15, evelyn: 6, priya: 2 },
+      tag: { marcus: "Fake FinOps Cost Tag" }
+    }
+  };
+
+  const GATES = [
+    {
+      id: "gate1",
+      title: "PerimeterGuard Gate 1: Enforce VPC-SC & Lock BQ ACLs",
+      reqProbes: ["vpc-sc-trace", "bq-acl-dump"],
+      msg: "[GATE 1 ARMED] GCP VPC-SC 'prod-ledger-sc' restored to ENFORCED; public BQ view & shadow export job revoked."
+    },
+    {
+      id: "gate2",
+      title: "PerimeterGuard Gate 2: Purge Entra CA Bypass & AKS RBAC",
+      reqProbes: ["entra-ca-inspect", "aks-rbac-diff"],
+      msg: "[GATE 2 ARMED] Entra CA001 exclusion purged; AKS 'crb-debug-workload-fed' deleted and federated tokens revoked."
+    },
+    {
+      id: "gate3",
+      title: "PerimeterGuard Gate 3: FinOps Egress Kill-Switch & Bucket Quarantine",
+      reqProbes: ["finops-waste-scan", "egress-cost-audit"],
+      msg: "[GATE 3 ARMED] Shadow bucket egress quarantined; idle GPU/disk distraction resources terminated ($79.2k/mo saved)."
+    }
+  ];
+
+  const SUSPECT_BASE = {
+    evelyn: { name: "Evelyn Park", role: "Principal Cloud FinOps Architect", base: 18 },
+    marcus: { name: "Marcus Vance", role: "GCP Platform & VPC-SC Engineer", base: 12 },
+    priya: { name: "Priya Nair", role: "Azure Entra Identity & AKS Lead", base: 14 }
+  };
+
+  function defaultState() {
+    return {
+      act: 0,
+      probesRun: [],
+      gatesArmed: [],
+      logs: [
+        "[BOOT] PerimeterGuard Offline Forensics Console v5.1 initialized.",
+        "[CASE] Incident #QT-58-VPC-SC // 418 GB BigQuery Shadow Bucket Exfiltration.",
+        "[HINT] Click any of the 6 CLI probe buttons or type a command below ('help' lists all probes)."
+      ],
+      verdict: null
+    };
+  }
+
+  let state = defaultState();
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function computeSuspects() {
+    const res = {};
+    Object.keys(SUSPECT_BASE).forEach(function (id) {
+      res[id] = {
+        name: SUSPECT_BASE[id].name,
+        role: SUSPECT_BASE[id].role,
+        score: SUSPECT_BASE[id].base,
+        tags: []
+      };
+    });
+    state.probesRun.forEach(function (cmd) {
+      const p = PROBES[cmd];
+      if (!p) return;
+      Object.keys(p.exposure).forEach(function (sid) {
+        res[sid].score = clamp(res[sid].score + p.exposure[sid], 0, 100);
+      });
+      Object.keys(p.tag).forEach(function (sid) {
+        res[sid].tags.push(p.tag[sid]);
+      });
+    });
+    return res;
+  }
+
+  function appendLog(line) {
+    state.logs.push(line);
+    if (state.logs.length > 140) {
+      state.logs = state.logs.slice(-140);
+    }
+  }
+
+  function runProbe(cmdRaw) {
+    const cmd = String(cmdRaw || "").trim().toLowerCase();
+    if (!cmd) return;
+    if (cmd === "help") {
+      appendLog("$ help\nAvailable offline CLI probes: " + Object.keys(PROBES).join(", "));
+      render();
+      return;
+    }
+    const probe = PROBES[cmd];
+    if (!probe) {
+      appendLog("$ " + cmd + "\n[ERR] Unknown command. Type 'help' or click a probe button.");
+      render();
+      return;
+    }
+    if (state.probesRun.indexOf(cmd) === -1) {
+      state.probesRun.push(cmd);
+    }
+    appendLog("$ " + cmd + "\n" + probe.output);
+    if (state.probesRun.length >= 2 && state.act === 0) state.act = 1;
+    if (state.probesRun.length >= 4 && state.act === 1) state.act = 2;
+    if (state.probesRun.length === 6 && state.act < 3) state.act = 3;
+    render();
+  }
+
+  function toggleGate(gateId) {
+    const gate = GATES.find(function (g) { return g.id === gateId; });
+    if (!gate) return;
+    if (state.gatesArmed.indexOf(gateId) !== -1) {
+      appendLog("[INFO] " + gate.title + " is already armed.");
+      render();
+      return;
+    }
+    const missing = gate.reqProbes.filter(function (p) { return state.probesRun.indexOf(p) === -1; });
+    if (missing.length > 0) {
+      appendLog("[BLOCKED] Cannot arm " + gate.title + " yet. Run required probes first: " + missing.join(", "));
+      render();
+      return;
+    }
+    state.gatesArmed.push(gateId);
+    appendLog(gate.msg);
+    render();
+  }
+
+  function submitIndictment() {
+    const accused = document.getElementById("accuse-select").value;
+    if (!accused) {
+      appendLog("[TRIBUNAL] Select a suspect before submitting your indictment.");
+      render();
+      return;
+    }
+    const probes = state.probesRun.length;
+    const gates = state.gatesArmed.length;
+    let rank = "F";
+    let headline = "";
+    let detail = "";
+
+    if (accused === "marcus" && probes === 6 && gates === 3) {
+      rank = "S";
+      headline = "RANK S -- SOVEREIGN PERIMETER SEALED";
+      detail = "Flawless multi-cloud forensics! You caught Marcus Vance across all 6 CLI probes, armed all 3 PerimeterGuard gates, locked down GCP VPC-SC, purged the Entra CA bypass, and recovered $79.2k/mo in FinOps waste.";
+    } else if (accused === "marcus" && probes >= 4 && gates >= 2) {
+      rank = "A";
+      headline = "RANK A -- INSIDER INDICTED, PARTIAL HARDENING";
+      detail = "You correctly indicted Marcus Vance with solid multi-cloud evidence, though at least one CLI probe or PerimeterGuard gate remained unsealed before tribunal close.";
+    } else if (accused === "marcus") {
+      rank = "B";
+      headline = "RANK B -- RIGHT SUSPECT, THIN CHAIN OF CUSTODY";
+      detail = "Marcus Vance was the mastermind, but insufficient forensic probes or unarmed PerimeterGuard gates allowed partial data leakage before containment completed.";
+    } else {
+      rank = "F";
+      headline = "RANK F -- WRONGFUL INDICTMENT & PERIMETER BREACH";
+      detail = "While the wrong engineer faced review, Marcus Vance completed the shadow bucket transfer through the dry-run VPC-SC perimeter. Run all 6 probes and re-examine the billing & PIM trails.";
+    }
+
+    state.verdict = { rank: rank, headline: headline, detail: detail, accused: accused };
+    appendLog("[TRIBUNAL VERDICT] " + headline + " -- " + detail);
+    render();
+  }
+
+  function saveCase() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      appendLog("[STORAGE] Case state saved to LocalStorage (" + STORAGE_KEY + ").");
+    } catch (e) {
+      appendLog("[STORAGE] LocalStorage unavailable in this sandbox.");
+    }
+    render();
+  }
+
+  function loadCase() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        appendLog("[STORAGE] No saved case found in LocalStorage.");
+      } else {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.probesRun) && Array.isArray(parsed.gatesArmed)) {
+          state = parsed;
+          appendLog("[STORAGE] Restored saved investigation state.");
+        }
+      }
+    } catch (e) {
+      appendLog("[STORAGE] Failed to load saved case.");
+    }
+    render();
+  }
+
+  function resetCase() {
+    state = defaultState();
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      // ignore sandbox errors
+    }
+    document.getElementById("accuse-select").value = "";
+    render();
+  }
+
+  function render() {
+    document.getElementById("kpi-probes").textContent = state.probesRun.length + " / 6";
+    document.getElementById("kpi-gates").textContent = state.gatesArmed.length + " / 3";
+    document.getElementById("kpi-act").textContent = ["Act I", "Act II", "Act III", "Act IV"][state.act] || "Act I";
+    document.getElementById("kpi-status").textContent = state.verdict ? ("CLOSED [" + state.verdict.rank + "]") : "INVESTIGATING";
+
+    document.querySelectorAll(".act-tab").forEach(function (btn) {
+      const idx = Number(btn.getAttribute("data-act"));
+      btn.classList.toggle("active", idx === state.act);
+    });
+
+    const curAct = ACTS[state.act] || ACTS[0];
+    document.getElementById("act-heading").textContent = curAct.title;
+    document.getElementById("act-narrative").textContent = curAct.narrative;
+
+    const probeGrid = document.getElementById("probe-grid");
+    probeGrid.innerHTML = "";
+    Object.keys(PROBES).forEach(function (cmd) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const done = state.probesRun.indexOf(cmd) !== -1;
+      btn.className = "probe-btn" + (done ? " done" : "");
+      btn.textContent = (done ? "[OK] " : "> ") + cmd;
+      btn.addEventListener("click", function () { runProbe(cmd); });
+      probeGrid.appendChild(btn);
+    });
+
+    const term = document.getElementById("terminal");
+    term.textContent = state.logs.join("\n\n");
+    term.scrollTop = term.scrollHeight;
+
+    const suspects = computeSuspects();
+    const sList = document.getElementById("suspect-list");
+    sList.innerHTML = "";
+    Object.keys(suspects).forEach(function (sid) {
+      const s = suspects[sid];
+      const div = document.createElement("div");
+      div.className = "suspect-item";
+      const tagsText = s.tags.length ? ("Evidence: " + s.tags.join(" | ")) : "No direct evidence logged yet.";
+      div.innerHTML =
+        '<div class="suspect-head"><strong>' + s.name + '</strong><span>Exposure: ' + s.score + '%</span></div>' +
+        '<div class="suspect-role">' + s.role + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + s.score + '%"></div></div>' +
+        '<div class="tags-line">' + tagsText + '</div>';
+      sList.appendChild(div);
+    });
+
+    const gList = document.getElementById("gate-list");
+    gList.innerHTML = "";
+    GATES.forEach(function (g) {
+      const armed = state.gatesArmed.indexOf(g.id) !== -1;
+      const row = document.createElement("div");
+      row.className = "gate-row";
+      const label = document.createElement("div");
+      label.innerHTML = "<strong>" + g.title + "</strong><div style='font-size:0.7rem;color:var(--text-muted);'>Requires: " + g.reqProbes.join(" + ") + "</div>";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = armed ? "armed" : "";
+      btn.textContent = armed ? "ARMED" : "Arm Gate";
+      btn.addEventListener("click", function () { toggleGate(g.id); });
+      row.appendChild(label);
+      row.appendChild(btn);
+      gList.appendChild(row);
+    });
+
+    const vbox = document.getElementById("verdict-box");
+    if (state.verdict) {
+      vbox.className = "verdict-box show";
+      vbox.innerHTML = "<strong style='color:var(--emerald);'>" + state.verdict.headline + "</strong><div style='margin-top:6px;'>" + state.verdict.detail + "</div>";
+    } else {
+      vbox.className = "verdict-box";
+      vbox.textContent = "";
+    }
+  }
+
+  document.querySelectorAll(".act-tab").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.act = Number(btn.getAttribute("data-act")) || 0;
+      render();
+    });
+  });
+
+  document.getElementById("cli-run").addEventListener("click", function () {
+    const inp = document.getElementById("cli-input");
+    runProbe(inp.value);
+    inp.value = "";
+  });
+
+  document.getElementById("cli-input").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      runProbe(ev.target.value);
+      ev.target.value = "";
+    }
+  });
+
+  document.getElementById("btn-indict").addEventListener("click", submitIndictment);
+  document.getElementById("btn-save").addEventListener("click", saveCase);
+  document.getElementById("btn-load").addEventListener("click", loadCase);
+  document.getElementById("btn-reset").addEventListener("click", resetCase);
+
+  render();
+})();
+</script>
+</body>
+</html>

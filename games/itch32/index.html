@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phantom CA: The Forged Chain // ITCH32 Cyber-Noir TLS Forensics</title>
+<style>
+:root {
+  --bg: #070b12;
+  --panel: #0d1522;
+  --panel2: #111d30;
+  --border: #1e3352;
+  --accent: #38bdf8;
+  --amber: #f59e0b;
+  --danger: #f43f5e;
+  --ok: #10b981;
+  --text: #e2ecf8;
+  --muted: #8aa2c0;
+  --mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(circle at 18% 10%, #102038 0%, #070b12 58%);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: rgba(11, 19, 32, 0.94);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand h1 {
+  font-size: 18px;
+  letter-spacing: 0.8px;
+  color: #f8fafc;
+}
+.brand h1 span { color: var(--accent); }
+.brand p { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.hud {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pill {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+.pill.warn { color: var(--amber); border-color: #6b4b12; }
+.pill.safe { color: var(--ok); border-color: #13543d; }
+button {
+  background: #13253e;
+  color: var(--text);
+  border: 1px solid #2a4b78;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-family: var(--mono);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+button:hover { background: #1c365a; border-color: var(--accent); }
+button.primary { background: #0e3a5c; border-color: var(--accent); color: #e0f2fe; }
+button.danger { background: #471222; border-color: var(--danger); color: #ffe4e6; }
+button.armed { background: #0d3d2f; border-color: var(--ok); color: #d1fae5; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 1.15fr 0.85fr;
+  gap: 14px;
+  padding: 14px 18px;
+  max-width: 1520px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 1120px) {
+  main { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.card-head {
+  padding: 10px 14px;
+  background: var(--panel2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+.card-body {
+  padding: 14px;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.act-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+.scene-title { font-size: 17px; color: #f8fafc; margin-bottom: 6px; }
+.narrative {
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: #cddbeb;
+}
+.narrative p { margin-bottom: 8px; }
+.choices { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.choice-btn {
+  text-align: left;
+  padding: 10px 12px;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.4;
+  background: #102037;
+}
+.choice-btn strong { color: var(--accent); font-family: var(--mono); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button.active { background: #0d3a58; border-color: var(--accent); color: #fff; }
+.forensic-view {
+  background: #060a10;
+  border: 1px solid #1b2f4d;
+  border-radius: 8px;
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b9d4f0;
+  white-space: pre-wrap;
+  min-height: 225px;
+}
+.hl-bad { color: #fb7185; font-weight: bold; }
+.hl-ok { color: #34d399; font-weight: bold; }
+.hl-warn { color: #fbbf24; font-weight: bold; }
+.hl-cyan { color: #38bdf8; }
+.cli-box {
+  background: #05080d;
+  border: 1px solid #1a2d4a;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cli-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.cli-log {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #9ed0ff;
+  max-height: 175px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  border-top: 1px dashed #1c3150;
+  padding-top: 8px;
+}
+.suspect-item {
+  background: #0a121f;
+  border: 1px solid #1a2c47;
+  border-radius: 8px;
+  padding: 10px;
+}
+.suspect-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.suspect-role { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; font-family: var(--mono); }
+.meter {
+  height: 8px;
+  background: #132238;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #f43f5e);
+  transition: width 0.25s ease;
+}
+.gate-item {
+  background: #0a1421;
+  border: 1px solid #1c3252;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gate-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gate-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.evidence-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ev-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+  padding: 3px 7px;
+  border-radius: 4px;
+}
+.verdict-box {
+  background: #0a192b;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px;
+}
+.verdict-grade {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ok);
+  margin-bottom: 6px;
+}
+footer {
+  padding: 10px 18px;
+  background: #080f1a;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+footer a {
+  color: var(--accent);
+  text-decoration: none;
+  font-family: var(--mono);
+}
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>PHANTOM CA: <span>THE FORGED CHAIN</span></h1>
+    <p>ITCH32 // 100% Offline Cyber-Noir X.509 &amp; DNSSEC RRSIG Incident Lab // Laabe Studio</p>
+  </div>
+  <div class="hud">
+    <span class="pill" id="hudAct">ACT 1 / 4</span>
+    <span class="pill warn" id="hudClock">T-MINUS 08:40</span>
+    <span class="pill" id="hudEvidence">CLUES 0 / 6</span>
+    <span class="pill safe" id="hudGates">GATES 0 / 3</span>
+    <button id="btnSave" title="Save to LocalStorage">SAVE</button>
+    <button id="btnReset" class="danger" title="Reset Investigation">NEW CASE</button>
+  </div>
+</header>
+
+<main>
+  <!-- Left Column: 4-Act Story & Branching Decisions -->
+  <section class="card">
+    <div class="card-head">
+      <span>CASE DOSSIER // SETTLEMENT-TLS-2027</span>
+      <span id="statusTag">BREACH ACTIVE</span>
+    </div>
+    <div class="card-body">
+      <div id="storyContainer"></div>
+      <div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:6px;">CAPTURED FORENSIC ARTIFACTS</div>
+        <div class="evidence-list" id="evidenceList">
+          <span style="font-size:12px;color:var(--muted);">Run CLI commands or inspect the X.509 bench to capture signed proof.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Center Column: Live X.509 / Rogue Intermediate CA / DNSSEC RRSIG Forensics Bench + CLI -->
+  <section class="card">
+    <div class="card-head">
+      <span>X.509 CHAIN &amp; DNSSEC RRSIG FORENSIC BENCH</span>
+      <span id="benchModeLabel">VIEW: CHAIN</span>
+    </div>
+    <div class="card-body">
+      <div class="tabs" id="benchTabs">
+        <button data-tab="chain" class="active">1. X.509 Chain</button>
+        <button data-tab="rogue">2. Rogue Intermediate CA</button>
+        <button data-tab="dnssec">3. DNSSEC RRSIG Diff</button>
+        <button data-tab="ctlog">4. CT Log &amp; OCSP</button>
+      </div>
+      <div class="forensic-view" id="forensicView"></div>
+
+      <div class="cli-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-family:var(--mono);font-size:11.5px;color:var(--accent);">AIR-GAPPED FORENSIC CLI (6 COMMANDS)</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">zero-network sandbox</span>
+        </div>
+        <div class="cli-btns" id="cliButtons"></div>
+        <div class="cli-log" id="cliLog">root@soc-airgap:~# ready. Select a forensic command above to inspect captured PCAP &amp; PEM artifacts.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Column: Suspect Exposure Matrix + 3 TLSChainGuard Gates -->
+  <section class="card">
+    <div class="card-head">
+      <span>SUSPECT MATRIX &amp; TLSCHAINGUARD GATES</span>
+      <span>LIVE TELEMETRY</span>
+    </div>
+    <div class="card-body">
+      <div id="suspectList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-family:var(--mono);font-size:11.5px;color:var(--ok);">TLSCHAINGUARD REMEDIATION GATES (3)</div>
+        <div id="gateList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>
+    <strong>Phantom CA: The Forged Chain (ITCH32)</strong> &mdash; Zero-CDN Offline HTML5 Edition by Laabe Studio (QuanTong Master Inc).
+  </div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;">
+    <a id="lnkTool101" href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free tool_101: X.509 &amp; TLS Chain Auditor</a>
+    <a id="lnkLS61" href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">LS-61 TLSChainGuard Pro CLI</a>
+    <a id="lnkSubstack107" href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">Substack Issue #107 Deep-Dive</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "laabe_itch32_phantom_ca_save_v1";
+
+  const SUSPECTS = [
+    {
+      id: "marcus",
+      name: "Marcus Vance",
+      role: "PKI Operations Lead (HSM & Intermediate CA Custodian)",
+      note: "Maintains the offline Root CA air-gap ceremony and internal DigiTrust cross-sign bridge."
+    },
+    {
+      id: "elena",
+      name: "Elena Koval",
+      role: "Edge DNSSEC & Anycast BGP Architect",
+      note: "Controls authoritative zone signing keys (ZSK/KSK) and CAA record deployments."
+    },
+    {
+      id: "darius",
+      name: "Darius Chen",
+      role: "Zero-Trust Ingress & Envoy mTLS Engineer",
+      note: "Owns edge proxy trust bundles, OCSP stapling cache, and CT log alert webhooks."
+    }
+  ];
+
+  const GATES = [
+    {
+      id: "gate_pin",
+      name: "Gate 1: Pin SPKI & Purge Unconstrained Intermediate",
+      desc: "Strip Phantom-Bridge-ICA-09 (CA:TRUE, pathlen:none) from Envoy trust store and enforce strict Name Constraints (.swift-clear.internal).",
+      requiredClue: "CLUE_ROGUE_ICA"
+    },
+    {
+      id: "gate_dnssec",
+      name: "Gate 2: Re-Sign DNSSEC RRSIG & Lock CAA issuewild",
+      desc: "Reject unsigned DS downgrade on edge resolver, restore valid ECDSAP256SHA256 RRSIG, and publish CAA 0 issue \"digicert.com\".",
+      requiredClue: "CLUE_DNSSEC_RRSIG"
+    },
+    {
+      id: "gate_ct_ocsp",
+      name: "Gate 3: Enforce CT SCT Quorum & Must-Staple Revocation",
+      desc: "Require 2 independent RFC 6962 SCT proofs per handshake and push OCSP Revoked response for serial 0x4F9A21C0.",
+      requiredClue: "CLUE_CT_ABSENT"
+    }
+  ];
+
+  const CLI_COMMANDS = [
+    {
+      id: "x509-chain",
+      label: "x509-chain --verify",
+      clue: "CLUE_BROKEN_CHAIN",
+      exposure: { marcus: 18, elena: 5, darius: 12 },
+      output:
+        "$ x509-chain --verify captured_wire_chain.pem\n" +
+        "[0] Leaf CN=wire.pacifica-clear.io  Serial=0x4F9A21C0  Issuer=CN=Phantom-Bridge-ICA-09\n" +
+        "[1] Interm CN=Phantom-Bridge-ICA-09  BasicConstraints=CA:TRUE (NO pathlen, NO NameConstraints!)\n" +
+        "[2] CrossSign Root=Pacifica-Legacy-Root-2019 (SHA-256 mismatch vs prod pinning policy)\n" +
+        "[ALERT] Leaf key does NOT match pinned SPKI sha256//8kQ9...vL2M. MITM proxy active!"
+    },
+    {
+      id: "ica-audit",
+      label: "ica-audit --constraints",
+      clue: "CLUE_ROGUE_ICA",
+      exposure: { marcus: 34, elena: 0, darius: 8 },
+      output:
+        "$ ica-audit --constraints phantom_bridge_ica_09.pem\n" +
+        "Subject: O=Pacifica Treasury Bridge, CN=Phantom-Bridge-ICA-09\n" +
+        "NotBefore: 2027-12-13 01:12:04 UTC (Signed 2 hours ago using HSM Slot #3)\n" +
+        "X509v3 Key Usage: Certificate Sign, CRL Sign\n" +
+        "X509v3 Name Constraints: <MISSING> -- Unrestricted wildcard issuance enabled!\n" +
+        "HSM Audit Trail: Smartcard #MV-04 (Marcus Vance) authenticated at 01:09 UTC."
+    },
+    {
+      id: "dnssec-rrsig",
+      label: "dnssec-rrsig --trace",
+      clue: "CLUE_DNSSEC_RRSIG",
+      exposure: { marcus: 8, elena: 38, darius: 5 },
+      output:
+        "$ dnssec-rrsig --trace wire.pacifica-clear.io\n" +
+        "Querying parent DS record -> KeyTag 41209 (Alg 13 ECDSAP256SHA256)\n" +
+        "[CRITICAL] Edge resolver received spoofed NSEC3 + expired RRSIG (inception 2027-11-01, sig fail!)\n" +
+        "CAA Record check: 0 issue \"letsencrypt.org\" removed; substituted with wildcard override.\n" +
+        "DNS Control Plane Token: Signed by API key ekoval-zsk-rotator from 198.51.100.44."
+    },
+    {
+      id: "ct-sct-check",
+      label: "ct-sct-check --leaf",
+      clue: "CLUE_CT_ABSENT",
+      exposure: { marcus: 15, elena: 6, darius: 32 },
+      output:
+        "$ ct-sct-check --leaf wire_leaf_0x4F9A21C0.pem\n" +
+        "Embedded X.509v3 SCT List: 0 entries found (RFC 6962 violation)\n" +
+        "TLS Extension signed_certificate_timestamp: EMPTY\n" +
+        "OCSP Stapling Status: suppressed by Envoy filter override 'skip_ct_enforce=true'\n" +
+        "Git Commit 9c441e8 (author: Darius Chen) disabled SCT verification 40 min before cutoff."
+    },
+    {
+      id: "hsm-quorum",
+      label: "hsm-quorum --log",
+      clue: "CLUE_HSM_BYPASS",
+      exposure: { marcus: 28, elena: 12, darius: 10 },
+      output:
+        "$ hsm-quorum --log --window 4h\n" +
+        "01:08:11 UTC  M-of-N Ceremony Override requested by MV-04 (Marcus Vance)\n" +
+        "01:09:45 UTC  Second Quorum Key: EK-11 (Elena Koval) remote YubiHSM proxy session!\n" +
+        "01:12:04 UTC  Signed CSR 'Phantom-Bridge-ICA-09' outside scheduled maintenance window.\n" +
+        "[FINDING] Collusion confirmed between PKI Custodian (Marcus) and DNSSEC Lead (Elena)."
+    },
+    {
+      id: "ocsp-replay",
+      label: "ocsp-replay --pcap",
+      clue: "CLUE_MITM_SINK",
+      exposure: { marcus: 14, elena: 18, darius: 24 },
+      output:
+        "$ ocsp-replay --pcap settlement_mitm_0214.pcap\n" +
+        "Observed TLS 1.3 handshake terminated at rogue Anycast POP 198.51.100.88\n" +
+        "Session tickets decrypted and re-encrypted to upstream settlement bank.\n" +
+        "Wire batch #8821 ($42.8M) IBAN destination rewritten in transit via plaintext HTTP/2 frame.\n" +
+        "Envoy alert webhook intentionally muted to /dev/null in hotfix PR #419."
+    }
+  ];
+
+  const BENCH_VIEWS = {
+    chain:
+      "<span class='hl-cyan'>=== CAPTURED TLS 1.3 HANDSHAKE CERTIFICATE CHAIN ===</span>\n" +
+      "Target Host : wire.pacifica-clear.io:443 (Settlement Gateway)\n" +
+      "Cipher Suite: TLS_AES_256_GCM_SHA384 (SNI matched)\n\n" +
+      "<span class='hl-bad'>[DEPTH 0 - LEAF CERT]</span>\n" +
+      "  Subject : CN=wire.pacifica-clear.io\n" +
+      "  Serial  : 0x4F9A21C0  (NOT in authorized PKI inventory!)\n" +
+      "  Issuer  : CN=Phantom-Bridge-ICA-09\n" +
+      "  SPKI Pin: sha256//Zf99...BAD1  <span class='hl-bad'>[MISMATCH vs sha256//8kQ9...vL2M]</span>\n\n" +
+      "<span class='hl-warn'>[DEPTH 1 - INTERMEDIATE CA]</span>\n" +
+      "  Subject : CN=Phantom-Bridge-ICA-09, O=Pacifica Treasury Bridge\n" +
+      "  BasicConstraints: CA:TRUE, pathlen:<span class='hl-bad'>UNBOUNDED</span>\n" +
+      "  NameConstraints : <span class='hl-bad'>NONE (Can sign ANY domain on Earth)</span>\n\n" +
+      "<span class='hl-ok'>[DEPTH 2 - CROSS-SIGNED ROOT]</span>\n" +
+      "  Subject : CN=Pacifica-Legacy-Root-2019 (Still present in Envoy bundle!)",
+
+    rogue:
+      "<span class='hl-cyan'>=== ROGUE INTERMEDIATE CA X.509v3 EXTENSIONS ===</span>\n" +
+      "File: phantom_bridge_ica_09.pem  |  Algorithm: ecdsa-with-SHA384\n" +
+      "Validity: 2027-12-13 01:12:04 UTC -> 2029-12-13 01:12:04 UTC\n\n" +
+      "  X509v3 Key Usage (critical):\n" +
+      "    <span class='hl-bad'>Certificate Sign, CRL Sign</span>\n" +
+      "  X509v3 Extended Key Usage: \n" +
+      "    <span class='hl-warn'>TLS Web Server Authentication, TLS Web Client Authentication</span>\n" +
+      "  X509v3 Name Constraints: \n" +
+      "    <span class='hl-bad'>ABSENT -- Policy violation SEC-PKI-004</span>\n" +
+      "  HSM Signing Quorum: \n" +
+      "    Slot #3 Key MV-04 (Marcus Vance) + Remote Proxy EK-11 (Elena Koval)\n" +
+      "  Remediation Required: \n" +
+      "    Arm <span class='hl-ok'>Gate 1 (TLSChainGuard SPKI Pin &amp; ICA Purge)</span>.",
+
+    dnssec:
+      "<span class='hl-cyan'>=== DNSSEC RRSIG &amp; CAA RECORD FORENSIC DIFF ===</span>\n" +
+      "Zone: pacifica-clear.io  |  Parent DS KeyTag: 41209\n\n" +
+      "Expected Authentic Record: \n" +
+      "  wire.pacifica-clear.io. 300 IN A     203.0.113.10\n" +
+      "  pacifica-clear.io.      300 IN CAA   0 issue \"digicert.com\"\n" +
+      "  <span class='hl-ok'>RRSIG Status: VALID (ECDSAP256SHA256, KeyTag 41209)</span>\n\n" +
+      "Observed Hijacked Edge Answer: \n" +
+      "  wire.pacifica-clear.io.  30 IN A     <span class='hl-bad'>198.51.100.88 (Rogue MITM POP)</span>\n" +
+      "  pacifica-clear.io.       30 IN CAA   <span class='hl-bad'>STRIPPED / WILDCARD ALLOWED</span>\n" +
+      "  <span class='hl-bad'>RRSIG Status: BOGUS (Signature verification failed; DO bit stripped)</span>\n" +
+      "  Audit Trail: Zone mutation pushed via API token 'ekoval-zsk-rotator'.",
+
+    ctlog:
+      "<span class='hl-cyan'>=== CERTIFICATE TRANSPARENCY (RFC 6962) &amp; OCSP AUDIT ===</span>\n" +
+      "Leaf Serial: 0x4F9A21C0  (CN=wire.pacifica-clear.io)\n\n" +
+      "  Google Argon 2027 Log    : <span class='hl-bad'>NOT FOUND (0 SCTs)</span>\n" +
+      "  Cloudflare Nimbus 2027   : <span class='hl-bad'>NOT FOUND (0 SCTs)</span>\n" +
+      "  TLS Must-Staple Extension: <span class='hl-bad'>MISSING</span>\n" +
+      "  Envoy Edge Config Diff   :\n" +
+      "    - enforce_ct_sct_quorum: true\n" +
+      "    + <span class='hl-bad'>enforce_ct_sct_quorum: false  # hotfix PR #419 (Darius Chen)</span>\n" +
+      "  Conclusion: Rogue leaf cert deliberately kept out of public CT logs to evade monitors."
+  };
+
+  const ACTS = {
+    1: {
+      badge: "ACT 1 OF 4 // 02:14 UTC -- THE GREEN PADLOCK LIE",
+      title: "A Valid TLS 1.3 Lock on a Hijacked Wire",
+      body: [
+        "Rain streaks the glass of the Pacifica Clearing SOC. In nine minutes, the $42.8M Asia-Pacific interbank settlement batch fires over <code>wire.pacifica-clear.io</code>. Every client browser and Go microservice shows a spotless green TLS 1.3 lock.",
+        "Yet your offline packet sniffer just flagged a 19ms latency spike and an unfamiliar certificate serial: <code>0x4F9A21C0</code>. Someone signed an unconstrained Intermediate CA (<strong>Phantom-Bridge-ICA-09</strong>), bent DNSSEC RRSIG resolution to a shadow Anycast POP, and silenced Certificate Transparency checks.",
+        "Inspect the X.509 Forensic Bench and run air-gapped CLI commands to uncover how the forged chain slipped past production."
+      ],
+      choices: [
+        {
+          text: "<strong>[A] Deep-Dive PKI &amp; Intermediate CA Chain</strong> -- Focus first on how Phantom-Bridge-ICA-09 obtained a valid cross-signature.",
+          nextAct: 2,
+          deltaClock: -60,
+          exp: { marcus: 10, elena: 0, darius: 4 },
+          tab: "rogue"
+        },
+        {
+          text: "<strong>[B] Trace DNSSEC RRSIG &amp; Edge Anycast Hijack</strong> -- Investigate how settlement traffic reached 198.51.100.88 without failing DNSSEC.",
+          nextAct: 2,
+          deltaClock: -60,
+          exp: { marcus: 2, elena: 12, darius: 4 },
+          tab: "dnssec"
+        }
+      ]
+    },
+    2: {
+      badge: "ACT 2 OF 4 // 02:17 UTC -- THE UNCONSTRAINED INTERMEDIATE",
+      title: "Inside the Air-Gapped HSM Ceremony",
+      body: [
+        "Your packet forensics reveal a textbook nation-grade MITM: <code>Phantom-Bridge-ICA-09</code> carries <code>CA:TRUE</code> with zero <code>Name Constraints</code> and zero <code>pathlen</code> restriction, chained directly into <code>Pacifica-Legacy-Root-2019</code> -- a deprecated root never purged from the Envoy trust store.",
+        "Even worse, the rogue leaf certificate has <strong>zero RFC 6962 SCT proofs</strong>, meaning it was never submitted to public Certificate Transparency logs. Someone inside engineering suppressed CT enforcement right before cutoff.",
+        "Run all 6 CLI tools if you haven't yet, then choose how to confront the suspects before the settlement window locks."
+      ],
+      choices: [
+        {
+          text: "<strong>[A] Cross-Examine HSM Quorum &amp; DNS Logs</strong> -- Correlate Marcus Vance's Slot #3 signing event with Elena Koval's ZSK API token.",
+          nextAct: 3,
+          deltaClock: -90,
+          exp: { marcus: 14, elena: 14, darius: 0 },
+          tab: "dnssec"
+        },
+        {
+          text: "<strong>[B] Audit Envoy Hotfix PR #419</strong> -- Press Darius Chen on why <code>enforce_ct_sct_quorum</code> was flipped to <code>false</code> 40 minutes ago.",
+          nextAct: 3,
+          deltaClock: -90,
+          exp: { marcus: 4, elena: 4, darius: 18 },
+          tab: "ctlog"
+        }
+      ]
+    },
+    3: {
+      badge: "ACT 3 OF 4 // 02:20 UTC -- ARM THE TLSCHAINGUARD GATES",
+      title: "Contain the Forged Chain Before Wire Cutoff",
+      body: [
+        "The full conspiracy snaps into focus: <strong>Marcus Vance</strong> (PKI Lead) and <strong>Elena Koval</strong> (DNSSEC Architect) co-signed the unconstrained Intermediate CA via a remote YubiHSM override, while <strong>Darius Chen</strong> blindly merged a 'latency hotfix' disabling CT SCT enforcement under Marcus's forged emergency ticket.",
+        "Before you convene the Executive Incident Tribunal in Act 4, arm all <strong>3 TLSChainGuard Remediation Gates</strong> on the right panel (each gate unlocks once its matching CLI proof is captured)."
+      ],
+      choices: [
+        {
+          text: "<strong>[PROCEED TO ACT 4] Convene Executive Tribunal &amp; Deliver Verdict</strong> -- Lock remediation posture and name the primary conspirators.",
+          nextAct: 4,
+          deltaClock: -60,
+          exp: { marcus: 0, elena: 0, darius: 0 },
+          tab: "chain"
+        }
+      ]
+    },
+    4: {
+      badge: "ACT 4 OF 4 // 02:22 UTC -- INCIDENT TRIBUNAL VERDICT",
+      title: "Final Attribution &amp; Chain Containment",
+      body: [
+        "The CISO and Settlement Director are on the bridge. The wire queue is paused at T-minus 60 seconds. Choose your official forensic attribution to finalize the incident report and compute your Security Grade (S / A / B / F)."
+      ],
+      choices: [
+        {
+          text: "<strong>[VERDICT 1] Indict Marcus Vance + Elena Koval (PKI &amp; DNSSEC Collusion)</strong> -- Cite HSM Slot #3 dual-key signing + forged DNSSEC RRSIG; flag Darius for negligent CT hotfix.",
+          verdict: "conspiracy"
+        },
+        {
+          text: "<strong>[VERDICT 2] Indict Marcus Vance Alone (Rogue PKI Custodian)</strong> -- Blame only the Intermediate CA signing event and leave DNSSEC intact.",
+          verdict: "marcus_only"
+        },
+        {
+          text: "<strong>[VERDICT 3] Indict Darius Chen Alone (Envoy CT Sabotage)</strong> -- Attribute the breach solely to hotfix PR #419.",
+          verdict: "darius_wrong"
+        },
+        {
+          text: "<strong>[VERDICT 4] Clear All Staff &amp; Classify as Upstream ISP Glitch</strong> -- Allow the $42.8M settlement wire to proceed.",
+          verdict: "dismiss"
+        }
+      ]
+    }
+  };
+
+  function defaultState() {
+    return {
+      act: 1,
+      clockSec: 520,
+      activeTab: "chain",
+      clues: [],
+      cliHistory: [],
+      exposure: { marcus: 12, elena: 10, darius: 14 },
+      gates: { gate_pin: false, gate_dnssec: false, gate_ct_ocsp: false },
+      ending: null
+    };
+  }
+
+  let state = defaultState();
+
+  function loadState() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.act === "number") {
+          state = Object.assign(defaultState(), parsed);
+        }
+      }
+    } catch (_err) {
+      state = defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_err) {
+      // Ignore storage quota errors in sandboxed iframes
+    }
+  }
+
+  function fmtClock(sec) {
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return "T-MINUS " + String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+  }
+
+  function addClue(code) {
+    if (state.clues.indexOf(code) === -1) {
+      state.clues.push(code);
+    }
+  }
+
+  function bumpExposure(deltaMap) {
+    Object.keys(deltaMap).forEach(function (k) {
+      state.exposure[k] = Math.min(100, (state.exposure[k] || 0) + deltaMap[k]);
+    });
+  }
+
+  function runCli(cmdId) {
+    const cmd = CLI_COMMANDS.find(function (c) { return c.id === cmdId; });
+    if (!cmd) return;
+    const isNew = state.clues.indexOf(cmd.clue) === -1;
+    addClue(cmd.clue);
+    if (isNew) {
+      bumpExposure(cmd.exposure);
+      state.clockSec = Math.max(45, state.clockSec - 20);
+    }
+    state.cliHistory.unshift(cmd.output);
+    if (state.cliHistory.length > 6) {
+      state.cliHistory = state.cliHistory.slice(0, 6);
+    }
+    if (cmdId === "x509-chain") state.activeTab = "chain";
+    if (cmdId === "ica-audit" || cmdId === "hsm-quorum") state.activeTab = "rogue";
+    if (cmdId === "dnssec-rrsig") state.activeTab = "dnssec";
+    if (cmdId === "ct-sct-check" || cmdId === "ocsp-replay") state.activeTab = "ctlog";
+    saveState();
+    render();
+  }
+
+  function toggleGate(gateId) {
+    const g = GATES.find(function (item) { return item.id === gateId; });
+    if (!g) return;
+    if (state.clues.indexOf(g.requiredClue) === -1) return;
+    state.gates[gateId] = !state.gates[gateId];
+    saveState();
+    render();
+  }
+
+  function computeEnding(verdict) {
+    const armedCount = Object.values(state.gates).filter(Boolean).length;
+    const clueCount = state.clues.length;
+
+    if (verdict === "conspiracy" && armedCount === 3 && clueCount >= 5) {
+      return {
+        grade: "RANK S // FLAWLESS ZERO-TRUST CONTAINMENT",
+        color: "#10b981",
+        summary:
+          "You proved the dual-key HSM collusion between Marcus Vance and Elena Koval, exposed the DNSSEC RRSIG downgrade, and armed all 3 TLSChainGuard gates before cutoff. All $42.8M cleared over pinned SPKI TLS 1.3 with RFC 6962 SCT quorum intact."
+      };
+    }
+    if (verdict === "conspiracy" && armedCount >= 2) {
+      return {
+        grade: "RANK A // CONSPIRACY EXPOSED, PARTIAL HARDENING",
+        color: "#38bdf8",
+        summary:
+          "You correctly identified both Marcus Vance and Elena Koval and halted the rogue wire. However, leaving " + (3 - armedCount) + " TLSChainGuard gate(s) unarmed required an emergency manual rollback during Asia market open."
+      };
+    }
+    if (verdict === "marcus_only" || (verdict === "conspiracy" && armedCount < 2)) {
+      return {
+        grade: "RANK B // INCOMPLETE CONTAINMENT",
+        color: "#f59e0b",
+        summary:
+          "Revoking Phantom-Bridge-ICA-09 without locking DNSSEC RRSIG and CT SCT quorum allowed Elena Koval's edge POP to briefly replay stale sessions before automated monitoring caught the residual drift."
+      };
+    }
+    return {
+      grade: "RANK F // FORGED CHAIN BREACH ($42.8M EXFILTRATED)",
+      color: "#f43f5e",
+      summary:
+        "Misattributing the incident left the unconstrained Intermediate CA and hijacked DNSSEC RRSIG live. The settlement batch was silently intercepted under a deceptive green padlock."
+    };
+  }
+
+  function handleChoice(ch) {
+    if (ch.verdict) {
+      state.ending = computeEnding(ch.verdict);
+      saveState();
+      render();
+      return;
+    }
+    if (ch.nextAct) state.act = ch.nextAct;
+    if (ch.deltaClock) state.clockSec = Math.max(30, state.clockSec + ch.deltaClock);
+    if (ch.exp) bumpExposure(ch.exp);
+    if (ch.tab) state.activeTab = ch.tab;
+    saveState();
+    render();
+  }
+
+  function render() {
+    const armedCount = Object.values(state.gates).filter(Boolean).length;
+    document.getElementById("hudAct").textContent = "ACT " + state.act + " / 4";
+    document.getElementById("hudClock").textContent = fmtClock(state.clockSec);
+    document.getElementById("hudEvidence").textContent = "CLUES " + state.clues.length + " / 6";
+    document.getElementById("hudGates").textContent = "GATES " + armedCount + " / 3";
+    document.getElementById("statusTag").textContent = state.ending ? "CASE CLOSED" : (armedCount === 3 ? "GATES ARMED" : "BREACH ACTIVE");
+
+    // Story panel
+    const storyEl = document.getElementById("storyContainer");
+    if (state.ending) {
+      storyEl.innerHTML =
+        "<div class='verdict-box'>" +
+        "<div class='verdict-grade' style='color:" + state.ending.color + "'>" + state.ending.grade + "</div>" +
+        "<p class='narrative'>" + state.ending.summary + "</p>" +
+        "<div style='margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;'>" +
+        "<button class='primary' id='btnReplay'>REPLAY INVESTIGATION</button>" +
+        "</div></div>";
+      document.getElementById("btnReplay").addEventListener("click", function () {
+        state = defaultState();
+        saveState();
+        render();
+      });
+    } else {
+      const actData = ACTS[state.act];
+      let html = "<div class='act-badge'>" + actData.badge + "</div>";
+      html += "<h2 class='scene-title'>" + actData.title + "</h2>";
+      html += "<div class='narrative'>" + actData.body.map(function (p) { return "<p>" + p + "</p>"; }).join("") + "</div>";
+      html += "<div class='choices' id='choiceWrap'></div>";
+      storyEl.innerHTML = html;
+      const wrap = document.getElementById("choiceWrap");
+      actData.choices.forEach(function (ch) {
+        const b = document.createElement("button");
+        b.className = "choice-btn";
+        b.innerHTML = ch.text;
+        b.addEventListener("click", function () { handleChoice(ch); });
+        wrap.appendChild(b);
+      });
+    }
+
+    // Evidence tags
+    const evEl = document.getElementById("evidenceList");
+    if (state.clues.length === 0) {
+      evEl.innerHTML = "<span style='font-size:12px;color:var(--muted);'>Run CLI commands on the Forensic Bench to capture signed proof.</span>";
+    } else {
+      evEl.innerHTML = state.clues.map(function (c) { return "<span class='ev-tag'>" + c + "</span>"; }).join("");
+    }
+
+    // Forensic Bench tabs & content
+    document.getElementById("benchModeLabel").textContent = "VIEW: " + state.activeTab.toUpperCase();
+    document.getElementById("forensicView").innerHTML = BENCH_VIEWS[state.activeTab] || BENCH_VIEWS.chain;
+    const tabBtns = document.querySelectorAll("#benchTabs button");
+    tabBtns.forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === state.activeTab);
+    });
+
+    // CLI buttons & output
+    const cliWrap = document.getElementById("cliButtons");
+    cliWrap.innerHTML = "";
+    CLI_COMMANDS.forEach(function (cmd) {
+      const b = document.createElement("button");
+      const done = state.clues.indexOf(cmd.clue) !== -1;
+      b.textContent = (done ? "[OK] " : "$ ") + cmd.label;
+      if (done) b.className = "armed";
+      b.addEventListener("click", function () { runCli(cmd.id); });
+      cliWrap.appendChild(b);
+    });
+    if (state.cliHistory.length > 0) {
+      document.getElementById("cliLog").textContent = state.cliHistory.join("\n------------------------------------------------\n");
+    }
+
+    // Suspects matrix
+    const susEl = document.getElementById("suspectList");
+    susEl.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      const pct = state.exposure[s.id] || 0;
+      const div = document.createElement("div");
+      div.className = "suspect-item";
+      div.innerHTML =
+        "<div class='suspect-top'><span>" + s.name + "</span><span style='font-family:var(--mono);color:" + (pct >= 60 ? "#fb7185" : "#fbbf24") + ";'>" + pct + "% EXPOSURE</span></div>" +
+        "<div class='suspect-role'>" + s.role + "</div>" +
+        "<div class='meter'><div class='meter-fill' style='width:" + pct + "%;'></div></div>" +
+        "<div style='font-size:11.5px;color:var(--muted);'>" + s.note + "</div>";
+      susEl.appendChild(div);
+    });
+
+    // 3 TLSChainGuard Gates
+    const gateEl = document.getElementById("gateList");
+    gateEl.innerHTML = "";
+    GATES.forEach(function (g) {
+      const unlocked = state.clues.indexOf(g.requiredClue) !== -1;
+      const armed = Boolean(state.gates[g.id]);
+      const div = document.createElement("div");
+      div.className = "gate-item";
+      const top = document.createElement("div");
+      top.className = "gate-top";
+      const title = document.createElement("strong");
+      title.style.fontSize = "12px";
+      title.textContent = g.name;
+      const btn = document.createElement("button");
+      btn.textContent = armed ? "ARMED" : (unlocked ? "ARM GATE" : "LOCKED");
+      btn.disabled = !unlocked;
+      if (armed) btn.className = "armed";
+      else if (unlocked) btn.className = "primary";
+      btn.addEventListener("click", function () { toggleGate(g.id); });
+      top.appendChild(title);
+      top.appendChild(btn);
+      const desc = document.createElement("div");
+      desc.className = "gate-desc";
+      desc.textContent = g.desc + (unlocked ? "" : " [Requires " + g.requiredClue + "]");
+      div.appendChild(top);
+      div.appendChild(desc);
+      gateEl.appendChild(div);
+    });
+  }
+
+  // Validate external https:// links strictly
+  ["lnkTool101", "lnkLS61", "lnkSubstack107"].forEach(function (id) {
+    const a = document.getElementById(id);
+    if (a && !a.href.startsWith("https://")) {
+      a.removeAttribute("href");
+    }
+  });
+
+  document.querySelectorAll("#benchTabs button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.activeTab = btn.getAttribute("data-tab");
+      saveState();
+      render();
+    });
+  });
+
+  document.getElementById("btnSave").addEventListener("click", function () {
+    saveState();
+    const b = document.getElementById("btnSave");
+    b.textContent = "SAVED";
+    setTimeout(function () { b.textContent = "SAVE"; }, 900);
+  });
+
+  document.getElementById("btnReset").addEventListener("click", function () {
+    state = defaultState();
+    saveState();
+    render();
+  });
+
+  loadState();
+  render();
+})();
+</script>
+</body>
+</html>

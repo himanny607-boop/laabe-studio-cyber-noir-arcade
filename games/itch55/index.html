@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Millennium Zero: The Sovereign Forge — 1,000 SKU Dark-Gold Edition (ITCH55)</title>
+<style>
+:root {
+  --bg: #080706;
+  --panel: #12100d;
+  --panel2: #181410;
+  --border: #3a2e18;
+  --gold: #d4af37;
+  --gold-hi: #f5d77a;
+  --gold-dim: #8a6e24;
+  --text: #efe7d6;
+  --muted: #a69980;
+  --green: #4ade80;
+  --red: #ef5350;
+  --cyan: #38bdf8;
+  --amber: #f59e0b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(circle at 18% 12%, #1d160a 0%, #080706 58%, #040403 100%);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.48;
+}
+header.crown-bar {
+  background: linear-gradient(90deg, #161108 0%, #241b0c 50%, #161108 100%);
+  border-bottom: 2px solid var(--gold);
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 24px rgba(212, 175, 55, 0.14);
+}
+.brand-block { display: flex; align-items: center; gap: 12px; }
+.crown-badge {
+  width: 44px; height: 44px;
+  border: 1.5px solid var(--gold-hi);
+  border-radius: 6px;
+  background: linear-gradient(145deg, #2a200e, #120e07);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--gold-hi); font-weight: 800; font-size: 16px;
+  text-shadow: 0 0 10px rgba(245, 215, 122, 0.45);
+}
+.title-wrap h1 {
+  font-size: 17px; letter-spacing: 1px; color: var(--gold-hi);
+  text-transform: uppercase;
+}
+.title-wrap .sub {
+  font-size: 11px; color: var(--muted); letter-spacing: 0.6px;
+}
+.hud-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill {
+  border: 1px solid var(--gold-dim);
+  background: #17130c;
+  color: var(--gold-hi);
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+button.ctrl {
+  background: #1c160d;
+  color: var(--gold-hi);
+  border: 1px solid var(--gold-dim);
+  padding: 5px 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+button.ctrl:hover {
+  background: #2e2310;
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.28);
+}
+button.ctrl.danger { color: #fca5a5; border-color: #7f1d1d; }
+button.ctrl.danger:hover { background: #3b1111; border-color: var(--red); }
+
+.act-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 10px 20px;
+  background: #0e0c09;
+  border-bottom: 1px solid var(--border);
+}
+.act-tab {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 8px 10px;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+}
+.act-tab.active {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #251c0d 0%, #15110a 100%);
+  color: var(--gold-hi);
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.25);
+}
+.act-tab.locked { opacity: 0.48; cursor: not-allowed; }
+.act-tab strong { display: block; font-size: 12px; margin-bottom: 2px; }
+
+main.grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+  padding: 14px 20px;
+  max-width: 1520px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 980px) {
+  main.grid { grid-template-columns: 1fr; }
+  .act-strip { grid-template-columns: repeat(2, 1fr); }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card h2 {
+  font-size: 13px;
+  color: var(--gold-hi);
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.briefing-box {
+  background: var(--panel2);
+  border-left: 3px solid var(--gold);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.probe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+button.probe-btn {
+  background: #17130c;
+  color: var(--gold);
+  border: 1px solid var(--gold-dim);
+  padding: 6px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+button.probe-btn:hover { background: #2a200f; border-color: var(--gold-hi); color: var(--gold-hi); }
+button.probe-btn.ran {
+  border-color: var(--green);
+  color: var(--green);
+  background: #0d1d14;
+}
+.terminal {
+  background: #050504;
+  border: 1px solid #352a16;
+  border-radius: 4px;
+  padding: 10px;
+  height: 290px;
+  overflow-y: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.log-sys { color: var(--gold-hi); }
+.log-cmd { color: var(--cyan); font-weight: 700; }
+.log-ok { color: var(--green); }
+.log-warn { color: var(--amber); }
+.log-err { color: var(--red); }
+.cli-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #070605;
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.cli-input-row span { color: var(--gold); font-weight: 700; font-size: 12px; }
+.cli-input-row input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.suspect-card {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suspect-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+}
+.suspect-name { color: var(--gold-hi); font-weight: 700; }
+.suspect-role { color: var(--muted); font-size: 11px; }
+.meter-bg {
+  height: 8px;
+  background: #231d15;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold), var(--red));
+  width: 0%;
+  transition: width 0.35s ease;
+}
+.tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.ev-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #241b0d;
+  border: 1px solid var(--gold-dim);
+  color: var(--gold-hi);
+}
+.gate-item {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 9px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gate-item.sealed { border-color: var(--green); background: #0c1911; }
+.gate-info { font-size: 11.5px; }
+.gate-info strong { color: var(--gold-hi); display: block; }
+.gate-item.sealed .gate-info strong { color: var(--green); }
+button.gate-btn {
+  background: #281e0c;
+  color: var(--gold-hi);
+  border: 1px solid var(--gold);
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+button.gate-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tribunal-panel {
+  background: linear-gradient(180deg, #1b150a 0%, #100d08 100%);
+  border: 1px solid var(--gold);
+  border-radius: 5px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.verdict-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ending-banner {
+  display: none;
+  border: 2px solid var(--gold-hi);
+  background: #141008;
+  border-radius: 5px;
+  padding: 12px;
+  font-size: 12.5px;
+}
+.ending-banner.show { display: block; }
+.ending-grade {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--gold-hi);
+  margin-bottom: 4px;
+}
+
+footer.funnel {
+  background: #0d0b08;
+  border-top: 1px solid var(--gold-dim);
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.funnel-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.funnel-links a {
+  color: var(--gold-hi);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--gold-dim);
+  padding-bottom: 1px;
+}
+.funnel-links a:hover { color: #ffffff; border-bottom-color: var(--gold-hi); }
+</style>
+</head>
+<body>
+<header class="crown-bar">
+  <div class="brand-block">
+    <div class="crown-badge" aria-label="1000 SKU Crown">1K</div>
+    <div class="title-wrap">
+      <h1>Millennium Zero: The Sovereign Forge</h1>
+      <div class="sub">ITCH55 // 1,000 SKU EMPIRE DARK-GOLD COLLECTOR EDITION // 100% OFFLINE ZERO-CDN</div>
+    </div>
+  </div>
+  <div class="hud-controls">
+    <span class="pill" id="hud-score">INTEGRITY: 0 / 100</span>
+    <span class="pill" id="hud-probes">PROBES: 0 / 6</span>
+    <span class="pill" id="hud-gates">GATES: 0 / 3</span>
+    <button class="ctrl" id="btn-save">SAVE</button>
+    <button class="ctrl" id="btn-load">LOAD</button>
+    <button class="ctrl danger" id="btn-reset">RESET</button>
+  </div>
+</header>
+
+<nav class="act-strip" id="act-strip"></nav>
+
+<main class="grid">
+  <section class="card">
+    <h2>
+      <span id="act-heading">ACT I // THE FORGED OIDC CROWN</span>
+      <span style="font-size:11px;color:var(--muted)" id="act-objective">Run OIDC &amp; SLSA Probes</span>
+    </h2>
+    <div class="briefing-box" id="act-briefing"></div>
+    <div class="probe-bar" id="probe-bar"></div>
+    <div class="terminal" id="terminal" role="log" aria-live="polite"></div>
+    <form class="cli-input-row" id="cli-form">
+      <span>sovereign@forge-1000:~$</span>
+      <input type="text" id="cli-input" autocomplete="off" placeholder="Type probe command (e.g. gha-oidc-trace, slsa-attest-verify, help)..." />
+      <button type="submit" class="ctrl">EXEC</button>
+    </form>
+  </section>
+
+  <aside style="display:flex;flex-direction:column;gap:14px;">
+    <section class="card">
+      <h2>
+        <span>SUSPECT EXPOSURE MATRIX</span>
+        <span style="font-size:11px;color:var(--muted)">LIVE FORENSIC SCORING</span>
+      </h2>
+      <div id="suspects-box" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>MILLENNIUMGUARD 1000 GATES</span>
+        <span style="font-size:11px;color:var(--muted)">3 SOVEREIGN LOCKS</span>
+      </h2>
+      <div id="gates-box" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>ACT IV // SOVEREIGN TRIBUNAL</span>
+        <span style="font-size:11px;color:var(--muted)">S / A / B / F ENDINGS</span>
+      </h2>
+      <div class="tribunal-panel">
+        <div style="font-size:12px;color:var(--muted);" id="tribunal-hint">
+          Gather forensic evidence via CLI probes, seal all 3 MillenniumGuard 1000 gates, then indict the saboteur.
+        </div>
+        <div class="verdict-row" id="verdict-row"></div>
+        <div class="ending-banner" id="ending-banner">
+          <div class="ending-grade" id="ending-grade"></div>
+          <div id="ending-text"></div>
+        </div>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<footer class="funnel">
+  <div>LAABE STUDIO // QUANTONG MASTER INC — ITCH55 (1,000 SKU SOVEREIGN EDITION)</div>
+  <div class="funnel-links">
+    <a href="https://laabe-studio.pages.dev/tools/tool_287/" target="_blank" rel="noopener noreferrer">Tool #287: SLSA &amp; Edge Auditor</a>
+    <a href="https://laabe-studio.pages.dev/pro/ls-130/" target="_blank" rel="noopener noreferrer">LS-130: Sovereign 1000 Pro Kit</a>
+    <a href="https://laabe-studio.pages.dev/substack/issue-200/" target="_blank" rel="noopener noreferrer">Substack Issue #200 Special</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch55_millennium_zero_v1";
+
+  var ACTS = [
+    {
+      id: 1,
+      code: "ACT I",
+      title: "The Forged OIDC Crown",
+      objective: "Audit GitHub Actions OIDC & SLSA L3 Provenance",
+      reqProbes: 0,
+      briefing: "03:00 UTC — Milestone build #1000 at Sovereign Forge triggers a silent provenance drift alert. An unpinned GitHub Actions workflow minted an OIDC JWT using a wildcard branch claim, stamping a trojanized edge bundle as SLSA Level 3. Run `gha-oidc-trace` and `slsa-attest-verify` to reconstruct the signing chain."
+    },
+    {
+      id: 2,
+      code: "ACT II",
+      title: "The Edge Worker Shadow",
+      objective: "Inspect Wrangler D1 SQL & R2 Bucket ACLs",
+      reqProbes: 2,
+      briefing: "The poisoned release deployed straight onto Cloudflare Workers. Edge telemetry shows raw string-interpolated queries hitting D1 billing tables and an R2 archive bucket flipped to public wildcard list access. Execute `wrangler-d1-audit` and `r2-acl-dump` to isolate the lateral pivot."
+    },
+    {
+      id: 3,
+      code: "ACT III",
+      title: "DORA Blackout Protocol",
+      objective: "Verify EU DORA Resilience & Millennium Seal",
+      reqProbes: 4,
+      briefing: "With the EU DORA resilience regulator audit 90 minutes away, someone suppressed synthetic failover alarms and injected synthetic green heartbeats into the disaster-recovery bus. Run `dora-resilience-scan` and `sovereign-1000-seal` to expose the forged telemetry."
+    },
+    {
+      id: 4,
+      code: "ACT IV",
+      title: "MillenniumGuard 1000 Tribunal",
+      objective: "Seal All 3 Gates & Indict the Saboteur",
+      reqProbes: 5,
+      briefing: "All telemetry channels converge in the Sovereign Tribunal. Lock every MillenniumGuard 1000 remediation gate (SLSA OIDC, Edge D1/R2, DORA Immutable Seal) before issuing your final indictment to secure Grade S Sovereign Clearance."
+    }
+  ];
+
+  var PROBES = {
+    "gha-oidc-trace": {
+      label: "gha-oidc-trace",
+      act: 1,
+      score: 12,
+      suspects: { vance: 32, chen: 12, lindqvist: 4 },
+      tags: { vance: "Wildcard OIDC sub:*", chen: "Workflow Approve Log" },
+      lines: [
+        "[OIDC-TRACE] Inspecting .github/workflows/release-1000.yml...",
+        "[FINDING] Floating tag `actions/checkout@main` + `id-token: write` without SHA pin.",
+        "[FINDING] OIDC claim `sub: repo:forge/core:*` accepted from rogue fork `kvance-shadow`.",
+        "[TRACE] JWT jti=994a-e1000 minted 02:41:18 UTC -> signed by Principal Release Architect token (Kaelen Vance)."
+      ]
+    },
+    "slsa-attest-verify": {
+      label: "slsa-attest-verify",
+      act: 1,
+      score: 12,
+      suspects: { vance: 28, chen: 8, lindqvist: 6 },
+      tags: { vance: "Forged in-toto Digest", lindqvist: "Rekor Flag Raised" },
+      lines: [
+        "[SLSA-VERIFY] Validating Sigstore Fulcio cert & Rekor transparency log #10008812...",
+        "[ALERT] Builder URI mismatch: expected `slsa-github-generator`, found custom runner `forge-gpu-09`.",
+        "[ALERT] Artifact SHA-256 diverges from source commit 8f21d0c by 1 injected Worker shim (412 bytes).",
+        "[NOTE] Henrik Lindqvist filed Rekor mismatch ticket #DORA-991 four minutes before log purge."
+      ]
+    },
+    "wrangler-d1-audit": {
+      label: "wrangler-d1-audit",
+      act: 2,
+      score: 12,
+      suspects: { vance: 14, chen: 26, lindqvist: 2 },
+      tags: { chen: "Unbound D1 SQL Template", vance: "Admin Route Shim" },
+      lines: [
+        "[D1-AUDIT] Scanning Cloudflare Worker `sovereign-ledger-edge` (wrangler.toml)...",
+        "[HIGH] Line 84: `env.DB.prepare(\"SELECT * FROM tenants WHERE key='\" + reqKey + \"'\")` lacks `.bind()`.",
+        "[INFO] Dr. Soraya Chen merged emergency hotfix PR #410 without parameterized review, but did not touch signing keys.",
+        "[TRACE] Exfil query triggered from IP bound to Kaelen Vance's hardware YubiKey VPN session."
+      ]
+    },
+    "r2-acl-dump": {
+      label: "r2-acl-dump",
+      act: 2,
+      score: 12,
+      suspects: { vance: 24, chen: 16, lindqvist: 2 },
+      tags: { vance: "R2 Wildcard PutPolicy", chen: "Bucket CORS Misconfig" },
+      lines: [
+        "[R2-ACL] Dumping Cloudflare R2 bucket `sovereign-vault-1000` IAM policies...",
+        "[CRITICAL] Policy `allow-public-mirror` grants `s3:GetObject` & `s3:ListBucket` to Principal `*`.",
+        "[TRACE] Presigned mirror sync wrote 1,000 SKU manifest archive to external endpoint `198.51.100.77`.",
+        "[AUDIT] API Token `cf_tok_kv_902` rotated 60s after exfiltration — owned exclusively by Kaelen Vance."
+      ]
+    },
+    "dora-resilience-scan": {
+      label: "dora-resilience-scan",
+      act: 3,
+      score: 12,
+      suspects: { vance: 18, chen: 6, lindqvist: 12 },
+      tags: { vance: "Suppressed DORA Failover", lindqvist: "Signed Blackbox Copy" },
+      lines: [
+        "[DORA-SCAN] Checking EU DORA Art. 17/25 ICT operational resilience telemetry...",
+        "[CRITICAL] Regional failover drill RTO exceeded 4h limit; webhook receiver replaced with static HTTP 200 stub.",
+        "[FORENSIC] Henrik Lindqvist preserved an immutable WORM copy of the real outage ledger offline.",
+        "[CONFIRMED] Telemetry override commit signed with Kaelen Vance's GPG subkey 0x99F1000E."
+      ]
+    },
+    "sovereign-1000-seal": {
+      label: "sovereign-1000-seal",
+      act: 3,
+      score: 10,
+      suspects: { vance: 16, chen: 4, lindqvist: 0 },
+      tags: { vance: "1000-SKU Ransom Trigger" },
+      lines: [
+        "[MILLENNIUM-SEAL] Verifying cryptographic root-of-trust across 1,000 Sovereign SKU manifests...",
+        "[FOUND] Dormant time-bomb scheduled for 2028-11-27 09:00 PT (Issue #200 launch window).",
+        "[PAYLOAD] Payload clears R2 versioning unless MillenniumGuard 1000 Gates 1-3 are sealed.",
+        "[READY] Cryptographic evidence chain 100% locked. Proceed to Act IV Tribunal."
+      ]
+    }
+  };
+
+  var SUSPECTS = [
+    { id: "vance", name: "Kaelen Vance", role: "Principal Release Architect", guilty: true },
+    { id: "chen", name: "Dr. Soraya Chen", role: "Cloudflare Edge Platform Lead", guilty: false },
+    { id: "lindqvist", name: "Henrik Lindqvist", role: "EU DORA Resilience Auditor", guilty: false }
+  ];
+
+  var GATES = [
+    {
+      id: "gate1",
+      title: "Gate 1: SLSA L3 + OIDC Strict Sub-Claim Lock",
+      desc: "Pin all GitHub Actions to 40-char commit SHAs & enforce exact branch/environment OIDC sub claim.",
+      req: ["gha-oidc-trace", "slsa-attest-verify"],
+      score: 10
+    },
+    {
+      id: "gate2",
+      title: "Gate 2: Wrangler D1 Parameterized + R2 Private ACL",
+      desc: "Enforce `.bind()` prepared statements in D1 & revoke wildcard Principal `*` on R2 vaults.",
+      req: ["wrangler-d1-audit", "r2-acl-dump"],
+      score: 10
+    },
+    {
+      id: "gate3",
+      title: "Gate 3: EU DORA Immutable Failover & 1000-SKU Seal",
+      desc: "Restore signed WORM incident telemetry, verify RTO <= 15m, & neutralize the Issue #200 time-bomb.",
+      req: ["dora-resilience-scan", "sovereign-1000-seal"],
+      score: 10
+    }
+  ];
+
+  var state = {
+    act: 1,
+    probesRun: [],
+    gatesSealed: [],
+    verdict: null,
+    logs: [
+      { cls: "log-sys", text: "=== MILLENNIUM ZERO: THE SOVEREIGN FORGE (ITCH55 // 1,000 SKU EDITION) ===" },
+      { cls: "log-sys", text: "Offline Forensic Console initialized. Zero external network calls. Type `help` or click a probe." }
+    ]
+  };
+
+  function calcExposure() {
+    var exp = { vance: 0, chen: 0, lindqvist: 0 };
+    var tags = { vance: [], chen: [], lindqvist: [] };
+    state.probesRun.forEach(function (cmd) {
+      var p = PROBES[cmd];
+      if (!p) return;
+      Object.keys(p.suspects).forEach(function (sid) {
+        exp[sid] = Math.min(100, exp[sid] + p.suspects[sid]);
+      });
+      Object.keys(p.tags).forEach(function (sid) {
+        if (tags[sid].indexOf(p.tags[sid]) === -1) tags[sid].push(p.tags[sid]);
+      });
+    });
+    return { exp: exp, tags: tags };
+  }
+
+  function calcIntegrity() {
+    var total = 0;
+    state.probesRun.forEach(function (cmd) {
+      if (PROBES[cmd]) total += PROBES[cmd].score;
+    });
+    state.gatesSealed.forEach(function (gid) {
+      var g = GATES.filter(function (x) { return x.id === gid; })[0];
+      if (g) total += g.score;
+    });
+    return Math.min(100, total);
+  }
+
+  function addLog(cls, text) {
+    state.logs.push({ cls: cls, text: text });
+    if (state.logs.length > 140) state.logs = state.logs.slice(-140);
+  }
+
+  function runCommand(raw) {
+    var cmd = (raw || "").trim().toLowerCase();
+    if (!cmd) return;
+    addLog("log-cmd", "sovereign@forge-1000:~$ " + cmd);
+
+    if (cmd === "help") {
+      addLog("log-sys", "Available probes: " + Object.keys(PROBES).join(" | "));
+      addLog("log-sys", "Utilities: status | clear | save | load");
+      render();
+      return;
+    }
+    if (cmd === "clear") {
+      state.logs = [{ cls: "log-sys", text: "Terminal cleared. Forensic state preserved." }];
+      render();
+      return;
+    }
+    if (cmd === "status") {
+      addLog("log-sys", "Act " + state.act + " | Probes: " + state.probesRun.length + "/6 | Gates: " + state.gatesSealed.length + "/3 | Integrity: " + calcIntegrity() + "/100");
+      render();
+      return;
+    }
+    if (cmd === "save") { saveGame(); return; }
+    if (cmd === "load") { loadGame(); return; }
+
+    var probe = PROBES[cmd];
+    if (!probe) {
+      addLog("log-err", "Unknown probe `" + cmd + "`. Type `help` for the 6 Sovereign Forge probes.");
+      render();
+      return;
+    }
+
+    var already = state.probesRun.indexOf(cmd) !== -1;
+    if (!already) {
+      state.probesRun.push(cmd);
+    }
+    probe.lines.forEach(function (line, i) {
+      var cls = i === 0 ? "log-sys" : (line.indexOf("[CRITICAL]") !== -1 || line.indexOf("[ALERT]") !== -1 ? "log-err" : (line.indexOf("[READY]") !== -1 || line.indexOf("[CONFIRMED]") !== -1 ? "log-ok" : "log-warn"));
+      addLog(cls, line);
+    });
+    if (already) {
+      addLog("log-sys", "(Probe already archived in Sovereign Evidence Ledger.)");
+    }
+
+    // Auto-advance act milestones
+    var cnt = state.probesRun.length;
+    if (cnt >= 5 && state.act < 4) state.act = 4;
+    else if (cnt >= 4 && state.act < 3) state.act = 3;
+    else if (cnt >= 2 && state.act < 2) state.act = 2;
+
+    render();
+  }
+
+  function sealGate(gid) {
+    var gate = GATES.filter(function (g) { return g.id === gid; })[0];
+    if (!gate) return;
+    if (state.gatesSealed.indexOf(gid) !== -1) return;
+    var ready = gate.req.every(function (r) { return state.probesRun.indexOf(r) !== -1; });
+    if (!ready) {
+      addLog("log-err", "[MILLENNIUMGUARD] Cannot seal " + gate.title + " — run required probes: " + gate.req.join(", "));
+      render();
+      return;
+    }
+    state.gatesSealed.push(gid);
+    addLog("log-ok", "[MILLENNIUMGUARD 1000] SEALED -> " + gate.title + " (+10 Integrity)");
+    if (state.gatesSealed.length === 3) {
+      state.act = 4;
+      addLog("log-ok", "[SOVEREIGN LOCK] All 3 MillenniumGuard 1000 gates active! Issue your final Tribunal indictment.");
+    }
+    render();
+  }
+
+  function issueVerdict(suspectId) {
+    var target = SUSPECTS.filter(function (s) { return s.id === suspectId; })[0];
+    if (!target) return;
+    var integrity = calcIntegrity();
+    var gates = state.gatesSealed.length;
+    var grade = "F";
+    var summary = "";
+
+    if (target.guilty && gates === 3 && integrity === 100) {
+      grade = "GRADE S — SOVEREIGN MILLENNIUM CROWN";
+      summary = "FLAWLESS VICTORY: You unmasked Kaelen Vance with 100% SLSA/D1/R2/DORA forensic proof and sealed all 3 MillenniumGuard 1000 gates. The 1,000 SKU Empire ships untainted on schedule for Issue #200.";
+    } else if (target.guilty && gates >= 2) {
+      grade = "GRADE A — CONTAINED BREACH";
+      summary = "SOLID VERDICT: Kaelen Vance is arrested and the core OIDC/Edge attack chain is disrupted, though incomplete gate sealing leaves minor DORA remediation follow-ups for ops.";
+    } else if (target.guilty) {
+      grade = "GRADE B — PARTIAL RECOVERY";
+      summary = "RIGHT SUSPECT, UNSEALED FORGE: You identified Kaelen Vance, but without locking at least 2 MillenniumGuard 1000 gates the dormant Issue #200 payload forces an emergency rollback.";
+    } else {
+      grade = "GRADE F — WRONGFUL INDICTMENT";
+      summary = "COMPROMISED TRIBUNAL: Indicting " + target.name + " let Kaelen Vance trigger the R2 wildcard wipe during the EU DORA inspection window. Re-examine `gha-oidc-trace`, `r2-acl-dump`, and `dora-resilience-scan`.";
+    }
+
+    state.verdict = { suspectId: suspectId, grade: grade, summary: summary };
+    addLog(target.guilty ? "log-ok" : "log-err", "[TRIBUNAL VERDICT] " + grade + " :: " + target.name);
+    render();
+  }
+
+  function saveGame() {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      addLog("log-ok", "[STORAGE] Investigation state saved to LocalStorage.");
+    } catch (e) {
+      addLog("log-err", "[STORAGE] Save failed: " + e.message);
+    }
+    render();
+  }
+
+  function loadGame() {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        addLog("log-warn", "[STORAGE] No saved checkpoint found in LocalStorage.");
+        render();
+        return;
+      }
+      var parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.probesRun)) {
+        state = parsed;
+        addLog("log-ok", "[STORAGE] Checkpoint restored from LocalStorage.");
+      }
+    } catch (e) {
+      addLog("log-err", "[STORAGE] Load failed: " + e.message);
+    }
+    render();
+  }
+
+  function resetGame() {
+    state = {
+      act: 1,
+      probesRun: [],
+      gatesSealed: [],
+      verdict: null,
+      logs: [
+        { cls: "log-sys", text: "=== MILLENNIUM ZERO: THE SOVEREIGN FORGE (ITCH55 // 1,000 SKU EDITION) ===" },
+        { cls: "log-sys", text: "Session reset. Run `gha-oidc-trace` to open Act I forensics." }
+      ]
+    };
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-score").textContent = "INTEGRITY: " + calcIntegrity() + " / 100";
+    document.getElementById("hud-probes").textContent = "PROBES: " + state.probesRun.length + " / 6";
+    document.getElementById("hud-gates").textContent = "GATES: " + state.gatesSealed.length + " / 3";
+
+    // Act strip
+    var actStrip = document.getElementById("act-strip");
+    actStrip.innerHTML = "";
+    ACTS.forEach(function (a) {
+      var unlocked = state.probesRun.length >= a.reqProbes || a.id === 1;
+      var btn = document.createElement("button");
+      btn.className = "act-tab" + (state.act === a.id ? " active" : "") + (!unlocked ? " locked" : "");
+      btn.disabled = !unlocked;
+      btn.innerHTML = "<strong>" + a.code + ": " + a.title + "</strong><span>" + (unlocked ? a.objective : "Locked (" + a.reqProbes + "+ probes)") + "</span>";
+      btn.addEventListener("click", function () { state.act = a.id; render(); });
+      actStrip.appendChild(btn);
+    });
+
+    // Current act panel
+    var curAct = ACTS[state.act - 1] || ACTS[0];
+    document.getElementById("act-heading").textContent = curAct.code + " // " + curAct.title.toUpperCase();
+    document.getElementById("act-objective").textContent = curAct.objective;
+    document.getElementById("act-briefing").textContent = curAct.briefing;
+
+    // Probe buttons
+    var probeBar = document.getElementById("probe-bar");
+    probeBar.innerHTML = "";
+    Object.keys(PROBES).forEach(function (cmd) {
+      var ran = state.probesRun.indexOf(cmd) !== -1;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "probe-btn" + (ran ? " ran" : "");
+      b.textContent = (ran ? "[OK] " : "> ") + cmd;
+      b.addEventListener("click", function () { runCommand(cmd); });
+      probeBar.appendChild(b);
+    });
+
+    // Terminal output
+    var term = document.getElementById("terminal");
+    term.innerHTML = "";
+    state.logs.forEach(function (entry) {
+      var div = document.createElement("div");
+      div.className = entry.cls;
+      div.textContent = entry.text;
+      term.appendChild(div);
+    });
+    term.scrollTop = term.scrollHeight;
+
+    // Suspect exposure matrix
+    var data = calcExposure();
+    var sbox = document.getElementById("suspects-box");
+    sbox.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      var pct = data.exp[s.id] || 0;
+      var card = document.createElement("div");
+      card.className = "suspect-card";
+      var tagsHtml = (data.tags[s.id] || []).map(function (t) {
+        return "<span class=\"ev-tag\">" + t + "</span>";
+      }).join("");
+      card.innerHTML =
+        "<div class=\"suspect-head\"><span class=\"suspect-name\">" + s.name + "</span><span style=\"color:var(--gold-hi);font-weight:700\">" + pct + "% EXPOSURE</span></div>" +
+        "<div class=\"suspect-role\">" + s.role + "</div>" +
+        "<div class=\"meter-bg\"><div class=\"meter-fill\" style=\"width:" + pct + "%\"></div></div>" +
+        "<div class=\"tag-row\">" + (tagsHtml || "<span style=\"font-size:10px;color:var(--muted)\">No forensic tags logged yet</span>") + "</div>";
+      sbox.appendChild(card);
+    });
+
+    // Gates
+    var gbox = document.getElementById("gates-box");
+    gbox.innerHTML = "";
+    GATES.forEach(function (g) {
+      var sealed = state.gatesSealed.indexOf(g.id) !== -1;
+      var ready = g.req.every(function (r) { return state.probesRun.indexOf(r) !== -1; });
+      var row = document.createElement("div");
+      row.className = "gate-item" + (sealed ? " sealed" : "");
+      row.innerHTML = "<div class=\"gate-info\"><strong>" + g.title + "</strong><span style=\"color:var(--muted)\">" + g.desc + "</span></div>";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gate-btn";
+      btn.disabled = sealed || !ready;
+      btn.textContent = sealed ? "SEALED" : (ready ? "LOCK GATE" : "NEED PROBES");
+      btn.addEventListener("click", function () { sealGate(g.id); });
+      row.appendChild(btn);
+      gbox.appendChild(row);
+    });
+
+    // Tribunal verdict buttons
+    var vrow = document.getElementById("verdict-row");
+    vrow.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      var vb = document.createElement("button");
+      vb.type = "button";
+      vb.className = "ctrl";
+      vb.textContent = "INDICT: " + s.name;
+      vb.addEventListener("click", function () { issueVerdict(s.id); });
+      vrow.appendChild(vb);
+    });
+
+    var banner = document.getElementById("ending-banner");
+    if (state.verdict) {
+      banner.className = "ending-banner show";
+      document.getElementById("ending-grade").textContent = state.verdict.grade;
+      document.getElementById("ending-text").textContent = state.verdict.summary;
+    } else {
+      banner.className = "ending-banner";
+    }
+  }
+
+  document.getElementById("cli-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var inp = document.getElementById("cli-input");
+    runCommand(inp.value);
+    inp.value = "";
+  });
+  document.getElementById("btn-save").addEventListener("click", saveGame);
+  document.getElementById("btn-load").addEventListener("click", loadGame);
+  document.getElementById("btn-reset").addEventListener("click", resetGame);
+
+  render();
+})();
+</script>
+</body>
+</html>

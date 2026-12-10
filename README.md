@@ -1,0 +1,94 @@
+# Laabe Studio — Cyber-Noir Detective Arcade (55 Offline HTML5 Games)
+
+[![Play Live on GitHub Pages](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-00e5ff?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/)
+[![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-284%2B%20Free%20Tools%20%26%20129%2B%20Pro%20CLI-f5b942?style=for-the-badge)](https://laabe-studio.pages.dev/)
+
+A curated, **100% offline, zero-CDN** playable archive of **55 interactive cyber-noir forensic mystery and DevSecOps incident investigation games** (`ITCH01`–`ITCH55`) built by **Laabe Studio**.
+
+## Official Ecosystem Portals
+
+- **Play the Live Arcade (55 Games):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
+- **Laabe Studio Official Portal (284+ Free Tools & 129+ Pro CLI Suites):** https://laabe-studio.pages.dev/
+- **Laabe Studio GitHub Pages Mirror:** https://himanny607-boop.github.io/laabe-studio-site/
+
+## Highlights
+
+- **55 Complete Playable Cases (`ITCH01`–`ITCH55`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, and Post-Quantum Cryptography investigations.
+- **Zero External Dependencies** — every single game is a self-contained single-file HTML5 bundle with zero CDN calls, zero analytics, and instant offline execution.
+- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#55`), theme filters, and random case launcher.
+
+## Complete 55-Game Directory
+
+| ID | Case Title (Click to Play Live) | Theme | Bundle Size |
+| :--- | :--- | :--- | ---: |
+| `ITCH01` | [The Midnight Ledger: Pier 19 Audit — Interactive Noir Mystery](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch01/index.html) | SF Cyber Noir | `44.9 KB` |
+| `ITCH02` | [The Silicon Fog: Warehouse Four — A Clara Vance Forensic Mystery](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch02/index.html) | SF Cyber Noir | `60.0 KB` |
+| `ITCH03` | [The Golden Gate Cipher: Fort Point — Clara Vance Mysteries Finale](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch03/index.html) | Crypto & Identity | `75.3 KB` |
+| `ITCH04` | [The Quantum Clearinghouse: Rack 9 — Interactive Forensic Thriller](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch04/index.html) | Crypto & Identity | `79.3 KB` |
+| `ITCH05` | [Elena Park: Tokyo Dark Pool — Silent Cyber Forensic Terminal](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch05/index.html) | SF Cyber Noir | `43.4 KB` |
+| `ITCH06` | [CASE ZERO: The San Francisco Ledger — Clara Vance Interactive Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch06/index.html) | SF Cyber Noir | `66.6 KB` |
+| `ITCH07` | [RACK 9: The 14-Millisecond Alibi — Elena Park Terminal Mystery](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch07/index.html) | SF Cyber Noir | `63.8 KB` |
+| `ITCH08` | [THE GOLDEN GATE CIPHER: TERMINAL 04 — Clara Vance Prequel](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch08/index.html) | Crypto & Identity | `50.6 KB` |
+| `ITCH09` | [BAY BRIDGE BLACKOUT: PACKET 404](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch09/index.html) | SF Cyber Noir | `50.9 KB` |
+| `ITCH10` | [TRANSBAY ARCHIVE: ZERO HOUR](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch10/index.html) | SF Cyber Noir | `43.0 KB` |
+| `ITCH11` | [SIGNAL ZERO // Transbay Tube Outage](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch11/index.html) | SF Cyber Noir | `44.2 KB` |
+| `ITCH12` | [GOLDEN GATE FREQUENCY — Noir Radio Detective](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch12/index.html) | SF Cyber Noir | `56.7 KB` |
+| `ITCH13` | [PALO ALTO BLACKBOX // 117ms Cyber-Audit Terminal (Elena Park Case #13)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch13/index.html) | SF Cyber Noir | `40.7 KB` |
+| `ITCH14` | [The Marina Ledger: Webhook Zero](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch14/index.html) | SF Cyber Noir | `49.0 KB` |
+| `ITCH15` | [The Presidio Vault: Contract Breach — Cyber-Financial Noir Detective](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch15/index.html) | Crypto & Identity | `50.5 KB` |
+| `ITCH16` | [Embarcadero Node 250: The Final Audit](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch16/index.html) | SF Cyber Noir | `44.4 KB` |
+| `ITCH17` | [Sunset Relay: Log Anomaly Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch17/index.html) | SF Cyber Noir | `32.2 KB` |
+| `ITCH18` | [Twin Peaks: Cron Drift Noir -- Offline Forensic Mystery](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch18/index.html) | SF Cyber Noir | `36.4 KB` |
+| `ITCH19` | [Golden Gate #300: Final Vault Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch19/index.html) | Crypto & Identity | `35.8 KB` |
+| `ITCH20` | [Bay Bridge Midnight Index: SQLite Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch20/index.html) | Data & Protocols | `37.0 KB` |
+| `ITCH21` | [Alcatraz Manifest: Supply Chain Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch21/index.html) | SecOps & Supply Chain | `30.7 KB` |
+| `ITCH22` | [Pod-Zero: K8s Cluster Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch22/index.html) | Cloud & K8s | `33.4 KB` |
+| `ITCH23` | [Terraform Drift: Cloud Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch23/index.html) | SecOps & Supply Chain | `27.2 KB` |
+| `ITCH24` | [Pipeline Phantom: GitHub Actions Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch24/index.html) | SecOps & Supply Chain | `26.0 KB` |
+| `ITCH25` | [Cert-Zero: TLS Chain Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch25/index.html) | Crypto & Identity | `30.3 KB` |
+| `ITCH26` | [Passkey Mirage: WebAuthn Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch26/index.html) | Crypto & Identity | `30.2 KB` |
+| `ITCH27` | [OAuth Labyrinth: The PKCE Cipher](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch27/index.html) | Crypto & Identity | `35.8 KB` |
+| `ITCH28` | [Proto Fracture: The Wire-Type Alibi](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch28/index.html) | Data & Protocols | `36.9 KB` |
+| `ITCH29` | [NetPol Blackout: The Egress Breach](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch29/index.html) | Cloud & K8s | `41.0 KB` |
+| `ITCH30` | [SBOM Phantom: The Dependency Drift](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch30/index.html) | SecOps & Supply Chain | `32.1 KB` |
+| `ITCH31` | [MCP Shadow: The Poisoned Tool](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch31/index.html) | AI & MCP | `36.3 KB` |
+| `ITCH32` | [Phantom CA: The Forged Chain](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch32/index.html) | Crypto & Identity | `35.2 KB` |
+| `ITCH33` | [Phantom Runner: The Poisoned Workflow](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch33/index.html) | SecOps & Supply Chain | `30.2 KB` |
+| `ITCH34` | [Shadow Tenant: The Missing Policy](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch34/index.html) | Data & Protocols | `34.8 KB` |
+| `ITCH35` | [Shadow Role: The Cross-Account Drift](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch35/index.html) | SecOps & Supply Chain | `36.3 KB` |
+| `ITCH36` | [Shadow Ingress: The Rogue Envoy | ITCH36 Cyber-Noir Forensics](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch36/index.html) | Cloud & K8s | `36.5 KB` |
+| `ITCH37` | [Zero Lease: The Unsealed Vault — Cyber-Noir Vault HCL & AWS KMS Forensics](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch37/index.html) | Crypto & Identity | `31.4 KB` |
+| `ITCH38` | [Silent Trail: The Erased Region — Cyber-Noir CloudTrail Blindspot & API BOLA Forensics](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch38/index.html) | SecOps & Supply Chain | `35.8 KB` |
+| `ITCH39` | [Fail-Open: The Mutating Webhook | ITCH39 Cyber-Noir Forensics](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch39/index.html) | Cloud & K8s | `33.5 KB` |
+| `ITCH40` | [Phantom State: The Drift Protocol](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch40/index.html) | SecOps & Supply Chain | `27.0 KB` |
+| `ITCH41` | [Ring Zero: The Syscall Shadow](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch41/index.html) | Cloud & K8s | `27.6 KB` |
+| `ITCH42` | [Shadow Tool: The MCP Override](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch42/index.html) | AI & MCP | `24.1 KB` |
+| `ITCH43` | [Cardholder Zero: The Container Escape](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch43/index.html) | Cloud & K8s | `25.9 KB` |
+| `ITCH44` | [Sovereign Fault: The HSM Breach](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch44/index.html) | Crypto & Identity | `26.3 KB` |
+| `ITCH45` | [Autonomous Hijack: The BGP Shadow](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch45/index.html) | Crypto & Identity | `26.5 KB` |
+| `ITCH46` | [Q-Day Ledger: Harvest Now, Decrypt Later](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch46/index.html) | Crypto & Identity | `22.8 KB` |
+| `ITCH47` | [Broker Zero: The Poisoned Topic -- Kafka & Redis Lua RCE Cyber-Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch47/index.html) | Data & Protocols | `18.3 KB` |
+| `ITCH48` | [Tenant Zero: The Ghost Query -- Postgres RLS, AWS SCP & OTel PII Cyber-Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch48/index.html) | Data & Protocols | `20.2 KB` |
+| `ITCH49` | [Zero Horizon: The Tunnel Breach -- Cloudflare Zero Trust, Snowflake RBAC & Kafka ACL Cyber-Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch49/index.html) | SecOps & Supply Chain | `21.8 KB` |
+| `ITCH50` | [Fifty Shadows: The Sovereign Ledger -- 50th Edition Dark-Gold Crown Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch50/index.html) | SecOps & Supply Chain | `28.1 KB` |
+| `ITCH51` | [Perimeter Drift: The Shadow Bucket -- Multi-Cloud FinOps & VPC-SC Cyber-Noir](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch51/index.html) | SecOps & Supply Chain | `28.1 KB` |
+| `ITCH52` | [Lease Zero: The Unsealed Vault](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch52/index.html) | Crypto & Identity | `26.5 KB` |
+| `ITCH53` | [Kernel Ghost: The Mesh Bypass](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch53/index.html) | Crypto & Identity | `25.3 KB` |
+| `ITCH54` | [Cipher 2030: The Harvested Ledger](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch54/index.html) | Crypto & Identity | `25.8 KB` |
+| `ITCH55` | [Millennium Zero: The Sovereign Forge — 1,000 SKU Dark-Gold Edition](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch55/index.html) | SecOps & Supply Chain | `30.2 KB` |
+
+## Running Locally
+
+No build step or package manager required:
+
+```bash
+git clone https://github.com/himanny607-boop/laabe-studio-cyber-noir-arcade.git
+cd laabe-studio-cyber-noir-arcade
+python3 -m http.server 8080
+```
+
+Then open `http://localhost:8080/` in any modern browser.
+
+## License
+
+MIT License — © 2026 Laabe Studio.

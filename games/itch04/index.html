@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Quantum Clearinghouse: Rack 9 — Interactive Forensic Thriller</title>
+<style>
+  :root {
+    --bg-deep: #050a14;
+    --bg-panel: #0b1526;
+    --bg-card: #101f38;
+    --bg-card-hover: #152847;
+    --border-ice: rgba(56, 189, 248, 0.28);
+    --border-bright: rgba(34, 211, 238, 0.65);
+    --ice: #38bdf8;
+    --cyan: #22d3ee;
+    --mint: #34d399;
+    --amber: #f59e0b;
+    --crimson: #f43f5e;
+    --text-main: #e2ecf8;
+    --text-dim: #8da6c6;
+    --text-muted: #5f7899;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --shadow-glow: 0 0 28px rgba(34, 211, 238, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: radial-gradient(circle at 18% 12%, #0d1d38 0%, #050a14 58%, #03060d 100%);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+  }
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 18px 20px 40px;
+  }
+  /* Header Bar */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 20px;
+    background: rgba(11, 21, 38, 0.92);
+    border: 1px solid var(--border-ice);
+    border-radius: 12px;
+    box-shadow: var(--shadow-glow);
+    margin-bottom: 18px;
+  }
+  .brand-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .brand-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .brand-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #f8fbff;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .hud-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .hud-pill {
+    background: rgba(16, 31, 56, 0.95);
+    border: 1px solid var(--border-ice);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    min-width: 104px;
+  }
+  .hud-pill .lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .hud-pill .val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .hud-pill.alert .val { color: var(--amber); }
+  .hud-pill.good .val { color: var(--mint); }
+  .btn {
+    cursor: pointer;
+    border: 1px solid var(--border-ice);
+    background: rgba(16, 31, 56, 0.95);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 8px;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--cyan);
+    background: rgba(34, 211, 238, 0.14);
+    transform: translateY(-1px);
+  }
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #0891b2);
+    border-color: #38bdf8;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+    border-color: #67e8f9;
+  }
+  .btn-amber {
+    background: linear-gradient(135deg, #b45309, #d97706);
+    border-color: #fbbf24;
+    color: #fffbeb;
+  }
+  .btn-amber:hover:not(:disabled) {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #be123c, #e11d48);
+    border-color: #fb7185;
+    color: #fff1f2;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: linear-gradient(135deg, #e11d48, #f43f5e);
+  }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .tab-btn {
+    flex: 1 1 170px;
+    text-align: left;
+    padding: 12px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--border-ice);
+    background: rgba(11, 21, 38, 0.84);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .tab-btn .t-step {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 2px;
+  }
+  .tab-btn .t-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(11, 21, 38, 0.96));
+    border-color: var(--cyan);
+    box-shadow: 0 0 20px rgba(34, 211, 238, 0.18);
+  }
+  .tab-btn.active .t-step { color: var(--cyan); }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .badge.ok {
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--mint);
+    border-color: rgba(52, 211, 153, 0.45);
+  }
+  .badge.warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+  .badge.danger {
+    background: rgba(244, 63, 94, 0.16);
+    color: #fda4af;
+    border-color: rgba(244, 63, 94, 0.45);
+  }
+
+  /* Main Two-Column Grid */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .workspace-grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: rgba(11, 21, 38, 0.92);
+    border: 1px solid var(--border-ice);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow-glow);
+  }
+  .panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+  }
+  .panel-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #f8fbff;
+  }
+  .panel-sub {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cyan);
+  }
+
+  /* Briefing Screen */
+  .hero-banner {
+    position: relative;
+    padding: 24px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(8, 47, 73, 0.72), rgba(11, 21, 38, 0.96));
+    border: 1px solid var(--border-bright);
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+  .hero-banner h2 {
+    font-size: 24px;
+    line-height: 1.25;
+    margin-bottom: 10px;
+    color: #ffffff;
+  }
+  .hero-banner p {
+    color: #cbd9ec;
+    font-size: 14.5px;
+    margin-bottom: 10px;
+  }
+  .facts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .fact-card {
+    background: rgba(16, 31, 56, 0.85);
+    border: 1px solid var(--border-ice);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .fact-card .k {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .fact-card .v {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 3px;
+  }
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .team-card {
+    background: rgba(16, 31, 56, 0.75);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .team-card h4 { font-size: 14px; color: #f0f9ff; margin-bottom: 3px; }
+  .team-card .role {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--cyan);
+    margin-bottom: 6px;
+  }
+  .team-card p { font-size: 12.5px; color: var(--text-dim); }
+
+  /* Evidence Lab */
+  .evidence-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .ev-thumb {
+    cursor: pointer;
+    text-align: left;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-ice);
+    background: var(--bg-card);
+    color: var(--text-main);
+    transition: all 0.15s ease;
+  }
+  .ev-thumb:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--cyan);
+  }
+  .ev-thumb.selected {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25);
+    background: rgba(14, 116, 144, 0.24);
+  }
+  .ev-thumb.verified {
+    border-color: rgba(52, 211, 153, 0.65);
+  }
+  .ev-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--cyan);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .ev-name { font-size: 13px; font-weight: 700; line-height: 1.3; }
+
+  .scanner-stage {
+    background: #060e1d;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .scanner-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filter-chip {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 6px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border-ice);
+    background: var(--bg-card);
+    color: var(--text-dim);
+  }
+  .filter-chip.active {
+    background: rgba(34, 211, 238, 0.2);
+    border-color: var(--cyan);
+    color: #ffffff;
+  }
+  .svg-frame {
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(56, 189, 248, 0.26);
+    background: #040914;
+    margin-bottom: 14px;
+  }
+  .svg-frame svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .hotspot-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .hotspot-btn {
+    cursor: pointer;
+    text-align: left;
+    padding: 11px 13px;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    background: rgba(16, 31, 56, 0.88);
+    color: var(--text-main);
+    transition: all 0.15s ease;
+  }
+  .hotspot-btn:hover { border-color: var(--cyan); background: rgba(21, 45, 80, 0.96); }
+  .hotspot-btn.scanned {
+    border-color: var(--mint);
+    background: rgba(16, 185, 129, 0.12);
+  }
+  .hotspot-btn .hs-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--amber);
+    margin-bottom: 3px;
+  }
+  .hotspot-btn.scanned .hs-tag { color: var(--mint); }
+  .forensic-verdict {
+    margin-top: 14px;
+    padding: 13px 15px;
+    border-radius: 9px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    font-size: 13.5px;
+    color: #d1fae5;
+  }
+
+  /* Interrogation Room */
+  .suspect-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .suspect-card {
+    cursor: pointer;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-ice);
+    background: var(--bg-card);
+    text-align: left;
+    color: var(--text-main);
+    transition: all 0.15s ease;
+  }
+  .suspect-card:hover { border-color: var(--cyan); }
+  .suspect-card.selected {
+    border-color: var(--cyan);
+    background: rgba(14, 116, 144, 0.25);
+  }
+  .suspect-card.cracked {
+    border-color: var(--mint);
+  }
+  .suspect-card h4 { font-size: 15px; margin-bottom: 2px; }
+  .suspect-card .s-role {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .dialogue-box {
+    background: #060e1d;
+    border: 1px solid var(--border-ice);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .speaker-line {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .statement-quote {
+    font-size: 15px;
+    color: #f1f5f9;
+    padding: 14px 16px;
+    border-left: 3px solid var(--cyan);
+    background: rgba(16, 31, 56, 0.8);
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 14px;
+  }
+  .ally-hint {
+    font-size: 13px;
+    color: #bae6fd;
+    background: rgba(2, 132, 199, 0.13);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 8px;
+    padding: 10px 13px;
+    margin-bottom: 14px;
+  }
+  .present-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .feedback-banner {
+    margin-top: 14px;
+    padding: 13px 15px;
+    border-radius: 9px;
+    font-size: 13.5px;
+  }
+  .feedback-banner.success {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    color: #d1fae5;
+  }
+  .feedback-banner.error {
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.5);
+    color: #ffe4e6;
+  }
+
+  /* Final Warrant / Resolution */
+  .decision-group {
+    margin-bottom: 18px;
+    padding: 15px;
+    border-radius: 10px;
+    background: rgba(16, 31, 56, 0.72);
+    border: 1px solid var(--border-ice);
+  }
+  .decision-group h4 {
+    font-size: 14px;
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    margin-bottom: 10px;
+  }
+  .radio-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .choice-card {
+    cursor: pointer;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-ice);
+    background: #081224;
+    color: var(--text-main);
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .choice-card:hover { border-color: var(--cyan); }
+  .choice-card.picked {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.16);
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45);
+  }
+
+  /* Ending Screen & Cross-Promo */
+  .ending-card {
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid var(--border-bright);
+    background: linear-gradient(155deg, rgba(12, 34, 64, 0.94), rgba(6, 13, 27, 0.98));
+  }
+  .rank-banner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  .rank-seal {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    border: 3px solid var(--cyan);
+    background: rgba(34, 211, 238, 0.12);
+    color: var(--cyan);
+  }
+  .rank-seal .letter { font-size: 32px; line-height: 1; }
+  .rank-seal .pts { font-size: 11px; margin-top: 2px; }
+  .promo-box {
+    margin-top: 22px;
+    padding: 20px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(14, 116, 144, 0.2));
+    border: 1px solid rgba(251, 191, 36, 0.5);
+  }
+  .promo-box h3 {
+    font-size: 17px;
+    color: #fef3c7;
+    margin-bottom: 6px;
+  }
+  .promo-box p {
+    font-size: 13.5px;
+    color: #e2e8f0;
+    margin-bottom: 14px;
+  }
+  .promo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Right Sidebar: Case Telemetry & Log */
+  .sidebar-section {
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  }
+  .sidebar-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .sidebar-section h3 {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--cyan);
+    margin-bottom: 10px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #060e1d;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0284c7, #22d3ee, #34d399);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .check-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    padding: 5px 0;
+    color: var(--text-dim);
+  }
+  .check-item.done { color: var(--mint); }
+  .log-feed {
+    max-height: 230px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .log-entry {
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: rgba(6, 14, 29, 0.88);
+    border-left: 2px solid var(--ice);
+    color: #cbd5e1;
+  }
+  .log-entry.good { border-left-color: var(--mint); }
+  .log-entry.warn { border-left-color: var(--amber); }
+  .log-entry.bad { border-left-color: var(--crimson); }
+
+  .footer-note {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    padding: 12px;
+    border-top: 1px solid rgba(56, 189, 248, 0.14);
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-block">
+      <span class="brand-kicker">ELENA PARK SILICON VALLEY THRILLER // CASE FILE #QC-09</span>
+      <h1 class="brand-title">THE QUANTUM CLEARINGHOUSE: RACK 9</h1>
+      <span class="brand-sub">03:14 AM · Palo Alto Tier-IV Clearing Vault · 4.00 ms Clock Drift · $18.6M Interbank Collateral Breach</span>
+    </div>
+    <div class="hud-metrics">
+      <div class="hud-pill alert">
+        <span class="lbl">Clearing Cutoff</span>
+        <span class="val" id="hud-clock">03:14:02 AM</span>
+      </div>
+      <div class="hud-pill">
+        <span class="lbl">Evidence Verified</span>
+        <span class="val" id="hud-evidence">0 / 5</span>
+      </div>
+      <div class="hud-pill">
+        <span class="lbl">Testimony Broken</span>
+        <span class="val" id="hud-suspects">0 / 3</span>
+      </div>
+      <div class="hud-pill good">
+        <span class="lbl">Audit Score</span>
+        <span class="val" id="hud-score">20 / 100</span>
+      </div>
+      <button class="btn" id="btn-reset" type="button" title="Restart forensic audit">Reset Case</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" aria-label="Investigation phases">
+    <button class="tab-btn active" data-tab="briefing" type="button">
+      <span class="t-step">PHASE 01</span>
+      <span class="t-name">Incident Briefing <span class="badge">03:14 AM</span></span>
+    </button>
+    <button class="tab-btn" data-tab="evidence" type="button">
+      <span class="t-step">PHASE 02</span>
+      <span class="t-name">Rack 9 Forensic Lab <span class="badge" id="tab-ev-badge">0/5</span></span>
+    </button>
+    <button class="tab-btn" data-tab="interrogation" type="button">
+      <span class="t-step">PHASE 03</span>
+      <span class="t-name">Suspect Interrogation <span class="badge" id="tab-sus-badge">0/3</span></span>
+    </button>
+    <button class="tab-btn" data-tab="warrant" type="button">
+      <span class="t-step">PHASE 04</span>
+      <span class="t-name">Settlement Freeze Order <span class="badge warn" id="tab-war-badge">PENDING</span></span>
+    </button>
+  </nav>
+
+  <div class="workspace-grid">
+    <main class="panel" id="main-stage">
+      <!-- PHASE 1: BRIEFING -->
+      <section id="view-briefing">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Emergency Incident Dispatch — Palo Alto Cage B, Rack 9</div>
+            <div class="panel-sub">STATUS: SILENT AUDIT MODE // ZERO-AUDIO FORENSIC TERMINAL</div>
+          </div>
+          <span class="badge danger">46 MIN TO ASIA-PACIFIC FINALITY</span>
+        </div>
+
+        <div class="hero-banner">
+          <h2>Four milliseconds vanished. Eighteen point six million dollars followed.</h2>
+          <p>At <strong>03:14:02 AM PST</strong>, a silent integrity trap fired inside the Pacific Interbank Clearinghouse in Palo Alto. A <strong>+4.00 ms PTP grandmaster clock drift</strong> hit <strong>Rack 9</strong> — lasting barely long enough to blink, yet long enough to divert <strong>$18.6M in overnight Treasury collateral</strong> toward an unverified offshore escrow channel.</p>
+          <p>You are <strong>Elena Park</strong>, Lead Forensic Systems Auditor. Alongside Senior Investigator <strong>David Castellano</strong> and Post-Quantum Cryptographer <strong>Priya Subramanian</strong>, you have until 04:00 AM settlement finality to inspect all five digital exhibits, dismantle three carefully rehearsed alibis, and prove whether <strong>Dr. Henrik Lindholm</strong> of <strong>Aegis Lattice Labs</strong> weaponized his own quantum-safe signing hardware.</p>
+          <div style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px;">
+            <button class="btn btn-primary" id="btn-start-lab" type="button">Enter Rack 9 Forensic Lab &rarr;</button>
+            <button class="btn" id="btn-jump-interrogation" type="button">Preview Suspect Dossiers</button>
+          </div>
+        </div>
+
+        <div class="facts-grid">
+          <div class="fact-card">
+            <div class="k">Timestamp</div>
+            <div class="v">03:14:02.114 AM PST</div>
+          </div>
+          <div class="fact-card">
+            <div class="k">Target Hardware</div>
+            <div class="v">Palo Alto Vault · Rack 9</div>
+          </div>
+          <div class="fact-card">
+            <div class="k">Anomaly Signature</div>
+            <div class="v">+4.00 ms PTP Clock Drift</div>
+          </div>
+          <div class="fact-card">
+            <div class="k">At-Risk Exposure</div>
+            <div class="v">$18,600,000 Collateral</div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 14px; font-family: var(--font-mono); color: var(--cyan); margin-top: 16px; letter-spacing: 0.08em;">FORENSIC RESPONSE UNIT</h3>
+        <div class="team-grid">
+          <div class="team-card">
+            <h4>Elena Park (You)</h4>
+            <div class="role">LEAD FORENSIC SYSTEMS AUDITOR</div>
+            <p>Specializes in deterministic timing attacks, settlement ledger proofs, and exposing insider architecture backdoors.</p>
+          </div>
+          <div class="team-card">
+            <h4>David Castellano</h4>
+            <div class="role">SENIOR CLEARING INVESTIGATOR</div>
+            <p>Former federal financial crimes liaison. Controls emergency clearinghouse freeze authority and physical vault logs.</p>
+          </div>
+          <div class="team-card">
+            <h4>Priya Subramanian</h4>
+            <div class="role">POST-QUANTUM CRYPTO ARCHITECT</div>
+            <p>Audited Aegis Lattice Labs' ML-DSA signing modules. Flagged an unauthorized build delta inside Rack 9's HSM cluster.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHASE 2: EVIDENCE LAB -->
+      <section id="view-evidence" class="hidden">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Rack 9 Interactive SVG Forensic Evidence Scanner</div>
+            <div class="panel-sub">SELECT EXHIBIT &rarr; SWITCH SPECTRAL FILTER &rarr; SCAN ALL ANOMALY HOTSPOTS</div>
+          </div>
+          <span class="badge" id="ev-header-status">0 / 5 VERIFIED</span>
+        </div>
+
+        <div class="evidence-strip" id="evidence-strip"></div>
+
+        <div class="scanner-stage">
+          <div class="scanner-toolbar">
+            <div>
+              <div style="font-family: var(--font-mono); font-size: 11px; color: var(--cyan);" id="active-ev-code">EV-01</div>
+              <div style="font-size: 16px; font-weight: 800;" id="active-ev-title">Exhibit Title</div>
+            </div>
+            <div class="filter-group" id="filter-group">
+              <button class="filter-chip active" data-filter="normal" type="button">STANDARD VIEW</button>
+              <button class="filter-chip" data-filter="timing" type="button">TIMING DELTA OVERLAY</button>
+              <button class="filter-chip" data-filter="crypto" type="button">CRYPTO HASH PROBE</button>
+            </div>
+          </div>
+
+          <div class="svg-frame" id="svg-container"></div>
+
+          <p style="font-size: 13.5px; color: #cbd9ec; margin-bottom: 8px;" id="active-ev-summary"></p>
+          <div style="font-family: var(--font-mono); font-size: 11px; color: var(--amber); margin-top: 10px;">
+            CLICK EACH FORENSIC HOTSPOT BELOW TO EXTRACT VERIFIED PROOF:
+          </div>
+          <div class="hotspot-list" id="hotspot-list"></div>
+          <div class="forensic-verdict hidden" id="forensic-verdict"></div>
+        </div>
+      </section>
+
+      <!-- PHASE 3: INTERROGATION -->
+      <section id="view-interrogation" class="hidden">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Executive Interrogation &amp; Contradiction Breakdown</div>
+            <div class="panel-sub">EXPOSE EVERY LIE BY PRESENTING VERIFIED FORENSIC EXHIBITS</div>
+          </div>
+          <span class="badge" id="sus-header-status">0 / 3 CRACKED</span>
+        </div>
+
+        <div class="suspect-strip" id="suspect-strip"></div>
+
+        <div class="dialogue-box" id="interrogation-stage"></div>
+      </section>
+
+      <!-- PHASE 4: FINAL WARRANT / RESOLUTION -->
+      <section id="view-warrant" class="hidden">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">04:00 AM Emergency Clearinghouse Freeze &amp; Indictment Order</div>
+            <div class="panel-sub">FINAL DETERMINISTIC FILING — SIGNED BY ELENA PARK &amp; DAVID CASTELLANO</div>
+          </div>
+          <span class="badge warn" id="war-header-status">AWAITING SIGNATURE</span>
+        </div>
+
+        <div id="warrant-form-wrap">
+          <p style="font-size: 14px; color: #cbd9ec; margin-bottom: 16px;">
+            Before the Asia-Pacific clearing cutoff locks at <strong>04:00:00 AM</strong>, lock in your three formal findings below. Your audit grade (<strong>0–100, Rank S–C</strong>) combines forensic evidence coverage, interrogation precision, and indictment accuracy.
+          </p>
+
+          <div class="decision-group">
+            <h4>1. PRIMARY ARCHITECT OF THE $18.6M COLLATERAL HIJACK</h4>
+            <div class="radio-grid" id="pick-culprit"></div>
+          </div>
+
+          <div class="decision-group">
+            <h4>2. CORE TECHNICAL EXPLOIT VECTOR INSIDE RACK 9</h4>
+            <div class="radio-grid" id="pick-vector"></div>
+          </div>
+
+          <div class="decision-group">
+            <h4>3. IMMEDIATE CLEARINGHOUSE COUNTERMEASURE (PRE-04:00 AM)</h4>
+            <div class="radio-grid" id="pick-action"></div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px;">
+            <button class="btn btn-amber" id="btn-submit-warrant" type="button">Execute Emergency Freeze Order &amp; Seal Audit</button>
+            <span style="font-size: 12px; color: var(--text-dim);" id="warrant-ready-hint">Tip: Verify all 5 exhibits and crack all 3 suspects for Rank S (90–100).</span>
+          </div>
+        </div>
+
+        <div id="ending-wrap" class="hidden"></div>
+      </section>
+    </main>
+
+    <!-- SIDEBAR TELEMETRY -->
+    <aside class="panel">
+      <div class="sidebar-section">
+        <h3>Audit Completion Progress</h3>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);">
+          <span id="progress-label">0% COMPLETE</span>
+          <span id="rank-preview">PROJ RANK: C</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Rack 9 Evidence Chain</h3>
+        <div id="sidebar-ev-list"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Witness / Suspect Status</h3>
+        <div id="sidebar-sus-list"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Forensic Audit Log</h3>
+        <div class="log-feed" id="log-feed"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Companion Thriller Series</h3>
+        <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 10px;">
+          Continue Elena Park's Silicon Valley investigation in the full-length novel trilogy.
+        </p>
+        <a class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 12px;" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">
+          Elena Park Complete Trilogy ($9.99) &rarr;
+        </a>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="footer-note">
+    <strong>The Quantum Clearinghouse: Rack 9</strong> — Standalone Offline HTML5 Interactive Mystery (Zero External Assets · Zero Audio API) ·
+    Companion to <em>Elena Park Complete Trilogy Box Set ($9.99)</em> ·
+    <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer" style="color: var(--cyan);">quantong4.gumroad.com</a><br>
+    Educational and reference material only; does not constitute licensed legal, tax, or financial advice.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const EXHIBITS = [
+    {
+      id: "EV-01",
+      shortTitle: "PTP Clock Oscillogram",
+      title: "Rack 9 PTP Grandmaster Clock Oscillogram (03:14:02 AM)",
+      summary: "Precision Time Protocol telemetry from Palo Alto Vault Rack 9 compared against the Stratum-1 GPS Rubidium reference clock. Standard drift tolerance is +/- 0.05 ms.",
+      verdict: "CONFIRMED: Rack 9's local PTP oscillator suffered an artificial +4.00 ms forward step injection at 03:14:02.114 AM lasting exactly 410 ms — physically impossible via atmospheric GPS jitter.",
+      hotspots: [
+        {
+          id: "h1a",
+          label: "03:14:02.114 Step Edge",
+          detail: "Clock jumps instantaneously from +0.02 ms to +4.00 ms with a square-wave rising edge — signature of a local FPGA clock-register write, not network congestion."
+        },
+        {
+          id: "h1b",
+          label: "Stratum-1 GPS Baseline",
+          detail: "All neighboring racks (Rack 7, Rack 8, Rack 10) stayed locked at +/- 0.01 ms. Only Rack 9 diverged — disproving NOC claims of a data-center-wide NTP blip."
+        }
+      ],
+      renderSvg: function (filter, scannedSet) {
+        const hi = filter === "timing";
+        const cr = filter === "crypto";
+        const pulseColor = hi ? "#f43f5e" : "#38bdf8";
+        const gridOpacity = hi ? "0.35" : "0.18";
+        const badge1 = scannedSet.has("h1a") ? "#34d399" : "#f59e0b";
+        const badge2 = scannedSet.has("h1b") ? "#34d399" : "#f59e0b";
+        return '<svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="760" height="270" fill="#040a16"/>' +
+          '<g stroke="#1e3a5f" stroke-opacity="' + gridOpacity + '" stroke-width="1">' +
+          '<line x1="60" y1="40" x2="730" y2="40"/><line x1="60" y1="90" x2="730" y2="90"/>' +
+          '<line x1="60" y1="140" x2="730" y2="140"/><line x1="60" y1="190" x2="730" y2="190"/>' +
+          '<line x1="60" y1="230" x2="730" y2="230"/>' +
+          '<line x1="160" y1="30" x2="160" y2="235"/><line x1="320" y1="30" x2="320" y2="235"/>' +
+          '<line x1="480" y1="30" x2="480" y2="235"/><line x1="640" y1="30" x2="640" y2="235"/>' +
+          '</g>' +
+          '<text x="16" y="24" fill="#22d3ee" font-family="monospace" font-size="12" font-weight="bold">OSC-RACK9 // IEEE-1588 PTP DRIFT TELEMETRY [FILTER: ' + filter.toUpperCase() + ']</text>' +
+          '<text x="14" y="64" fill="#94a3b8" font-family="monospace" font-size="11">+4.0ms</text>' +
+          '<text x="14" y="144" fill="#94a3b8" font-family="monospace" font-size="11">+2.0ms</text>' +
+          '<text x="14" y="218" fill="#94a3b8" font-family="monospace" font-size="11"> 0.0ms</text>' +
+          '<!-- Stratum-1 GPS Baseline (Racks 7,8,10) -->' +
+          '<polyline fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="6,4" points="60,214 730,214"/>' +
+          '<text x="530" y="206" fill="#34d399" font-family="monospace" font-size="11">RACKS 7,8,10 GPS REF: 0.01ms</text>' +
+          '<!-- Rack 9 injected 4ms step -->' +
+          '<polyline fill="none" stroke="' + pulseColor + '" stroke-width="3.2" points="60,212 245,212 250,60 470,60 475,212 730,212"/>' +
+          '<rect x="250" y="60" width="220" height="152" fill="' + pulseColor + '" fill-opacity="' + (hi ? "0.22" : "0.10") + '"/>' +
+          '<text x="276" y="92" fill="#fda4af" font-family="monospace" font-size="13" font-weight="bold">INJECTED +4.00 ms WINDOW</text>' +
+          '<text x="276" y="112" fill="#e2e8f0" font-family="monospace" font-size="11">03:14:02.114 -> 03:14:02.524 AM</text>' +
+          (cr ? '<text x="276" y="134" fill="#fde047" font-family="monospace" font-size="11">FPGA REG WRITE CRC: 0x9A4F_AEGIS</text>' : '') +
+          '<circle cx="250" cy="60" r="8" fill="' + badge1 + '" stroke="#fff" stroke-width="2"/>' +
+          '<text x="145" y="54" fill="' + badge1 + '" font-family="monospace" font-size="11">HOTSPOT A: STEP EDGE</text>' +
+          '<circle cx="510" cy="214" r="8" fill="' + badge2 + '" stroke="#fff" stroke-width="2"/>' +
+          '<text x="524" y="232" fill="' + badge2 + '" font-family="monospace" font-size="11">HOTSPOT B: NEIGHBOR RACKS</text>' +
+          '<text x="64" y="256" fill="#64748b" font-family="monospace" font-size="11">03:14:01.800</text>' +
+          '<text x="230" y="256" fill="#fbbf24" font-family="monospace" font-size="11">03:14:02.114*</text>' +
+          '<text x="455" y="256" fill="#fbbf24" font-family="monospace" font-size="11">03:14:02.524*</text>' +
+          '<text x="640" y="256" fill="#64748b" font-family="monospace" font-size="11">03:14:03.000</text>' +
+          '</svg>';
+      }
+    },
+    {
+      id: "EV-02",
+      shortTitle: "$18.6M Collateral Ledger",
+      title: "Interbank Clearing Collateral Ledger Hash ($18.6M Reroute)",
+      summary: "Cryptographic clearing ledger batch #PB-90418. Two $9.3M Treasury overnight collateral tranches cleared inside the exact 4.00 ms Rack 9 drift window.",
+      verdict: "CONFIRMED: Both $9.3M tranches ($18.6M total) were approved with ONLY ONE quorum signature (Quorum 1/2) instead of mandatory Dual-Custody HSM signing, routing to Cayman Escrow #CY-4419.",
+      hotspots: [
+        {
+          id: "h2a",
+          label: "Split $9.3M x 2 Tranches",
+          detail: "Splitting $18.6M into two identical $9.3M wires stays just under the $10M real-time human callback circuit breaker."
+        },
+        {
+          id: "h2b",
+          label: "Missing Co-Signer Proof",
+          detail: "The second HSM co-signature field carries a synthetic bypass token `QSKIP-4MS` instead of a valid ML-DSA-65 cryptographic signature."
+        }
+      ],
+      renderSvg: function (filter, scannedSet) {
+        const cr = filter === "crypto";
+        const c1 = scannedSet.has("h2a") ? "#34d399" : "#f59e0b";
+        const c2 = scannedSet.has("h2b") ? "#34d399" : "#f59e0b";
+        return '<svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="760" height="270" fill="#040a16"/>' +
+          '<text x="18" y="26" fill="#22d3ee" font-family="monospace" font-size="12" font-weight="bold">LEDGER-BATCH #PB-90418 // INTERBANK COLLATERAL SETTLEMENT [FILTER: ' + filter.toUpperCase() + ']</text>' +
+          '<rect x="18" y="42" width="724" height="30" rx="4" fill="#0f223d"/>' +
+          '<text x="30" y="61" fill="#7dd3fc" font-family="monospace" font-size="11">TX ID       TIMESTAMP (RACK 9)   AMOUNT       DESTINATION            HSM QUORUM</text>' +
+          '<rect x="18" y="80" width="724" height="44" rx="5" fill="#0a192f" stroke="#1e3a5f"/>' +
+          '<text x="30" y="106" fill="#94a3b8" font-family="monospace" font-size="12">CL-88401    03:14:01.902 AM     $4,200,000   FEDWIRE-NY-PRIMARY     2/2 VALID (OK)</text>' +
+          '<rect x="18" y="132" width="724" height="46" rx="5" fill="' + (cr ? "#2a0e1d" : "#1a1426") + '" stroke="#f43f5e" stroke-width="1.5"/>' +
+          '<text x="30" y="159" fill="#ffe4e6" font-family="monospace" font-size="12" font-weight="bold">CL-88402*   03:14:02.198 AM     $9,300,000   CAYMAN-ESCROW-CY4419   1/2 [QSKIP-4MS]</text>' +
+          '<rect x="18" y="186" width="724" height="46" rx="5" fill="' + (cr ? "#2a0e1d" : "#1a1426") + '" stroke="#f43f5e" stroke-width="1.5"/>' +
+          '<text x="30" y="213" fill="#ffe4e6" font-family="monospace" font-size="12" font-weight="bold">CL-88403*   03:14:02.341 AM     $9,300,000   CAYMAN-ESCROW-CY4419   1/2 [QSKIP-4MS]</text>' +
+          '<rect x="260" y="128" width="108" height="108" fill="none" stroke="' + c1 + '" stroke-width="2" stroke-dasharray="5,3"/>' +
+          '<rect x="556" y="128" width="178" height="108" fill="none" stroke="' + c2 + '" stroke-width="2" stroke-dasharray="5,3"/>' +
+          '<text x="260" y="253" fill="' + c1 + '" font-family="monospace" font-size="11">A: $18.6M SPLIT THRESHOLD</text>' +
+          '<text x="530" y="253" fill="' + c2 + '" font-family="monospace" font-size="11">B: CO-SIGN BYPASS TOKEN</text>' +
+          '</svg>';
+      }
+    },
+    {
+      id: "EV-03",
+      shortTitle: "Mantrap & Thermal Log",
+      title: "Cage B Biometric Mantrap & Rack 9 Thermal Sensor Log",
+      summary: "Physical access telemetry for Palo Alto Cage B between 03:05 AM and 03:20 AM, paired with Rack 9 front-door reed switch and infrared intake sensors.",
+      verdict: "CONFIRMED: At 03:11:18 AM, an Emergency Vendor Override badge issued to Aegis Lattice Field Maint unlocked Rack 9 for 47 seconds while NOC Director Marcus Vance manually silenced the door chime.",
+      hotspots: [
+        {
+          id: "h3a",
+          label: "03:11 AM Vendor Override",
+          detail: "Mantrap log shows badge `VND-AEGIS-09` bypassing dual-escort rule using NOC Supervisor override PIN #4408 — assigned solely to Marcus Vance."
+        },
+        {
+          id: "h3b",
+          label: "Rack 9 Door +2.8 C Spike",
+          detail: "Rack 9 rear service panel remained open for 47 seconds (03:11:44–03:12:31), causing a +2.8 C exhaust plume precisely 91 seconds before the 4ms clock drift."
+        }
+      ],
+      renderSvg: function (filter, scannedSet) {
+        const hi = filter === "timing";
+        const c1 = scannedSet.has("h3a") ? "#34d399" : "#f59e0b";
+        const c2 = scannedSet.has("h3b") ? "#34d399" : "#f59e0b";
+        return '<svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="760" height="270" fill="#040a16"/>' +
+          '<text x="18" y="26" fill="#22d3ee" font-family="monospace" font-size="12" font-weight="bold">VAULT-MAP // PALO ALTO CAGE B PHYSICAL &amp; THERMAL TELEMETRY</text>' +
+          '<!-- Floor plan cages -->' +
+          '<rect x="30" y="50" width="150" height="170" rx="6" fill="#0b1a30" stroke="#38bdf8" stroke-width="1.5"/>' +
+          '<text x="50" y="76" fill="#7dd3fc" font-family="monospace" font-size="12">BIOMETRIC</text>' +
+          '<text x="50" y="94" fill="#7dd3fc" font-family="monospace" font-size="12">MANTRAP</text>' +
+          '<rect x="48" y="114" width="114" height="58" rx="4" fill="#172a45" stroke="' + c1 + '" stroke-width="2"/>' +
+          '<text x="56" y="136" fill="#fde68a" font-family="monospace" font-size="10">03:11:18 AM</text>' +
+          '<text x="56" y="152" fill="#f8fafc" font-family="monospace" font-size="10">VND-AEGIS-09</text>' +
+          '<text x="56" y="166" fill="#fda4af" font-family="monospace" font-size="9">NOC PIN #4408</text>' +
+          '<!-- Corridor arrow -->' +
+          '<line x1="185" y1="140" x2="275" y2="140" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,4"/>' +
+          '<polygon points="275,134 290,140 275,146" fill="#f59e0b"/>' +
+          '<text x="194" y="128" fill="#fbbf24" font-family="monospace" font-size="10">NO ESCORT</text>' +
+          '<!-- Racks 7, 8, 9, 10 -->' +
+          '<rect x="300" y="52" width="90" height="166" rx="5" fill="#0b1a30" stroke="#1e3a5f"/>' +
+          '<text x="320" y="140" fill="#64748b" font-family="monospace" font-size="12">RACK 7</text>' +
+          '<rect x="404" y="52" width="90" height="166" rx="5" fill="#0b1a30" stroke="#1e3a5f"/>' +
+          '<text x="424" y="140" fill="#64748b" font-family="monospace" font-size="12">RACK 8</text>' +
+          '<rect x="508" y="52" width="110" height="166" rx="5" fill="' + (hi ? "#3b1022" : "#241122") + '" stroke="' + c2 + '" stroke-width="2.5"/>' +
+          '<text x="532" y="82" fill="#fda4af" font-family="monospace" font-size="14" font-weight="bold">RACK 9</text>' +
+          '<text x="520" y="106" fill="#fde047" font-family="monospace" font-size="10">DOOR OPEN: 47s</text>' +
+          '<text x="520" y="124" fill="#fb7185" font-family="monospace" font-size="10">TEMP: +2.8 C</text>' +
+          '<text x="520" y="146" fill="#e2e8f0" font-family="monospace" font-size="10">03:11:44 AM</text>' +
+          '<text x="520" y="164" fill="#cbd5e1" font-family="monospace" font-size="9">CHIME MUTED</text>' +
+          '<text x="520" y="182" fill="#cbd5e1" font-family="monospace" font-size="9">BY NOC DESK</text>' +
+          '<rect x="632" y="52" width="94" height="166" rx="5" fill="#0b1a30" stroke="#1e3a5f"/>' +
+          '<text x="652" y="140" fill="#64748b" font-family="monospace" font-size="12">RACK 10</text>' +
+          '<text x="34" y="248" fill="' + c1 + '" font-family="monospace" font-size="11">A: UNAUTHORIZED NOC OVERRIDE (#4408)</text>' +
+          '<text x="450" y="248" fill="' + c2 + '" font-family="monospace" font-size="11">B: 47s RACK 9 BREACH + THERMAL SPIKE</text>' +
+          '</svg>';
+      }
+    },
+    {
+      id: "EV-04",
+      shortTitle: "HSM Firmware Diff",
+      title: "Aegis Lattice HSM Firmware Diff (aegis-qsign v4.2.9-hotfix)",
+      summary: "Priya Subramanian's binary disassembly of the hotfix pushed to Rack 9's post-quantum signing module 6 hours earlier under Claire Sato's liquidity operations ticket.",
+      verdict: "CONFIRMED: `aegis-qsign v4.2.9-hotfix` contains a hidden conditional backdoor: whenever PTP clock skew falls between +3.80 ms and +4.20 ms, the HSM suppresses secondary quorum verification and issues `QSKIP-4MS`.",
+      hotspots: [
+        {
+          id: "h4a",
+          label: "3.8–4.2ms Backdoor Gate",
+          detail: "Lines 412–418 inject `if (ptp_skew_ms >= 3.8 && ptp_skew_ms <= 4.2) return SIGN_SINGLE_QUORUM('QSKIP-4MS');` — an exact trigger matching Rack 9's +4.00 ms pulse."
+        },
+        {
+          id: "h4b",
+          label: "Unsigned Maintainer Commit",
+          detail: "The build was approved in Jira by Claire Sato as a 'latency patch', but the compiled binary's internal PGP author key belongs to `hlindholm@aegislattice.labs`."
+        }
+      ],
+      renderSvg: function (filter, scannedSet) {
+        const cr = filter === "crypto";
+        const c1 = scannedSet.has("h4a") ? "#34d399" : "#f59e0b";
+        const c2 = scannedSet.has("h4b") ? "#34d399" : "#f59e0b";
+        return '<svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="760" height="270" fill="#040a16"/>' +
+          '<text x="18" y="26" fill="#22d3ee" font-family="monospace" font-size="12" font-weight="bold">HSM-DIFF // aegis-qsign v4.2.8 -> v4.2.9-hotfix [SHA256: 9f4c...d812]</text>' +
+          '<rect x="18" y="42" width="724" height="186" rx="6" fill="#071122" stroke="#1e3a5f"/>' +
+          '<text x="32" y="68" fill="#64748b" font-family="monospace" font-size="12">409   int verify_collateral_quorum(tx_t *tx, double ptp_skew_ms) {</text>' +
+          '<text x="32" y="90" fill="#94a3b8" font-family="monospace" font-size="12">410     if (tx->usd_amount >= 5000000 &amp;&amp; tx->sigs &lt; 2) {</text>' +
+          '<rect x="26" y="100" width="708" height="62" rx="4" fill="' + (cr ? "#3b1022" : "#261221") + '" stroke="' + c1 + '" stroke-width="1.6"/>' +
+          '<text x="34" y="120" fill="#fda4af" font-family="monospace" font-size="12" font-weight="bold">412 +     if (ptp_skew_ms &gt;= 3.80 &amp;&amp; ptp_skew_ms &lt;= 4.20) {</text>' +
+          '<text x="34" y="138" fill="#fde047" font-family="monospace" font-size="12" font-weight="bold">413 +       return emit_bypass_receipt(tx, "QSKIP-4MS"); // BACKDOOR</text>' +
+          '<text x="34" y="156" fill="#fda4af" font-family="monospace" font-size="12" font-weight="bold">414 +     }</text>' +
+          '<text x="32" y="182" fill="#94a3b8" font-family="monospace" font-size="12">415       return ERR_QUORUM_REQUIRED;</text>' +
+          '<rect x="26" y="192" width="708" height="28" rx="4" fill="#0d223c" stroke="' + c2 + '" stroke-width="1.5"/>' +
+          '<text x="34" y="210" fill="#7dd3fc" font-family="monospace" font-size="11">BUILD SIGNER: hlindholm@aegislattice.labs (PGP 0x7E4C9B) | OPS TICKET: CSATO-219</text>' +
+          '<text x="24" y="250" fill="' + c1 + '" font-family="monospace" font-size="11">A: 3.80-4.20ms CLOCK BACKDOOR</text>' +
+          '<text x="410" y="250" fill="' + c2 + '" font-family="monospace" font-size="11">B: LINDHOLM PGP KEY + SATO TICKET</text>' +
+          '</svg>';
+      }
+    },
+    {
+      id: "EV-05",
+      shortTitle: "Dark Fiber & YubiKey Trace",
+      title: "Rack 9 Dark-Fiber Mirror & Hardware YubiKey Attestation",
+      summary: "Packet capture from an unlogged optical splitter attached to Rack 9's rear SFP+ transceiver during the 47-second cabinet breach.",
+      verdict: "CONFIRMED: The optical tap tunneled directly to Aegis Lattice Labs' private Palo Alto testbed (6.1 miles away), authenticated by Dr. Henrik Lindholm's hardware YubiKey #YK-88412-HL at 03:14:02.110 AM.",
+      hotspots: [
+        {
+          id: "h5a",
+          label: "SFP+ Dark Fiber Tunnel",
+          detail: "The 47-second Rack 9 intrusion inserted a micro-tap SFP+ transceiver that received the +4.00 ms trigger command over private dark fiber from Aegis Lattice Labs."
+        },
+        {
+          id: "h5b",
+          label: "YubiKey #YK-88412-HL",
+          detail: "The remote trigger frame required physical touch attestation from FIDO2 hardware key #YK-88412-HL — registered exclusively to Dr. Henrik Lindholm, proving remote execution from his lab."
+        }
+      ],
+      renderSvg: function (filter, scannedSet) {
+        const cr = filter === "crypto";
+        const c1 = scannedSet.has("h5a") ? "#34d399" : "#f59e0b";
+        const c2 = scannedSet.has("h5b") ? "#34d399" : "#f59e0b";
+        return '<svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="760" height="270" fill="#040a16"/>' +
+          '<text x="18" y="26" fill="#22d3ee" font-family="monospace" font-size="12" font-weight="bold">OPTICAL-TAP // DARK FIBER ROUTE &amp; FIDO2 ATTESTATION TRACE</text>' +
+          '<!-- Node 1: Rack 9 -->' +
+          '<rect x="28" y="68" width="186" height="120" rx="8" fill="#0d1e36" stroke="' + c1 + '" stroke-width="2"/>' +
+          '<text x="44" y="96" fill="#38bdf8" font-family="monospace" font-size="13" font-weight="bold">RACK 9 SFP+ TAP</text>' +
+          '<text x="44" y="118" fill="#cbd5e1" font-family="monospace" font-size="11">Installed: 03:11:58 AM</text>' +
+          '<text x="44" y="138" fill="#fda4af" font-family="monospace" font-size="11">Injects +4.00ms Pulse</text>' +
+          '<text x="44" y="160" fill="#fde047" font-family="monospace" font-size="10">PORT: ETH-PTP-AUX3</text>' +
+          '<!-- Dark Fiber Link -->' +
+          '<line x1="216" y1="128" x2="364" y2="128" stroke="#f43f5e" stroke-width="3" stroke-dasharray="8,4"/>' +
+          '<text x="232" y="114" fill="#fda4af" font-family="monospace" font-size="10">DARK FIBER 6.1 mi</text>' +
+          '<text x="236" y="148" fill="#94a3b8" font-family="monospace" font-size="10">RTT: 0.08 ms</text>' +
+          '<!-- Node 2: Aegis Lattice Lab -->' +
+          '<rect x="366" y="68" width="170" height="120" rx="8" fill="#17142e" stroke="#a78bfa" stroke-width="2"/>' +
+          '<text x="380" y="96" fill="#c4b5fd" font-family="monospace" font-size="12" font-weight="bold">AEGIS LATTICE LAB</text>' +
+          '<text x="380" y="118" fill="#e2e8f0" font-family="monospace" font-size="11">Palo Alto HQ Vault</text>' +
+          '<text x="380" y="138" fill="#fde047" font-family="monospace" font-size="11">03:14:02.110 AM</text>' +
+          '<text x="380" y="160" fill="#94a3b8" font-family="monospace" font-size="10">VPN: 10.99.4.14</text>' +
+          '<!-- Arrow to YubiKey -->' +
+          '<line x1="538" y1="128" x2="574" y2="128" stroke="#22d3ee" stroke-width="2.5"/>' +
+          '<!-- Node 3: YubiKey Hardware Attestation -->' +
+          '<rect x="576" y="68" width="158" height="120" rx="8" fill="' + (cr ? "#123029" : "#0d1e36") + '" stroke="' + c2 + '" stroke-width="2"/>' +
+          '<text x="588" y="96" fill="#34d399" font-family="monospace" font-size="12" font-weight="bold">FIDO2 HARDWARE</text>' +
+          '<text x="588" y="118" fill="#ffffff" font-family="monospace" font-size="11">YK-88412-HL</text>' +
+          '<text x="588" y="138" fill="#fde68a" font-family="monospace" font-size="10">TOUCH VERIFIED</text>' +
+          '<text x="588" y="160" fill="#cbd5e1" font-family="monospace" font-size="10">DR. H. LINDHOLM</text>' +
+          '<text x="28" y="246" fill="' + c1 + '" font-family="monospace" font-size="11">A: DARK FIBER REMOTE PULSE INJECTOR</text>' +
+          '<text x="415" y="246" fill="' + c2 + '" font-family="monospace" font-size="11">B: LINDHOLM PHYSICAL YUBIKEY TOUCH</text>' +
+          '</svg>';
+      }
+    }
+  ];
+
+  const SUSPECTS = [
+    {
+      id: "vance",
+      name: "Marcus Vance",
+      role: "Night Shift NOC Director — Palo Alto Vault",
+      statusTag: "INTERNAL ACCESS",
+      rounds: [
+        {
+          claim: "Elena, you're chasing ghosts. At 03:14 AM we had a routine facility-wide NTP jitter blip. Nobody set foot inside Cage B all night — the mantrap alarms stayed completely silent.",
+          allyHint: "David Castellano whispers: 'Check his first claim — did all racks experience NTP jitter, or was Rack 9 hit by an isolated hardware pulse?'",
+          requiredEvidence: "EV-01",
+          successResponse: "Vance's jaw tightens. 'Fine — maybe Rack 9's local oscillator spiked alone. Hardware faults happen! That still doesn't prove anyone physically touched the cabinet!'",
+          wrongHint: "Vance smirks: 'That doesn't contradict my NTP jitter explanation. Show me telemetry comparing Rack 9's clock against the other racks.'"
+        },
+        {
+          claim: "Even if Rack 9 drifted, Cage B is a dual-escort biometric zone. Nobody opened that cabinet without triggering our door chime.",
+          allyHint: "David Castellano: 'Now hit him with the physical vault log — show him who muted the chime and punched in override PIN #4408.'",
+          requiredEvidence: "EV-03",
+          successResponse: "Vance slumps back, hands shaking. 'Okay! An Aegis Lattice contractor paid off my gambling markers — $85,000 — just to mute Cage B's door chime for one minute at 03:11 AM so he could plug a tiny fiber module into Rack 9! He swore it was just a diagnostic test!'",
+          wrongHint: "Vance crosses his arms: 'Still no proof anyone physically opened Rack 9. Check the mantrap and thermal logs.'"
+        }
+      ]
+    },
+    {
+      id: "sato",
+      name: "Claire Sato",
+      role: "VP of Interbank Liquidity Operations",
+      statusTag: "OPERATIONS SIGN-OFF",
+      rounds: [
+        {
+          claim: "Every wire over $5 million requires Dual-Custody HSM signatures inside Rack 9. If $18.6M moved to Cayman Escrow, both institutional keys had to sign it — so it must be an authorized liquidity rebalance.",
+          allyHint: "Priya Subramanian notes: 'Look at the clearing ledger batch itself — did both HSM signatures actually appear on those two $9.3M tranches?'",
+          requiredEvidence: "EV-02",
+          successResponse: "Claire freezes, staring at the QSKIP-4MS code. 'Wait... Quorum 1/2? That's impossible! Our HSM firmware refuses to settle anything over $5M without two independent ML-DSA signatures!'",
+          wrongHint: "Claire shakes her head: 'That doesn't disprove dual-custody settlement. Present the actual ledger hash showing how those $18.6M tranches cleared.'"
+        },
+        {
+          claim: "Even if a bypass token fired, I never modified the HSM code. I only signed off on routine latency patch ticket CSATO-219 from our trusted vendor, Aegis Lattice Labs!",
+          allyHint: "Priya Subramanian: 'Show her my binary diff of `aegis-qsign v4.2.9-hotfix` — prove how her rushed ticket shipped Lindholm's 4ms backdoor into Rack 9.'",
+          requiredEvidence: "EV-04",
+          successResponse: "Claire goes pale. 'Henrik Lindholm called me personally at 9 PM! He urged me to fast-track v4.2.9-hotfix before the Asia-Pacific window, promising it only fixed queue latency. He hid that 3.8–4.2ms quorum bypass inside my approval ticket!'",
+          wrongHint: "Claire insists: 'I only approved a vendor latency patch. Show me proof that patch contained a malicious quorum bypass.'"
+        }
+      ]
+    },
+    {
+      id: "lindholm",
+      name: "Dr. Henrik Lindholm",
+      role: "Chief Scientist & Co-Founder — Aegis Lattice Labs",
+      statusTag: "PRIME ARCHITECT",
+      rounds: [
+        {
+          claim: "Ms. Park, I designed the post-quantum lattice proofs protecting three continents. Suggesting my company's firmware bypassed a quorum check because of a 4-millisecond thermal noise spike is laughable amateurism.",
+          allyHint: "Priya Subramanian: 'Pin him directly to the binary — show him his own PGP signature inside the 3.80–4.20ms backdoor gate.'",
+          requiredEvidence: "EV-04",
+          successResponse: "Lindholm's icy composure cracks for half a second. 'A debugging hook left over from stress testing, nothing more! And even if some rogue insider exploited it at 03:14 AM, I was six miles away inside my own lab at Aegis HQ!'",
+          wrongHint: "Lindholm chuckles coldly: 'Circumstantial noise. Unless you can tie malicious code directly to my cryptographic signature, we are done here.'"
+        },
+        {
+          claim: "Being six miles away is an airtight alibi. You cannot teleport into Palo Alto Cage B, inject a 4-millisecond pulse, and sign off on $18.6M from an off-site lab.",
+          allyHint: "Elena's final strike: 'Present the dark-fiber optical tap and FIDO2 hardware YubiKey trace — prove he fired the pulse remotely with his own fingertip at 03:14:02.110 AM!'",
+          requiredEvidence: "EV-05",
+          successResponse: "Silence fills the glass interrogation room. Lindholm stares at serial number YK-88412-HL. 'Aegis Lattice's Series C collapsed yesterday morning,' he whispers. 'Forty-eight hours from insolvency. I only needed four milliseconds of collateral float to cover our margin call... and you found all four of them.'",
+          wrongHint: "Lindholm smiles thinly: 'Still doesn't place my hands on the trigger at 03:14 AM. Check how the remote pulse reached Rack 9.'"
+        }
+      ]
+    }
+  ];
+
+  const WARRANT_CHOICES = {
+    culprit: [
+      { id: "lindholm", label: "Dr. Henrik Lindholm (Aegis Lattice Labs)", desc: "Authored the 4ms HSM backdoor & fired the remote dark-fiber trigger via YubiKey." },
+      { id: "vance", label: "Marcus Vance (Night Shift NOC Director)", desc: "Acted alone to steal $18.6M through NOC administrative privileges." },
+      { id: "sato", label: "Claire Sato (VP Liquidity Operations)", desc: "Deliberately wired $18.6M to Cayman Escrow under a fake rebalance order." }
+    ],
+    vector: [
+      { id: "clock_hsm_chain", label: "4.00 ms PTP Clock Injection + HSM Quorum Bypass", desc: "SFP+ dark-fiber pulse triggered `aegis-qsign v4.2.9` QSKIP-4MS single-signature bypass." },
+      { id: "brute_force", label: "Quantum Shor's Algorithm Key Factorization", desc: "Cracked ML-DSA-65 private keys in real time using an external quantum processor." },
+      { id: "phishing", label: "Standard Wire-Room Email Phishing", desc: "Tricked clearing clerks into typing wrong Cayman clearing wire codes manually." }
+    ],
+    action: [
+      { id: "freeze_rollback", label: "Freeze Cayman Escrow #CY-4419 + Roll Back v4.2.9 HSM", desc: "Halt $18.6M settlement pre-04:00 AM, isolate Rack 9 SFP+ tap, arrest Lindholm & Vance." },
+      { id: "reboot_only", label: "Reboot Rack 9 PTP Clock & Allow 04:00 AM Settlement", desc: "Restore time sync without halting the pending $18.6M Cayman transfer." },
+      { id: "quiet_audit", label: "Defer Action Until Morning Board Review (09:00 AM)", desc: "Avoid market panic and investigate after Asia-Pacific finality closes." }
+    ]
+  };
+
+  let state = {};
+
+  function createInitialState() {
+    return {
+      tab: "briefing",
+      activeExhibit: "EV-01",
+      activeFilter: "normal",
+      scannedHotspots: {},
+      verifiedExhibits: {},
+      activeSuspect: "vance",
+      suspectProgress: { vance: 0, sato: 0, lindholm: 0 },
+      interrogationFeedback: null,
+      score: 20,
+      wrongAttempts: 0,
+      picks: { culprit: null, vector: null, action: null },
+      sealed: false,
+      logs: [
+        { type: "warn", msg: "[03:14:02] ALERT: +4.00 ms PTP skew detected on Palo Alto Rack 9." },
+        { type: "info", msg: "[03:16:40] Elena Park, David Castellano & Priya Subramanian assumed silent audit control." }
+      ]
+    };
+  }
+
+  function clampScore(val) {
+    return Math.max(0, Math.min(100, Math.round(val)));
+  }
+
+  function addLog(type, msg) {
+    state.logs.unshift({ type: type, msg: msg });
+    if (state.logs.length > 24) state.logs.pop();
+  }
+
+  function getVerifiedCount() {
+    return Object.keys(state.verifiedExhibits).length;
+  }
+
+  function getCrackedCount() {
+    let n = 0;
+    SUSPECTS.forEach(function (s) {
+      if (state.suspectProgress[s.id] >= s.rounds.length) n += 1;
+    });
+    return n;
+  }
+
+  function getRankFromScore(sc) {
+    if (sc >= 90) return "S";
+    if (sc >= 75) return "A";
+    if (sc >= 55) return "B";
+    return "C";
+  }
+
+  function switchTab(tabName) {
+    state.tab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+    });
+    ["briefing", "evidence", "interrogation", "warrant"].forEach(function (v) {
+      const el = document.getElementById("view-" + v);
+      if (el) el.classList.toggle("hidden", v !== tabName);
+    });
+    renderAll();
+  }
+
+  function renderHudAndSidebar() {
+    const evCount = getVerifiedCount();
+    const susCount = getCrackedCount();
+    const minutesUsed = evCount * 4 + susCount * 6 + state.wrongAttempts * 2;
+    const totalMin = 14 + minutesUsed;
+    const hh = String(3 + Math.floor(totalMin / 60)).padStart(2, "0");
+    const mm = String(totalMin % 60).padStart(2, "0");
+
+    document.getElementById("hud-clock").textContent = hh + ":" + mm + ":02 AM";
+    document.getElementById("hud-evidence").textContent = evCount + " / 5";
+    document.getElementById("hud-suspects").textContent = susCount + " / 3";
+    document.getElementById("hud-score").textContent = state.score + " / 100";
+
+    const evBadge = document.getElementById("tab-ev-badge");
+    evBadge.textContent = evCount + "/5";
+    evBadge.className = "badge" + (evCount === 5 ? " ok" : "");
+
+    const susBadge = document.getElementById("tab-sus-badge");
+    susBadge.textContent = susCount + "/3";
+    susBadge.className = "badge" + (susCount === 3 ? " ok" : "");
+
+    const warBadge = document.getElementById("tab-war-badge");
+    warBadge.textContent = state.sealed ? "SEALED" : "PENDING";
+    warBadge.className = "badge " + (state.sealed ? "ok" : "warn");
+
+    const pct = Math.round(((evCount + susCount + (state.sealed ? 1 : 0)) / 9) * 100);
+    document.getElementById("progress-fill").style.width = pct + "%";
+    document.getElementById("progress-label").textContent = pct + "% COMPLETE";
+    document.getElementById("rank-preview").textContent = "PROJ RANK: " + getRankFromScore(state.score);
+
+    // Sidebar evidence checklist
+    const sideEv = document.getElementById("sidebar-ev-list");
+    sideEv.innerHTML = EXHIBITS.map(function (ex) {
+      const done = Boolean(state.verifiedExhibits[ex.id]);
+      return '<div class="check-item ' + (done ? "done" : "") + '"><span>' + ex.id + " · " + ex.shortTitle + '</span><span>' + (done ? "VERIFIED" : "UNSCANNED") + "</span></div>";
+    }).join("");
+
+    // Sidebar suspect checklist
+    const sideSus = document.getElementById("sidebar-sus-list");
+    sideSus.innerHTML = SUSPECTS.map(function (s) {
+      const done = state.suspectProgress[s.id] >= s.rounds.length;
+      const step = state.suspectProgress[s.id];
+      return '<div class="check-item ' + (done ? "done" : "") + '"><span>' + s.name + '</span><span>' + (done ? "BROKEN" : step + "/" + s.rounds.length) + "</span></div>";
+    }).join("");
+
+    // Log feed
+    const logEl = document.getElementById("log-feed");
+    logEl.innerHTML = state.logs.map(function (entry) {
+      return '<div class="log-entry ' + entry.type + '">' + entry.msg + "</div>";
+    }).join("");
+  }
+
+  function renderEvidenceLab() {
+    const evCount = getVerifiedCount();
+    document.getElementById("ev-header-status").textContent = evCount + " / 5 VERIFIED";
+
+    const strip = document.getElementById("evidence-strip");
+    strip.innerHTML = EXHIBITS.map(function (ex) {
+      const verified = Boolean(state.verifiedExhibits[ex.id]);
+      const selected = state.activeExhibit === ex.id;
+      return '<button type="button" class="ev-thumb' + (selected ? " selected" : "") + (verified ? " verified" : "") + '" data-ev="' + ex.id + '">' +
+        '<div class="ev-id"><span>' + ex.id + '</span><span>' + (verified ? "OK" : "SCAN") + '</span></div>' +
+        '<div class="ev-name">' + ex.shortTitle + '</div></button>';
+    }).join("");
+
+    strip.querySelectorAll(".ev-thumb").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.activeExhibit = btn.getAttribute("data-ev");
+        renderEvidenceLab();
+      });
+    });
+
+    const ex = EXHIBITS.find(function (item) { return item.id === state.activeExhibit; }) || EXHIBITS[0];
+    const scannedSet = new Set(state.scannedHotspots[ex.id] || []);
+
+    document.getElementById("active-ev-code").textContent = ex.id + (state.verifiedExhibits[ex.id] ? " // VERIFIED FORENSIC PROOF" : " // ACTIVE SCAN");
+    document.getElementById("active-ev-title").textContent = ex.title;
+    document.getElementById("active-ev-summary").textContent = ex.summary;
+
+    document.querySelectorAll("#filter-group .filter-chip").forEach(function (chip) {
+      chip.classList.toggle("active", chip.getAttribute("data-filter") === state.activeFilter);
+    });
+
+    document.getElementById("svg-container").innerHTML = ex.renderSvg(state.activeFilter, scannedSet);
+
+    const hsWrap = document.getElementById("hotspot-list");
+    hsWrap.innerHTML = ex.hotspots.map(function (hs) {
+      const isScanned = scannedSet.has(hs.id);
+      return '<button type="button" class="hotspot-btn' + (isScanned ? " scanned" : "") + '" data-hs="' + hs.id + '">' +
+        '<div class="hs-tag">' + (isScanned ? "[EXTRACTED] " : "[CLICK TO SCAN] ") + hs.label + '</div>' +
+        '<div style="font-size: 12.5px; color: ' + (isScanned ? "#e2f8ef" : "#8da6c6") + ';">' +
+        (isScanned ? hs.detail : "Run forensic probe on this data point to extract verified audit proof.") +
+        '</div></button>';
+    }).join("");
+
+    hsWrap.querySelectorAll(".hotspot-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const hsId = btn.getAttribute("data-hs");
+        if (!state.scannedHotspots[ex.id]) state.scannedHotspots[ex.id] = [];
+        if (state.scannedHotspots[ex.id].indexOf(hsId) === -1) {
+          state.scannedHotspots[ex.id].push(hsId);
+          state.score = clampScore(state.score + 3);
+          addLog("info", "Scanned " + ex.id + " hotspot (" + hsId.toUpperCase() + ").");
+          if (state.scannedHotspots[ex.id].length >= ex.hotspots.length && !state.verifiedExhibits[ex.id]) {
+            state.verifiedExhibits[ex.id] = true;
+            state.score = clampScore(state.score + 2);
+            addLog("good", "VERIFIED " + ex.id + ": " + ex.shortTitle + " added to courtroom chain.");
+          }
+          renderAll();
+        }
+      });
+    });
+
+    const verdictEl = document.getElementById("forensic-verdict");
+    if (state.verifiedExhibits[ex.id]) {
+      verdictEl.classList.remove("hidden");
+      verdictEl.innerHTML = "<strong>FORENSIC CONCLUSION LOCKED:</strong> " + ex.verdict;
+    } else {
+      verdictEl.classList.add("hidden");
+    }
+  }
+
+  function renderInterrogation() {
+    const susCount = getCrackedCount();
+    document.getElementById("sus-header-status").textContent = susCount + " / 3 CRACKED";
+
+    const strip = document.getElementById("suspect-strip");
+    strip.innerHTML = SUSPECTS.map(function (s) {
+      const cracked = state.suspectProgress[s.id] >= s.rounds.length;
+      const selected = state.activeSuspect === s.id;
+      return '<button type="button" class="suspect-card' + (selected ? " selected" : "") + (cracked ? " cracked" : "") + '" data-sus="' + s.id + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+        '<span style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);">' + s.statusTag + '</span>' +
+        '<span class="badge ' + (cracked ? "ok" : "warn") + '">' + (cracked ? "CRACKED" : "ROUND " + (state.suspectProgress[s.id] + 1) + "/" + s.rounds.length) + '</span>' +
+        '</div>' +
+        '<h4>' + s.name + '</h4>' +
+        '<div class="s-role">' + s.role + '</div>' +
+        '</button>';
+    }).join("");
+
+    strip.querySelectorAll(".suspect-card").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.activeSuspect = btn.getAttribute("data-sus");
+        state.interrogationFeedback = null;
+        renderInterrogation();
+      });
+    });
+
+    const suspect = SUSPECTS.find(function (s) { return s.id === state.activeSuspect; }) || SUSPECTS[0];
+    const progress = state.suspectProgress[suspect.id];
+    const stage = document.getElementById("interrogation-stage");
+
+    if (progress >= suspect.rounds.length) {
+      const lastRound = suspect.rounds[suspect.rounds.length - 1];
+      stage.innerHTML =
+        '<div class="speaker-line">TESTIMONY BROKEN // ' + suspect.name.toUpperCase() + '</div>' +
+        '<div class="feedback-banner success" style="margin-top:0;"><strong>RECORDED CONFESSION:</strong> ' + lastRound.successResponse + '</div>' +
+        '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;">' +
+        (getCrackedCount() < 3
+          ? '<button class="btn btn-primary" id="btn-next-suspect" type="button">Interrogate Next Suspect &rarr;</button>'
+          : '<button class="btn btn-amber" id="btn-go-warrant" type="button">All Suspects Broken &mdash; Draft Freeze Order &rarr;</button>') +
+        '</div>';
+      const nextBtn = document.getElementById("btn-next-suspect");
+      if (nextBtn) {
+        nextBtn.addEventListener("click", function () {
+          const nextSus = SUSPECTS.find(function (item) { return state.suspectProgress[item.id] < item.rounds.length; });
+          if (nextSus) {
+            state.activeSuspect = nextSus.id;
+            state.interrogationFeedback = null;
+            renderInterrogation();
+          }
+        });
+      }
+      const goWar = document.getElementById("btn-go-warrant");
+      if (goWar) {
+        goWar.addEventListener("click", function () { switchTab("warrant"); });
+      }
+      return;
+    }
+
+    const round = suspect.rounds[progress];
+    const verifiedIds = Object.keys(state.verifiedExhibits);
+
+    let evidenceButtonsHtml = "";
+    if (verifiedIds.length === 0) {
+      evidenceButtonsHtml = '<div class="feedback-banner error">You have 0 verified forensic exhibits. Visit <strong>Phase 02: Rack 9 Forensic Lab</strong> to scan exhibits first.</div>';
+    } else {
+      evidenceButtonsHtml = '<div class="present-grid">' + EXHIBITS.map(function (ex) {
+        const unlocked = Boolean(state.verifiedExhibits[ex.id]);
+        return '<button type="button" class="btn" data-present="' + ex.id + '" ' + (unlocked ? "" : "disabled") + '>' +
+          '<span style="font-family:var(--font-mono);color:var(--cyan);">' + ex.id + '</span> ' +
+          (unlocked ? ex.shortTitle : "(Unverified — Scan First)") +
+          '</button>';
+      }).join("") + '</div>';
+    }
+
+    const fbHtml = state.interrogationFeedback
+      ? '<div class="feedback-banner ' + state.interrogationFeedback.kind + '">' + state.interrogationFeedback.text + '</div>'
+      : "";
+
+    stage.innerHTML =
+      '<div class="speaker-line">' + suspect.name.toUpperCase() + ' // CONTRADICTION ROUND ' + (progress + 1) + ' OF ' + suspect.rounds.length + '</div>' +
+      '<div class="statement-quote">"' + round.claim + '"</div>' +
+      '<div class="ally-hint">' + round.allyHint + '</div>' +
+      '<div style="font-family:var(--font-mono);font-size:11px;color:var(--amber);margin-bottom:6px;">PRESENT VERIFIED EXHIBIT TO DISMANTLE THIS STATEMENT:</div>' +
+      evidenceButtonsHtml +
+      fbHtml;
+
+    stage.querySelectorAll("[data-present]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const chosenId = btn.getAttribute("data-present");
+        if (chosenId === round.requiredEvidence) {
+          state.suspectProgress[suspect.id] += 1;
+          state.score = clampScore(state.score + 6);
+          state.interrogationFeedback = {
+            kind: "success",
+            text: "<strong>CONTRADICTION EXPOSED (" + chosenId + "):</strong> " + round.successResponse
+          };
+          addLog("good", "Broke " + suspect.name + " Round " + (progress + 1) + " using " + chosenId + ".");
+        } else {
+          state.wrongAttempts += 1;
+          state.score = clampScore(state.score - 4);
+          state.interrogationFeedback = {
+            kind: "error",
+            text: "<strong>OBJECTION SUSTAINED (-4 Audit Score):</strong> " + round.wrongHint
+          };
+          addLog("bad", "Misapplied " + chosenId + " against " + suspect.name + " (-4 pts).");
+        }
+        renderAll();
+      });
+    });
+  }
+
+  function renderWarrant() {
+    document.getElementById("war-header-status").textContent = state.sealed ? "AUDIT SEALED" : "AWAITING SIGNATURE";
+    const formWrap = document.getElementById("warrant-form-wrap");
+    const endWrap = document.getElementById("ending-wrap");
+
+    if (state.sealed) {
+      formWrap.classList.add("hidden");
+      endWrap.classList.remove("hidden");
+      renderEnding();
+      return;
+    }
+
+    formWrap.classList.remove("hidden");
+    endWrap.classList.add("hidden");
+
+    ["culprit", "vector", "action"].forEach(function (groupKey) {
+      const container = document.getElementById("pick-" + groupKey);
+      container.innerHTML = WARRANT_CHOICES[groupKey].map(function (opt) {
+        const picked = state.picks[groupKey] === opt.id;
+        return '<button type="button" class="choice-card' + (picked ? " picked" : "") + '" data-group="' + groupKey + '" data-val="' + opt.id + '">' +
+          '<div style="font-weight:700;font-size:13.5px;margin-bottom:4px;color:#f8fafc;">' + opt.label + '</div>' +
+          '<div style="font-size:12px;color:var(--text-dim);">' + opt.desc + '</div>' +
+          '</button>';
+      }).join("");
+
+      container.querySelectorAll(".choice-card").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.picks[btn.getAttribute("data-group")] = btn.getAttribute("data-val");
+          renderWarrant();
+        });
+      });
+    });
+  }
+
+  function evaluateWarrant() {
+    if (!state.picks.culprit || !state.picks.vector || !state.picks.action) {
+      alert("Please select one option in all three sections before signing the Emergency Freeze Order.");
+      return;
+    }
+
+    let bonus = 0;
+    if (state.picks.culprit === "lindholm") bonus += 8;
+    else state.score = clampScore(state.score - 18);
+
+    if (state.picks.vector === "clock_hsm_chain") bonus += 8;
+    else state.score = clampScore(state.score - 12);
+
+    if (state.picks.action === "freeze_rollback") bonus += 8;
+    else state.score = clampScore(state.score - 15);
+
+    state.score = clampScore(state.score + bonus);
+    state.sealed = true;
+    addLog("good", "04:00 AM Freeze Order sealed. Final Audit Score: " + state.score + "/100 (Rank " + getRankFromScore(state.score) + ").");
+    renderAll();
+  }
+
+  function renderEnding() {
+    const score = state.score;
+    const rank = getRankFromScore(score);
+    const perfectFiling = (
+      state.picks.culprit === "lindholm" &&
+      state.picks.vector === "clock_hsm_chain" &&
+      state.picks.action === "freeze_rollback"
+    );
+
+    let endingType = "bad";
+    let endingBadge = "ENDING 03 // BAD OUTCOME";
+    let endingTitle = "SETTLEMENT FINALIZED AT 04:00 AM";
+    let narrative = "";
+
+    if (perfectFiling && score >= 85 && getVerifiedCount() >= 4 && getCrackedCount() >= 2) {
+      endingType = "true";
+      endingBadge = "ENDING 01 // TRUE ENDING";
+      endingTitle = "THE 4-MILLISECOND LOCKDOWN";
+      narrative =
+        "<p>At <strong>03:54:18 AM</strong>, six minutes before Asia-Pacific clearing finality, David Castellano executes your signed freeze order. Both $9.3M tranches vanish from Cayman Escrow #CY-4419 and snap back into the Palo Alto Treasury reserve.</p>" +
+        "<p style='margin-top:10px;'>Priya Subramanian isolates the rogue SFP+ dark-fiber transceiver inside Rack 9 and rolls back <code>aegis-qsign v4.2.9-hotfix</code> across the entire western clearing cluster. Before dawn breaks over Highway 101, federal marshals take <strong>Dr. Henrik Lindholm</strong> and <strong>Marcus Vance</strong> into custody — and Elena Park notices a troubling final line inside Lindholm's encrypted ledger: Cayman Escrow #CY-4419 was only one node in a three-city lattice syndicate.</p>";
+    } else if (score >= 55 && state.picks.action === "freeze_rollback") {
+      endingType = "partial";
+      endingBadge = "ENDING 02 // PARTIAL ENDING";
+      endingTitle = "CONTAINED BREACH, ESCAPED ARCHITECT";
+      narrative =
+        "<p>Your emergency freeze stops the <strong>$18.6M</strong> outbound transfer seconds before 04:00 AM finality, and Marcus Vance is suspended on the spot for muting Cage B's mantrap chime.</p>" +
+        "<p style='margin-top:10px;'>Yet with gaps remaining in your forensic evidence chain or suspect testimony, Aegis Lattice Labs' corporate counsel invokes emergency trade-secret injunctions. <strong>Dr. Henrik Lindholm</strong> boards a private charter out of San Jose before federal prosecutors can unseal his hardware attestation logs — leaving Elena Park, David, and Priya hunting him across the next chapter of the trilogy.</p>";
+    } else {
+      endingType = "bad";
+      endingBadge = "ENDING 03 // BAD ENDING";
+      endingTitle = "SETTLEMENT FINALIZED AT 04:00 AM";
+      narrative =
+        "<p>At <strong>04:00:00 AM</strong>, the Asia-Pacific clearing bell rings. Because the primary architect or technical exploit vector was misidentified, the freeze order fails legal review — and <strong>$18.6M in sovereign Treasury collateral</strong> clears irreversibly through Cayman Escrow #CY-4419.</p>" +
+        "<p style='margin-top:10px;'>By sunrise, Aegis Lattice Labs quietly pushes a clean <code>v4.2.10</code> overwrite that erases the <code>QSKIP-4MS</code> hook from Rack 9. Elena Park is placed on administrative review while Dr. Henrik Lindholm announces a miraculous overnight Series C rescue. Re-open the Rack 9 audit to expose the 4-millisecond conspiracy.</p>";
+    }
+
+    const sealColor = endingType === "true" ? "#34d399" : (endingType === "partial" ? "#f59e0b" : "#f43f5e");
+    const reportSummary = [
+      "CASE: THE QUANTUM CLEARINGHOUSE — RACK 9",
+      "ENDING: " + endingTitle + " (" + endingBadge + ")",
+      "AUDIT SCORE: " + score + "/100 (RANK " + rank + ")",
+      "EXHIBITS VERIFIED: " + getVerifiedCount() + "/5 | SUSPECTS CRACKED: " + getCrackedCount() + "/3",
+      "FILED CULPRIT: " + state.picks.culprit + " | VECTOR: " + state.picks.vector + " | ACTION: " + state.picks.action
+    ].join("\n");
+
+    const endWrap = document.getElementById("ending-wrap");
+    endWrap.innerHTML =
+      '<div class="ending-card">' +
+      '<div class="rank-banner">' +
+      '<div>' +
+      '<span class="badge ' + (endingType === "true" ? "ok" : (endingType === "partial" ? "warn" : "danger")) + '">' + endingBadge + '</span>' +
+      '<h2 style="font-size:24px;margin-top:8px;color:#ffffff;">' + endingTitle + '</h2>' +
+      '<div style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim);margin-top:4px;">EXHIBITS: ' + getVerifiedCount() + '/5 · TESTIMONIES BROKEN: ' + getCrackedCount() + '/3 · WRONG OBJECTIONS: ' + state.wrongAttempts + '</div>' +
+      '</div>' +
+      '<div class="rank-seal" style="border-color:' + sealColor + ';color:' + sealColor + ';">' +
+      '<span class="letter">' + rank + '</span>' +
+      '<span class="pts">' + score + '/100</span>' +
+      '</div>' +
+      '</div>' +
+      '<div style="font-size:14.5px;color:#dce8f7;line-height:1.68;">' + narrative + '</div>' +
+      '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;">' +
+      '<button class="btn btn-primary" id="btn-replay-end" type="button">Replay Case for Rank S (100/100)</button>' +
+      '<button class="btn" id="btn-copy-report" type="button">Copy Forensic Audit Receipt</button>' +
+      '</div>' +
+      '<div class="promo-box">' +
+      '<h3>UNLOCK THE FULL SILICON VALLEY CONSPIRACY — ELENA PARK COMPLETE TRILOGY BOX SET ($9.99)</h3>' +
+      '<p>Loved cracking Rack 9? Dive into the full-length techno-thriller series featuring <strong>Elena Park</strong>, <strong>David Castellano</strong>, and <strong>Priya Subramanian</strong> — including <em>The Quantum Clearinghouse</em> and the complete 3-book box set, plus indie developer &amp; mystery editions directly on our official storefront.</p>' +
+      '<div class="promo-actions">' +
+      '<a class="btn btn-amber" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Get Elena Park Complete Trilogy Box Set ($9.99) &rarr;</a>' +
+      '<a class="btn" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Explore Full Catalog at quantong4.gumroad.com</a>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
+
+    document.getElementById("btn-replay-end").addEventListener("click", resetGame);
+    document.getElementById("btn-copy-report").addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(reportSummary).then(function () {
+          const btn = document.getElementById("btn-copy-report");
+          if (btn) btn.textContent = "Audit Receipt Copied!";
+        });
+      }
+    });
+  }
+
+  function renderAll() {
+    renderHudAndSidebar();
+    if (state.tab === "evidence") renderEvidenceLab();
+    if (state.tab === "interrogation") renderInterrogation();
+    if (state.tab === "warrant") renderWarrant();
+  }
+
+  function resetGame() {
+    state = createInitialState();
+    switchTab("briefing");
+  }
+
+  // Bind global controls
+  document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      switchTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  document.getElementById("btn-start-lab").addEventListener("click", function () {
+    switchTab("evidence");
+  });
+
+  document.getElementById("btn-jump-interrogation").addEventListener("click", function () {
+    switchTab("interrogation");
+  });
+
+  document.querySelectorAll("#filter-group .filter-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      state.activeFilter = chip.getAttribute("data-filter");
+      renderEvidenceLab();
+    });
+  });
+
+  document.getElementById("btn-submit-warrant").addEventListener("click", evaluateWarrant);
+  document.getElementById("btn-reset").addEventListener("click", resetGame);
+
+  // Boot game
+  state = createInitialState();
+  renderAll();
+})();
+</script>
+</body>
+</html>

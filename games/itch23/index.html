@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terraform Drift: Cloud Noir - Laabe Studio</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel-alt: #162238;
+    --border: #263959;
+    --cyan: #38bdf8;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --crimson: #f43f5e;
+    --violet: #a855f7;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 82% 12%, #17284a 0%, #070b14 68%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(7, 11, 20, 0.94);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--violet);
+    color: #d8b4fe;
+    background: rgba(168, 85, 247, 0.14);
+    letter-spacing: 0.06em;
+  }
+  h1 { margin: 0; font-size: 19px; letter-spacing: 0.02em; }
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .hud-pill {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .hud-pill strong { color: var(--amber); }
+  .hud-pill.alert strong { color: var(--crimson); }
+  .hud-pill.ok strong { color: var(--emerald); }
+  main {
+    display: grid;
+    grid-template-columns: 1.52fr 1fr;
+    gap: 16px;
+    padding: 16px 22px 24px;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    flex: 1;
+  }
+  @media (max-width: 880px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .act-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .scene-title { margin: 0; font-size: 24px; color: #f8fafc; }
+  .narrative {
+    line-height: 1.68;
+    font-size: 15px;
+    color: #cbd5e1;
+    white-space: pre-line;
+  }
+  .code-block {
+    background: #050912;
+    border: 1px solid #1e3252;
+    border-left: 3px solid var(--crimson);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #e2e8f0;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code-block.safe { border-left-color: var(--emerald); }
+  .choices { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  button.choice {
+    text-align: left;
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    font-family: var(--sans);
+  }
+  button.choice:hover {
+    border-color: var(--cyan);
+    background: #1c2d4a;
+    transform: translateY(-1px);
+  }
+  button.choice .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    margin-right: 8px;
+  }
+  .sidebar-section {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sidebar-section h3 {
+    margin: 0;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--cyan);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  button.cmd {
+    background: #0a1324;
+    border: 1px solid #2b4269;
+    color: #7dd3fc;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  button.cmd:hover { border-color: var(--emerald); color: #6ee7b7; }
+  .terminal {
+    background: #04070f;
+    border: 1px solid #1e3150;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: #93c5fd;
+    min-height: 136px;
+    max-height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .evidence-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .evidence-item {
+    font-size: 12.5px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: #d1fae5;
+  }
+  .suspect-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid #243757;
+  }
+  .status-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .chip-watch { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+  .chip-clear { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+  .chip-prime { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 12px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    background: rgba(7, 11, 20, 0.9);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  a.ext-link { color: var(--cyan); text-decoration: none; font-family: var(--mono); }
+  a.ext-link:hover { text-decoration: underline; }
+  .ending-banner {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--emerald);
+    background: rgba(16, 185, 129, 0.12);
+  }
+  .ending-banner.fail {
+    border-color: var(--crimson);
+    background: rgba(244, 63, 94, 0.12);
+  }
+  .ending-banner.warn {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.12);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH23 // CLOUD NOIR</span>
+    <h1>Terraform Drift: Cloud Noir</h1>
+  </div>
+  <div class="hud">
+    <div class="hud-pill">ACT <strong id="hud-act">1 / 4</strong></div>
+    <div class="hud-pill alert">EXFIL WINDOW <strong id="hud-clock">18m 00s</strong></div>
+    <div class="hud-pill ok">EVIDENCE <strong id="hud-evidence">0 / 6</strong></div>
+    <div class="hud-pill">INTEGRITY <strong id="hud-score">100</strong></div>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="story-panel">
+    <div class="act-tag" id="act-tag">ACT I // 03:17 UTC STATE DRIFT ALARM</div>
+    <h2 class="scene-title" id="scene-title">Loading incident console...</h2>
+    <div class="narrative" id="scene-narrative"></div>
+    <div class="code-block" id="scene-code" style="display:none;"></div>
+    <div class="choices" id="scene-choices"></div>
+  </section>
+
+  <aside class="card">
+    <div class="sidebar-section">
+      <h3>tf-noir Forensic Console</h3>
+      <div class="cmd-grid">
+        <button class="cmd" data-cmd="diff-state">$ tf-noir diff state</button>
+        <button class="cmd" data-cmd="scan-sg">$ tf-noir scan sg</button>
+        <button class="cmd" data-cmd="audit-s3">$ tf-noir audit s3</button>
+        <button class="cmd" data-cmd="trace-trail">$ tf-noir trace trail</button>
+      </div>
+      <div class="terminal" id="terminal-out">tf-noir v1.4 offline forensics shell ready.
+Type or click a forensic command to inspect state drift, open security groups, S3 public-access blocks, and CloudTrail actor hashes.</div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Verified Evidence Locker</h3>
+      <ul class="evidence-list" id="evidence-list">
+        <li class="evidence-item" style="opacity:0.65;">No forensic artifacts locked yet. Run tf-noir commands or investigate leads.</li>
+      </ul>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Suspect Matrix</h3>
+      <div class="suspect-row">
+        <span><strong>Devon Park</strong> (Staff SRE)</span>
+        <span class="status-chip chip-watch" id="sus-devon">UNDER REVIEW</span>
+      </div>
+      <div class="suspect-row">
+        <span><strong>Miriam Vance</strong> (Principal Data Eng)</span>
+        <span class="status-chip chip-watch" id="sus-miriam">UNDER REVIEW</span>
+      </div>
+      <div class="suspect-row">
+        <span><strong>Caleb Cho</strong> (Release Automation)</span>
+        <span class="status-chip chip-watch" id="sus-caleb">UNDER REVIEW</span>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span>Laabe Studio (QuanTong Master Inc) - 100% Offline Single-File HTML5 Detective Game</span>
+  <span>Free Companion Auditor (`tool_59` TerraformGuard): <a class="ext-link" id="tools-link" href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev/tools/</a></span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const state = {
+    sceneId: "act1_intro",
+    act: 1,
+    minutesLeft: 18,
+    integrity: 100,
+    evidence: {},
+    suspects: {
+      devon: { label: "UNDER REVIEW", cls: "chip-watch" },
+      miriam: { label: "UNDER REVIEW", cls: "chip-watch" },
+      caleb: { label: "UNDER REVIEW", cls: "chip-watch" }
+    },
+    suspectAccused: null,
+    remediationOrder: null
+  };
+
+  const EVIDENCE_CATALOG = {
+    ev_sg_cidr: "SG-01: aws_security_group.vault_db_sg opened TCP 5432 & 22 to 0.0.0.0/0 out-of-band.",
+    ev_s3_public: "S3-02: DeleteBucketPublicAccessBlock + acl=public-read on ledger-exports-prod.",
+    ev_state_serial: "ST-03: terraform.tfstate serial jumped 412 -> 414 with zero Git PR merge.",
+    ev_trail_role: "CT-04: AssumeRole ci-deploy-temp-09 invoked from residential VPN exit node.",
+    ev_miriam_export: "AL-05: Miriam Vance requested temporary Athena query access, NOT public S3.",
+    ev_caleb_token: "TK-06: Caleb Cho's orphaned CI token signed the manual state push at 03:14 UTC."
+  };
+
+  const CMD_OUTPUTS = {
+    "diff-state": {
+      text: "[tf-noir diff state]\nComparing Git main (serial 412) vs remote S3 backend (serial 414)...\n! DRIFT DETECTED: 2 unreviewed applies pushed outside GitHub Actions.\n  ~ aws_security_group.vault_db_sg: ingress cidr_blocks [10.42.0.0/16] -> [0.0.0.0/0]\n  - aws_s3_bucket_public_access_block.ledger_exports (DESTROYED)\n  ~ aws_s3_bucket_acl.ledger_exports: private -> public-read\nState lock lease: ci-deploy-temp-09 (2027-08-10T03:14:09Z)",
+      evidenceKey: "ev_state_serial"
+    },
+    "scan-sg": {
+      text: "[tf-noir scan sg --target vault_db_sg]\nCRITICAL TFG-SG-001: Port 5432 (PostgreSQL) exposed to 0.0.0.0/0!\nCRITICAL TFG-SG-002: Port 22 (SSH) exposed to 0.0.0.0/0!\nActive SYN probes detected from 198.51.100.77 -> port 5432 (42 packets/min).\nRecommendation: Revoke 0.0.0.0/0 ingress before rotating DB credentials.",
+      evidenceKey: "ev_sg_cidr"
+    },
+    "audit-s3": {
+      text: "[tf-noir audit s3 --bucket ledger-exports-prod]\nCRITICAL TFG-S3-001: PublicAccessBlock deleted at 03:14:18Z!\nCRITICAL TFG-S3-004: Server-side KMS encryption policy bypassed on prefix /staging-dump/.\nBucket objects: 14,820 parquet archives (quarterly settlement snapshots).\nUnsigned HTTP GET test: 200 OK (PUBLIC EXPOSURE LIVE!).",
+      evidenceKey: "ev_s3_public"
+    },
+    "trace-trail": {
+      text: "[tf-noir trace trail --window 03:00Z..03:20Z]\n03:13:52Z sts:AssumeRole -> arn:aws:iam::904218:role/ci-deploy-temp-09\n  SourceIP: 203.0.113.44 (Non-corporate VPN exit, San Jose POP)\n  TokenHash: sha256:88f4c1a9... (Bound to Release Automation pipeline #19)\n03:14:09Z ec2:AuthorizeSecurityGroupIngress (0.0.0.0/0)\n03:14:18Z s3:DeletePublicAccessBlock (ledger-exports-prod)",
+      evidenceKey: "ev_trail_role"
+    }
+  };
+
+  const SCENES = {
+    act1_intro: {
+      act: 1,
+      tag: "ACT I // 03:17 UTC STATE DRIFT ALARM",
+      title: "Rain on the NOC Glass",
+      narrative:
+        "At 03:17 UTC, rain hammers the Market Street glass while PagerDuty flashes crimson. Your Terraform drift sentinel just fired an unprecedented dual alert on production account 904218.\n\nNo pull request merged on GitHub main. No scheduled pipeline ran. Yet someone mutated aws_security_group.vault_db_sg to accept 0.0.0.0/0 and stripped the public-access block from your flagship S3 bucket ledger-exports-prod.\n\nRun the tf-noir console commands on the right to gather hard evidence, then choose your first investigative move.",
+      code:
+        "resource \"aws_security_group\" \"vault_db_sg\" {\n  # LIVE STATE DRIFT (serial 414 vs Git serial 412)\n  ingress {\n    from_port   = 5432\n    to_port     = 5432\n    protocol    = \"tcp\"\n    cidr_blocks = [\"0.0.0.0/0\"]   # <-- CRITICAL EXPOSURE\n  }\n}",
+      choices: [
+        {
+          tag: "[INSPECT]",
+          label: "Pull the S3 remote state lock history and verify the DynamoDB lock digest",
+          cost: 2,
+          grant: "ev_state_serial",
+          next: "act2_trail"
+        },
+        {
+          tag: "[URGENT]",
+          label: "Skip local analysis and jump straight to the CloudTrail IAM session ledger",
+          cost: 3,
+          grant: "ev_trail_role",
+          next: "act2_trail"
+        }
+      ]
+    },
+    act2_trail: {
+      act: 2,
+      tag: "ACT II // THE PHANTOM APPLY & S3 EXPOSURE",
+      title: "Ghost Credentials in the Remote Backend",
+      narrative:
+        "The remote backend tells a chilling story. At 03:14 UTC, an operator holding IAM role ci-deploy-temp-09 bypassed branch protection by running terraform apply locally with -lock=false, pushing state serial 414 straight into production.\n\nThree minutes later, automated external probes began scraping bucket prefix /staging-dump/ on ledger-exports-prod. Worse, the DynamoDB state lock table shows the session originated from a non-corporate San Jose VPN exit node.\n\nThree engineers had historical touchpoints with ci-deploy-temp-09. Who do you press first?",
+      code:
+        "CloudTrail Event #99218 (03:14:18Z):\n  eventName:   DeletePublicAccessBlock\n  bucketName:  ledger-exports-prod\n  principalId: AROA904218:ci-deploy-temp-09\n  userAgent:   Terraform/1.9.4 (+local-cli-override)\n  sourceIP:    203.0.113.44",
+      choices: [
+        {
+          tag: "[INTERROGATE]",
+          label: "Call Miriam Vance (Principal Data Eng) who filed a ticket for ledger-exports-prod yesterday",
+          cost: 2,
+          grant: "ev_miriam_export",
+          suspectUpdate: { miriam: ["ALIBI CHECKED", "chip-clear"] },
+          next: "act3_interrogate"
+        },
+        {
+          tag: "[AUDIT KEY]",
+          label: "Cross-check TokenHash sha256:88f4c1a9 against Release Automation pipeline #19",
+          cost: 2,
+          grant: "ev_caleb_token",
+          suspectUpdate: { caleb: ["PRIME SUSPECT", "chip-prime"] },
+          next: "act3_interrogate"
+        },
+        {
+          tag: "[CHECK SRE]",
+          label: "Audit Devon Park's on-call SSH bastion log from 02:50 UTC",
+          cost: 3,
+          suspectUpdate: { devon: ["ALIBI VERIFIED", "chip-clear"] },
+          next: "act3_interrogate"
+        }
+      ]
+    },
+    act3_interrogate: {
+      act: 3,
+      tag: "ACT III // CROSS-EXAMINATION IN SLACK WAR ROOM",
+      title: "Three Alibis, One Forged Plan",
+      narrative:
+        "The war room fills with half-awake engineers. Devon Park shares his hardware YubiKey audit trail proving he was patching a staging Redis node in us-west-2 with zero production IAM elevation.\n\nMiriam Vance pastes her Jira ticket DATA-814: she explicitly asked for a private VPC endpoint policy for Athena queries—and actually warned in comments to keep BlockPublicAccess locked.\n\nCaleb Cho joins four minutes late. He claims pipeline #19 was deprecated last month, yet the CloudTrail signature sha256:88f4c1a9 matches an unrevoked long-lived OIDC fallback secret he copied to a personal staging laptop—and never rotated. Worse, an automated harvester is 6 minutes away from completing its S3 listing sweep.",
+      code:
+        "FORENSIC CORRELATION SUMMARY --\n  Devon Park   -> Hardware YubiKey proves staging-only session (CLEAN)\n  Miriam Vance -> Jira DATA-814 explicitly requested PRIVATE VPC endpoint (CLEAN)\n  Caleb Cho    -> Unrevoked pipeline #19 fallback token pushed serial 414 from 203.0.113.44!",
+      choices: [
+        {
+          tag: "[LOCK PROOF]",
+          label: "Lock Caleb Cho's token hash + Miriam's Jira alibi into evidence and move to Act IV Containment",
+          cost: 1,
+          grant: "ev_caleb_token",
+          suspectUpdate: {
+            devon: ["CLEARED", "chip-clear"],
+            miriam: ["CLEARED", "chip-clear"],
+            caleb: ["PRIME SUSPECT", "chip-prime"]
+          },
+          next: "act4_verdict"
+        },
+        {
+          tag: "[DOUBLE-CHECK]",
+          label: "Verify every remaining tf-noir command first, then enter Act IV Containment",
+          cost: 1,
+          grant: "ev_miriam_export",
+          suspectUpdate: {
+            devon: ["CLEARED", "chip-clear"],
+            miriam: ["CLEARED", "chip-clear"],
+            caleb: ["PRIME SUSPECT", "chip-prime"]
+          },
+          next: "act4_verdict"
+        }
+      ]
+    },
+    act4_verdict: {
+      act: 4,
+      tag: "ACT IV // ATOMIC CONTAINMENT & FINAL VERDICT",
+      title: "The 60-Second Rollback Order",
+      narrative:
+        "Every second counts. You must name the responsible identity AND execute the exact atomic remediation sequence. If you revert Terraform state BEFORE revoking the compromised ci-deploy-temp-09 session and blocking S3 public access, the attacker's loop script will re-apply drift immediately.\n\nSelect your final containment verdict:",
+      code:
+        "ATOMIC CONTAINMENT OPTIONS --\n  Option A: Revoke Caleb Cho's ci-deploy-temp-09 token -> Re-enable S3 PublicAccessBlock + Revoke 0.0.0.0/0 SG -> Reconcile Git main serial 415.\n  Option B: Run terraform apply from Git main first, then revoke IAM tokens after deployment completes.\n  Option C: Suspend Miriam Vance's IAM user and delete the entire S3 bucket immediately.\n  Option D: Wait for scheduled 04:00 UTC CSPM scan to confirm drift before changing prod.",
+      choices: [
+        {
+          tag: "[OPTION A - ATOMIC]",
+          label: "Indict Caleb Cho's leaked pipeline #19 token: Revoke IAM session FIRST, lock S3 PublicAccessBlock + SG 0.0.0.0/0, then reconcile Terraform state",
+          cost: 1,
+          verdict: "S_RANK"
+        },
+        {
+          tag: "[OPTION B - RACE]",
+          label: "Indict Caleb Cho: Run terraform apply first to fix drift, then revoke ci-deploy-temp-09 afterward",
+          cost: 2,
+          verdict: "A_RANK"
+        },
+        {
+          tag: "[OPTION C - WRONG]",
+          label: "Blame Miriam Vance and force-destroy the bucket before auditing state dependencies",
+          cost: 3,
+          verdict: "B_RANK"
+        },
+        {
+          tag: "[OPTION D - DELAY]",
+          label: "Hold changes until the 04:00 UTC SaaS CSPM poller confirms the alert",
+          cost: 6,
+          verdict: "F_RANK"
+        }
+      ]
+    }
+  };
+
+  function safeExternalUrl(url) {
+    return typeof url === "string" && url.startsWith("https://");
+  }
+
+  function addEvidence(key) {
+    if (key && EVIDENCE_CATALOG[key] && !state.evidence[key]) {
+      state.evidence[key] = EVIDENCE_CATALOG[key];
+    }
+  }
+
+  function appendTerminal(msg) {
+    const term = document.getElementById("terminal-out");
+    term.textContent = msg + "\n\n---\n" + term.textContent;
+  }
+
+  function updateHud() {
+    document.getElementById("hud-act").textContent = state.act + " / 4";
+    document.getElementById("hud-clock").textContent = Math.max(0, state.minutesLeft) + "m 00s";
+    const evKeys = Object.keys(state.evidence);
+    document.getElementById("hud-evidence").textContent = evKeys.length + " / 6";
+    document.getElementById("hud-score").textContent = String(state.integrity);
+
+    const list = document.getElementById("evidence-list");
+    list.innerHTML = "";
+    if (evKeys.length === 0) {
+      const li = document.createElement("li");
+      li.className = "evidence-item";
+      li.style.opacity = "0.65";
+      li.textContent = "No forensic artifacts locked yet. Run tf-noir commands or investigate leads.";
+      list.appendChild(li);
+    } else {
+      evKeys.forEach(function (k) {
+        const li = document.createElement("li");
+        li.className = "evidence-item";
+        li.textContent = state.evidence[k];
+        list.appendChild(li);
+      });
+    }
+
+    ["devon", "miriam", "caleb"].forEach(function (s) {
+      const el = document.getElementById("sus-" + s);
+      el.textContent = state.suspects[s].label;
+      el.className = "status-chip " + state.suspects[s].cls;
+    });
+  }
+
+  function renderEnding(verdict) {
+    const evCount = Object.keys(state.evidence).length;
+    const tag = document.getElementById("act-tag");
+    const title = document.getElementById("scene-title");
+    const narrative = document.getElementById("scene-narrative");
+    const code = document.getElementById("scene-code");
+    const choices = document.getElementById("scene-choices");
+
+    tag.textContent = "CASE CLOSED // INCIDENT POST-MORTEM";
+    choices.innerHTML = "";
+
+    let bannerClass = "ending-banner";
+    let heading = "";
+    let body = "";
+    let summary = "";
+
+    if (verdict === "S_RANK" && evCount >= 4) {
+      heading = "S-RANK ENDING: Zero-Byte Containment";
+      body =
+        "Textbook cloud forensics. By revoking Caleb Cho's leaked ci-deploy-temp-09 token FIRST, you severed the attacker's automation loop in 1.8 seconds. Re-enabling S3 BlockPublicAccess and stripping 0.0.0.0/0 from vault_db_sg locked down all 14,820 settlement parquet files with zero bytes exfiltrated.\n\nAt dawn, your team wires LS-41 TerraformGuard Pro into pre-commit and CI so no unencrypted bucket or 0.0.0.0/0 ingress rule can ever ship again.";
+      summary = "RANK: S-RANK (PERFECT)\nEVIDENCE LOCKED: " + evCount + " / 6\nBYTES EXFILTRATED: 0\nDRIFT STATUS: RECONCILED (serial 415)";
+      code.className = "code-block safe";
+    } else if (verdict === "S_RANK" || verdict === "A_RANK") {
+      bannerClass = "ending-banner warn";
+      heading = "A-RANK ENDING: Delayed Lockout";
+      body =
+        "You identified the right vector—Caleb Cho's orphaned pipeline #19 credential—and restored production security groups and S3 public-access blocks. However, running terraform apply before token revocation (or skipping full forensic corroboration) allowed a 14-second race window where directory listings leaked before lockdown completed.";
+      summary = "RANK: A-RANK (CONTAINED WITH WARNINGS)\nEVIDENCE LOCKED: " + evCount + " / 6\nEXPOSURE WINDOW: 14 seconds\nNEXT STEP: Rotate KMS & pipeline secrets";
+      code.className = "code-block";
+    } else if (verdict === "B_RANK") {
+      bannerClass = "ending-banner warn";
+      heading = "B-RANK ENDING: Collateral State Corruption";
+      body =
+        "Blaming Miriam Vance and force-destroying the S3 bucket halted external reads, but shattered downstream settlement pipelines and left Caleb's unrevoked ci-deploy-temp-09 token alive inside account 904218. Recovery required six hours of Glacier restore and an emergency IAM purge.";
+      summary = "RANK: B-RANK (PARTIAL FAILURE)\nEVIDENCE LOCKED: " + evCount + " / 6\nROOT CAUSE MISSED: Orphaned CI token active";
+      code.className = "code-block";
+    } else {
+      bannerClass = "ending-banner fail";
+      heading = "F-RANK ENDING: Sunrise Bucket Exfiltration";
+      body =
+        "Waiting for the scheduled 04:00 UTC cloud CSPM poller proved fatal. By 03:29 UTC, the harvester at 198.51.100.77 mirrored all 14,820 settlement archives from ledger-exports-prod and pivoted through the open PostgreSQL security group. Post-deploy scanning arrived one stage too late.";
+      summary = "RANK: F-RANK (BREACH)\nEVIDENCE LOCKED: " + evCount + " / 6\nFILES EXFILTRATED: 14,820\nLESSON: Enforce zero-cloud IaC gates before apply";
+      code.className = "code-block";
+    }
+
+    title.textContent = heading;
+    narrative.innerHTML = "<div class=\"" + bannerClass + "\">" + body.replace(/\n/g, "<br>") + "</div>";
+    code.style.display = "block";
+    code.textContent = summary;
+
+    const replay = document.createElement("button");
+    replay.className = "choice";
+    replay.innerHTML = "<span class=\"tag\">[REPLAY]</span> Reset incident clock and play again for S-Rank (6/6 evidence)";
+    replay.addEventListener("click", function () {
+      state.sceneId = "act1_intro";
+      state.act = 1;
+      state.minutesLeft = 18;
+      state.integrity = 100;
+      state.evidence = {};
+      state.suspects = {
+        devon: { label: "UNDER REVIEW", cls: "chip-watch" },
+        miriam: { label: "UNDER REVIEW", cls: "chip-watch" },
+        caleb: { label: "UNDER REVIEW", cls: "chip-watch" }
+      };
+      document.getElementById("terminal-out").textContent = "tf-noir v1.4 offline forensics shell reset.\nReady for new investigation.";
+      renderScene("act1_intro");
+    });
+    choices.appendChild(replay);
+    updateHud();
+  }
+
+  function renderScene(id) {
+    const sc = SCENES[id];
+    if (!sc) return;
+    state.sceneId = id;
+    state.act = sc.act;
+
+    document.getElementById("act-tag").textContent = sc.tag;
+    document.getElementById("scene-title").textContent = sc.title;
+    document.getElementById("scene-narrative").textContent = sc.narrative;
+
+    const code = document.getElementById("scene-code");
+    if (sc.code) {
+      code.style.display = "block";
+      code.className = "code-block";
+      code.textContent = sc.code;
+    } else {
+      code.style.display = "none";
+    }
+
+    const choices = document.getElementById("scene-choices");
+    choices.innerHTML = "";
+    sc.choices.forEach(function (c) {
+      const btn = document.createElement("button");
+      btn.className = "choice";
+      btn.innerHTML = "<span class=\"tag\">" + c.tag + "</span>" + c.label;
+      btn.addEventListener("click", function () {
+        state.minutesLeft = Math.max(0, state.minutesLeft - (c.cost || 1));
+        if (c.grant) addEvidence(c.grant);
+        if (c.suspectUpdate) {
+          Object.keys(c.suspectUpdate).forEach(function (k) {
+            state.suspects[k] = {
+              label: c.suspectUpdate[k][0],
+              cls: c.suspectUpdate[k][1]
+            };
+          });
+        }
+        if (c.verdict) {
+          if (c.verdict === "B_RANK") state.integrity = 55;
+          if (c.verdict === "F_RANK") state.integrity = 15;
+          if (c.verdict === "A_RANK") state.integrity = 85;
+          renderEnding(c.verdict);
+        } else {
+          renderScene(c.next);
+        }
+      });
+      choices.appendChild(btn);
+    });
+
+    updateHud();
+  }
+
+  document.querySelectorAll("button.cmd").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const key = btn.getAttribute("data-cmd");
+      const out = CMD_OUTPUTS[key];
+      if (!out) return;
+      addEvidence(out.evidenceKey);
+      appendTerminal(out.text);
+      updateHud();
+    });
+  });
+
+  const linkEl = document.getElementById("tools-link");
+  if (linkEl && !safeExternalUrl(linkEl.getAttribute("href"))) {
+    linkEl.removeAttribute("href");
+  }
+
+  renderScene("act1_intro");
+})();
+</script>
+</body>
+</html>

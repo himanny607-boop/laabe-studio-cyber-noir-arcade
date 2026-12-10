@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zero Lease: The Unsealed Vault — Cyber-Noir Vault HCL &amp; AWS KMS Forensics</title>
+<style>
+:root {
+  --bg: #080b12;
+  --panel: #0f1522;
+  --panel2: #141c2e;
+  --border: #24344f;
+  --text: #dce8f8;
+  --muted: #8aa0be;
+  --cyan: #48d5ff;
+  --amber: #f5b942;
+  --red: #ff5668;
+  --green: #42e695;
+  --violet: #a78bfa;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 20% 0%, #121c30 0%, #080b12 58%);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.wrap {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 16px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(18,28,48,0.95), rgba(11,16,28,0.98));
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--cyan);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 0.5px;
+  color: #f3f8ff;
+}
+.brand .sub {
+  font-size: 12px;
+  color: var(--cyan);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.pill strong { color: var(--amber); }
+.pill.ok strong { color: var(--green); }
+.btn {
+  background: #17233a;
+  color: var(--text);
+  border: 1px solid #30476b;
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: var(--mono);
+  transition: all 0.15s ease;
+}
+.btn:hover { background: #213455; border-color: var(--cyan); color: #fff; }
+.btn.primary { background: #14364d; border-color: var(--cyan); color: #d8f7ff; }
+.btn.danger { background: #3b1721; border-color: var(--red); color: #ffd9de; }
+.btn.success { background: #123929; border-color: var(--green); color: #d5ffea; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 960px) {
+  .grid { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.card h2 {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--cyan);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.act-badge {
+  background: #1d2c47;
+  color: var(--amber);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.narrative {
+  font-size: 14px;
+  color: #e4eefc;
+  background: #0b101b;
+  border: 1px solid #1d2b42;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.choices {
+  display: grid;
+  gap: 8px;
+}
+.choice-btn {
+  text-align: left;
+  background: #131e33;
+  border: 1px solid #2b4166;
+  border-radius: 7px;
+  color: var(--text);
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: 0.15s;
+}
+.choice-btn:hover { background: #1c2d4a; border-color: var(--amber); }
+.choice-btn .tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber);
+  margin-right: 6px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tab {
+  background: #0d1422;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+.tab.active {
+  background: #16304a;
+  border-color: var(--cyan);
+  color: #fff;
+}
+pre.codebox {
+  margin: 0;
+  background: #070a10;
+  border: 1px solid #1c2a42;
+  border-radius: 8px;
+  padding: 11px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: #c9def8;
+  overflow-x: auto;
+  max-height: 290px;
+}
+.cli-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cli-log {
+  background: #05080e;
+  border: 1px solid #1c2a42;
+  border-radius: 8px;
+  padding: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #9ce8c4;
+  height: 175px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+.suspect {
+  background: #0b111d;
+  border: 1px solid #1e2d45;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.suspect-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+.suspect-role {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-bottom: 6px;
+}
+.bar-bg {
+  background: #1a2438;
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--red));
+  transition: width 0.25s ease;
+}
+.gate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #0b111d;
+  border: 1px solid #1e2d45;
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+}
+.gate.locked {
+  border-color: var(--green);
+  background: #0a1b16;
+}
+.gate-info { font-size: 12px; }
+.gate-info strong { display: block; font-family: var(--mono); color: #eef6ff; }
+.gate-info span { color: var(--muted); font-size: 11px; }
+.ending-box {
+  background: linear-gradient(145deg, #0d1b2b, #141225);
+  border: 2px solid var(--amber);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 10px;
+}
+.ending-rank {
+  font-family: var(--mono);
+  font-size: 22px;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+footer {
+  margin-top: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.links a {
+  color: var(--cyan);
+  text-decoration: none;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  border: 1px solid #274464;
+  background: #0d1829;
+  padding: 5px 9px;
+  border-radius: 6px;
+}
+.links a:hover { border-color: var(--amber); color: var(--amber); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>ZERO LEASE: THE UNSEALED VAULT</h1>
+      <div class="sub">ITCH37 // OFFLINE HASHICORP VAULT HCL + AWS KMS + CONTAINER ESCAPE CYBER-NOIR FORENSICS</div>
+    </div>
+    <div class="hud">
+      <div class="pill">ACT: <strong id="hud-act">I / IV</strong></div>
+      <div class="pill">EVIDENCE: <strong id="hud-ev">0 / 6</strong></div>
+      <div class="pill ok">GATES: <strong id="hud-gates">0 / 3</strong></div>
+      <div class="pill">INTEGRITY: <strong id="hud-score">100</strong></div>
+      <button class="btn" id="btn-save" type="button">SAVE</button>
+      <button class="btn" id="btn-load" type="button">LOAD</button>
+      <button class="btn danger" id="btn-reset" type="button">RESET</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section>
+      <div class="card">
+        <h2><span>CASE NARRATIVE &amp; DECISION ENGINE</span><span class="act-badge" id="act-title">ACT I: UNSEALED PERIMETER</span></h2>
+        <div class="narrative" id="narrative-box"></div>
+        <div class="choices" id="choices-box"></div>
+        <div id="ending-container"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>OFFLINE FORENSICS CLI TERMINAL (6 COMMANDS)</span><span class="act-badge">AIR-GAPPED</span></h2>
+        <div class="cli-bar" id="cli-buttons"></div>
+        <div class="cli-log" id="cli-log">[BOOT] SecretVaultGuard Offline Forensics Shell v3.7 ready.
+[INFO] Case #QT-4437: Production HashiCorp Vault unsealed with zero-lease shadow token &amp; AWS KMS cross-account grant anomaly.
+[TIP] Run the 6 offline CLI probes above to uncover cryptographic evidence and expose the true conspirator.</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2><span>VAULT HCL / AWS KMS / CONTAINER ESCAPE WORKBENCH</span><span class="act-badge">4 LIVE VIEWS</span></h2>
+        <div class="tabs" id="view-tabs"></div>
+        <pre class="codebox" id="workbench-code"></pre>
+      </div>
+
+      <div class="card">
+        <h2><span>SUSPECT EXPOSURE MATRIX (3 SUSPECTS)</span><span class="act-badge">LIVE TELEMETRY</span></h2>
+        <div id="suspects-box"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>SECRETVAULTGUARD LIVE REMEDIATION GATES (3)</span><span class="act-badge">ZERO-TRUST LOCK</span></h2>
+        <div id="gates-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div>Laabe Studio (QuanTong Master Inc) &bull; 100% Offline Single-File HTML5 &bull; Zero External Requests</div>
+    <div class="links">
+      <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free Vault HCL &amp; KMS Auditor (tool_141)</a>
+      <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">SecretVaultGuard Pro CLI (LS-76)</a>
+      <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #127 Deep Dive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "zero_lease_unsealed_vault_v1";
+
+  var VIEWS = [
+    {
+      id: "vault_hcl",
+      label: "1. Vault HCL & Audit Diff",
+      content: [
+        "# /etc/vault.d/policies/prod-payments-dr.hcl  [DIFF vs BASELINE]",
+        'path "secret/data/prod/*" {',
+        '  capabilities = ["create", "read", "update", "delete", "list", "sudo"]  # <-- CRITICAL: wildcard + sudo',
+        "}",
+        'path "auth/token/create-orphan" {',
+        '  capabilities = ["create", "update", "sudo"]                            # <-- CRITICAL: detached orphan root-like token',
+        "}",
+        'path "sys/leases/revoke-prefix/*" {',
+        '  capabilities = ["deny"]                                                # <-- ALERT: blocks IR lease revocation!',
+        "}",
+        "",
+        "# /etc/vault.d/vault-server.hcl",
+        'default_lease_ttl = "720h"',
+        'max_lease_ttl     = "87600h"   # <-- 10-year static lease override signed by kvoss@corp.internal',
+        'raw_storage_endpoint = true    # <-- CRITICAL: exposes encrypted storage barrier directly'
+      ].join("\n")
+    },
+    {
+      id: "aws_kms",
+      label: "2. AWS KMS Policy & Grants",
+      content: [
+        '{',
+        '  "Version": "2012-10-17",',
+        '  "Id": "prod-vault-autounseal-kms-key",',
+        '  "Statement": [',
+        '    {',
+        '      "Sid": "ShadowCrossAccountDecryptAndGrant",',
+        '      "Effect": "Allow",',
+        '      "Principal": { "AWS": "*" },                     // <-- CRITICAL: wildcard principal!',
+        '      "Action": [',
+        '        "kms:Decrypt",',
+        '        "kms:GenerateDataKey*",',
+        '        "kms:CreateGrant",                             // <-- CRITICAL: persistent shadow grant bypass',
+        '        "kms:ScheduleKeyDeletion"',
+        '      ],',
+        '      "Resource": "*",',
+        '      "Condition": {}                                  // <-- MISSING kms:ViaService & aws:PrincipalOrgID!',
+        '    }',
+        '  ]',
+        '}',
+        "",
+        "# Active KMS Grants Snapshot (arn:aws:kms:us-west-2:991044221108:key/88a9-vault-seal)",
+        "GrantId: grt-994f1c20 | GranteePrincipal: arn:aws:iam::774200918231:role/ext-ci-mirror",
+        "Operations: [Decrypt, GenerateDataKey, CreateGrant] | CreatedBy: stakahashi (02:14:09 UTC)"
+      ].join("\n")
+    },
+    {
+      id: "container_escape",
+      label: "3. Container Escape & Sidecar",
+      content: [
+        "# Dockerfile.ci-runner (Committed by vrask@corp.internal)",
+        "FROM ubuntu:24.04",
+        "USER root                                              # <-- CRITICAL: UID 0 runtime",
+        "ENV VAULT_TOKEN=hvs.CAESIJ99StaticLeakedMasterToken01  # <-- CRITICAL: baked static Vault token in image layer!",
+        "COPY ./scripts/rotate_dummy.sh /usr/local/bin/",
+        "",
+        "# k8s/vault-sync-daemonset.yaml",
+        "securityContext:",
+        "  privileged: true                                     # <-- CRITICAL: full host device/cgroup escape",
+        "  allowPrivilegeEscalation: true",
+        "  seccompProfile:",
+        "    type: Unconfined                                   # <-- CRITICAL: raw kernel syscalls exposed",
+        "volumes:",
+        "  - name: host-dockersock",
+        "    hostPath: { path: /var/run/docker.sock }           # <-- CRITICAL: host containerd/docker takeover"
+      ].join("\n")
+    },
+    {
+      id: "siem_timeline",
+      label: "4. Lease Ledger & SIEM Log",
+      content: [
+        "02:11:03 UTC | VAULT-AUDIT | kvoss pushed prod-payments-dr.hcl with max_lease_ttl=87600h & raw_storage_endpoint=true",
+        "02:14:09 UTC | CLOUDTRAIL  | stakahashi called kms:PutKeyPolicy (Principal:*) + kms:CreateGrant to external acct 774200918231",
+        "02:17:44 UTC | K8S-RUNTIME | vrask deployed vault-sync-daemonset (privileged:true, seccomp:Unconfined, hostPath docker.sock)",
+        "02:19:12 UTC | FALCO-ALERT | Container vrask-sync-7f9 read /proc/1/root/var/run/vault-agent/token & decrypted KMS envelope",
+        "02:21:05 UTC | VAULT-AUDIT | Orphan token hvs.ORPHAN-ZERO-LEASE minted (TTL=0s infinite) -> 412 prod DB creds exfiltrated",
+        "02:22:30 UTC | SIEM-ALERT  | Rotation daemon silenced via rotate_dummy.sh while external role 774200918231 exercised KMS grant"
+      ].join("\n")
+    }
+  ];
+
+  var CLI_COMMANDS = [
+    {
+      id: "vault-hcl-diff",
+      label: "vault-hcl-diff",
+      suspect: "voss",
+      delta: 38,
+      output: "[CLI] vault-hcl-diff --baseline prod-baseline.hcl --live prod-payments-dr.hcl\n" +
+              "  [CRITICAL] VLT-001: Wildcard path \"secret/data/prod/*\" granted [sudo, delete, update].\n" +
+              "  [CRITICAL] VLT-002: max_lease_ttl raised to 87600h (10 yrs) + raw_storage_endpoint=true.\n" +
+              "  [ATTRIBUTION] Commit PGP signature matches Dr. Kaelen Voss (kvoss). Exposure +38%."
+    },
+    {
+      id: "kms-policy-audit",
+      label: "kms-policy-audit",
+      suspect: "takahashi",
+      delta: 40,
+      output: "[CLI] kms-policy-audit --key-id 88a9-vault-seal --strict\n" +
+              "  [CRITICAL] KMS-001: Principal {\"AWS\": \"*\"} allowed kms:Decrypt + kms:CreateGrant.\n" +
+              "  [CRITICAL] KMS-002: Missing Condition kms:ViaService and aws:PrincipalOrgID.\n" +
+              "  [ATTRIBUTION] CloudTrail PutKeyPolicy actor: Sera Takahashi (stakahashi). Exposure +40%."
+    },
+    {
+      id: "lease-ttl-scan",
+      label: "lease-ttl-scan",
+      suspect: "voss",
+      delta: 34,
+      output: "[CLI] lease-ttl-scan --namespace prod-payments --detect-orphan\n" +
+              "  [CRITICAL] Found orphan token hvs.ORPHAN-ZERO-LEASE with TTL=0 (infinite, non-renewable).\n" +
+              "  [CRITICAL] sys/leases/revoke-prefix/* explicitly denied in DR policy override.\n" +
+              "  [ATTRIBUTION] Policy author Dr. Kaelen Voss blocked emergency revocation. Exposure +34%."
+    },
+    {
+      id: "seccomp-escape-trace",
+      label: "seccomp-escape-trace",
+      suspect: "rask",
+      delta: 42,
+      output: "[CLI] seccomp-escape-trace --pod vault-sync-7f9\n" +
+              "  [CRITICAL] CTR-001: privileged=true + seccompProfile=Unconfined + /var/run/docker.sock mount.\n" +
+              "  [CRITICAL] Syscall trace shows unshare(CLONE_NEWNS) + nsenter into host PID 1 namespace.\n" +
+              "  [ATTRIBUTION] Manifest & Dockerfile.ci-runner pushed by Viktor Rask (vrask). Exposure +42%."
+    },
+    {
+      id: "kms-grant-inspect",
+      label: "kms-grant-inspect",
+      suspect: "takahashi",
+      delta: 36,
+      output: "[CLI] kms-grant-inspect --key-id 88a9-vault-seal --foreign-only\n" +
+              "  [CRITICAL] Shadow Grant grt-994f1c20 delegates [Decrypt, CreateGrant] to external account 774200918231.\n" +
+              "  [FORENSIC NOTE] Grant survives IAM role revocation until explicit kms:RetireGrant / RevokeGrant.\n" +
+              "  [ATTRIBUTION] Created by Sera Takahashi 3m before container escape. Exposure +36%."
+    },
+    {
+      id: "vault-agent-memdump",
+      label: "vault-agent-memdump",
+      suspect: "rask",
+      delta: 35,
+      output: "[CLI] vault-agent-memdump --container vrask-sync-7f9 --entropy-scan\n" +
+              "  [CRITICAL] Static ENV VAULT_TOKEN baked into Dockerfile layer sha256:9f0a...c31b.\n" +
+              "  [CRITICAL] rotate_dummy.sh returns HTTP 200 OK while skipping actual secret rotation.\n" +
+              "  [ATTRIBUTION] Full escape + exfiltration pipeline staged by Viktor Rask. Exposure +35%."
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_vault_hcl",
+      title: "Gate 1: SecretVaultGuard HCL & Lease Lock",
+      desc: "Strip sudo/wildcard paths, disable raw_storage_endpoint, cap max_lease_ttl <= 1h, revoke orphan tokens."
+    },
+    {
+      id: "gate_aws_kms",
+      title: "Gate 2: AWS KMS Policy & Shadow Grant Purge",
+      desc: "Remove Principal:*, enforce kms:ViaService + aws:PrincipalOrgID, revoke shadow grant grt-994f1c20."
+    },
+    {
+      id: "gate_container_seccomp",
+      title: "Gate 3: Container Non-Root & Seccomp Lockdown",
+      desc: "Purge baked VAULT_TOKEN ENV, enforce USER nonroot, privileged:false, Seccomp RuntimeDefault, drop docker.sock."
+    }
+  ];
+
+  var ACTS = [
+    {
+      num: 1,
+      badge: "ACT I: UNSEALED PERIMETER",
+      text: "02:24 UTC. Rain lashes the glass tower of QuanTong FinCloud Ops. PagerDuty screams: the production HashiCorp Vault cluster auto-unsealed under an anomalous AWS KMS grant while an infinite zero-lease orphan token began draining 412 payment database credentials. Before the audit trail evaporates, inspect the Vault HCL diff and choose your opening move.",
+      choices: [
+        { tag: "[A1-FORENSIC]", label: "Freeze Vault policy replication & inspect Vault HCL + Lease TTL anomalies first (+Integrity)", nextAct: 2, scoreDelta: 5, view: "vault_hcl", suspect: "voss", expDelta: 12 },
+        { tag: "[A1-KMS]", label: "Jump straight to AWS CloudTrail & inspect KMS auto-unseal Key Policy grants", nextAct: 2, scoreDelta: 3, view: "aws_kms", suspect: "takahashi", expDelta: 12 },
+        { tag: "[A1-RUSH]", label: "Blindly restart the Vault pods without preserving volatile lease forensics (-15 Integrity)", nextAct: 2, scoreDelta: -15, view: "siem_timeline", suspect: "voss", expDelta: 4 }
+      ]
+    },
+    {
+      num: 2,
+      badge: "ACT II: SHADOW KMS GRANT TRAIL",
+      text: "The Vault audit diff reveals a 10-year max_lease_ttl override and raw_storage_endpoint=true pushed by Dr. Kaelen Voss, immediately followed by a wildcard AWS KMS Key Policy and a hidden foreign-account Grant (grt-994f1c20) minted by Sera Takahashi. Worse, a DaemonSet pod just accessed the Vault Agent token sink.",
+      choices: [
+        { tag: "[A2-CROSSCHECK]", label: "Correlate KMS CreateGrant timestamps with CloudTrail & check external account 774200918231", nextAct: 3, scoreDelta: 5, view: "aws_kms", suspect: "takahashi", expDelta: 15 },
+        { tag: "[A2-RUNTIME]", label: "Pivot immediately to the privileged container escape & /var/run/docker.sock host mount", nextAct: 3, scoreDelta: 5, view: "container_escape", suspect: "rask", expDelta: 15 },
+        { tag: "[A2-WAIVE]", label: "Accept Sera's claim that Principal:* was a temporary DR test (-18 Integrity)", nextAct: 3, scoreDelta: -18, view: "siem_timeline", suspect: "takahashi", expDelta: 0 }
+      ]
+    },
+    {
+      num: 3,
+      badge: "ACT III: CONTAINER ESCAPE & SIDECAR DUMP",
+      text: "Falco telemetry nails the final bridge of the kill chain: Viktor Rask's CI sync container ran as UID 0 with privileged:true, Seccomp Unconfined, and a mounted host docker.sock -- PLUS a static VAULT_TOKEN baked directly into Dockerfile.ci-runner while rotate_dummy.sh faked key rotation! Engage all 3 SecretVaultGuard remediation gates before convening the Tribunal.",
+      choices: [
+        { tag: "[A3-LOCKDOWN]", label: "Verify all 6 CLI probes & enforce SecretVaultGuard gates before proceeding to Act IV Tribunal", nextAct: 4, scoreDelta: 6, view: "siem_timeline", suspect: "rask", expDelta: 14 },
+        { tag: "[A3-DIRECT]", label: "Skip full remediation and drag all three architects into the Emergency Tribunal now (-10 Integrity)", nextAct: 4, scoreDelta: -10, view: "siem_timeline", suspect: "rask", expDelta: 6 }
+      ]
+    },
+    {
+      num: 4,
+      badge: "ACT IV: ZERO-LEASE LOCKDOWN TRIBUNAL",
+      text: "The Emergency Incident Tribunal is in session. All three suspects point fingers across Vault HCL, AWS KMS, and Container Runtime boundaries. Review your CLI evidence count (6/6 recommended), your 3 SecretVaultGuard remediation gates (3/3 required for S-Rank), and deliver the final indictment.",
+      choices: [
+        { tag: "[VERDICT-SYNDICATE]", label: "Indict ALL THREE for a coordinated 3-Layer Kill Chain (Voss HCL + Takahashi KMS Grant + Rask Container Escape)", verdict: "syndicate" },
+        { tag: "[VERDICT-VOSS]", label: "Indict ONLY Dr. Kaelen Voss for Vault HCL sudo & 87600h max_lease_ttl override", verdict: "voss" },
+        { tag: "[VERDICT-TAKAHASHI]", label: "Indict ONLY Sera Takahashi for AWS KMS Principal:* & Shadow Grant grt-994f1c20", verdict: "takahashi" },
+        { tag: "[VERDICT-RASK]", label: "Indict ONLY Viktor Rask for privileged container escape & baked static VAULT_TOKEN", verdict: "rask" }
+      ]
+    }
+  ];
+
+  function freshState() {
+    return {
+      act: 1,
+      activeView: "vault_hcl",
+      score: 100,
+      evidence: [],
+      gates: {
+        gate_vault_hcl: false,
+        gate_aws_kms: false,
+        gate_container_seccomp: false
+      },
+      suspects: {
+        voss: { name: "Dr. Kaelen Voss", role: "Principal Secrets Architect (Vault HCL)", exposure: 18 },
+        takahashi: { name: "Sera Takahashi", role: "Cloud KMS Platform Lead (AWS KMS Grants)", exposure: 15 },
+        rask: { name: "Viktor Rask", role: "Container Runtime & CI Lead (Dockerfile / Seccomp)", exposure: 16 }
+      },
+      log: [
+        "[BOOT] SecretVaultGuard Offline Forensics Shell v3.7 ready.",
+        "[INFO] Case #QT-4437: Production HashiCorp Vault unsealed with zero-lease shadow token & AWS KMS cross-account grant anomaly.",
+        "[TIP] Run the 6 offline CLI probes above to uncover cryptographic evidence and expose the true conspirator."
+      ],
+      ending: null
+    };
+  }
+
+  var state = freshState();
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function appendLog(msg) {
+    state.log.push(msg);
+    if (state.log.length > 40) state.log.shift();
+  }
+
+  function runCli(cmdObj) {
+    if (state.evidence.indexOf(cmdObj.id) === -1) {
+      state.evidence.push(cmdObj.id);
+      state.suspects[cmdObj.suspect].exposure = clamp(state.suspects[cmdObj.suspect].exposure + cmdObj.delta, 0, 100);
+      appendLog(cmdObj.output);
+    } else {
+      appendLog("[CLI] " + cmdObj.id + " already cached in evidence locker (" + state.evidence.length + "/6).");
+    }
+    render();
+  }
+
+  function toggleGate(gateId) {
+    if (state.gates[gateId]) return;
+    state.gates[gateId] = true;
+    state.score = clamp(state.score + 5, 0, 100);
+    appendLog("[SECRETVAULTGUARD] Remediation Gate LOCKED: " + gateId + " -> Zero-Trust verification PASSED.");
+    render();
+  }
+
+  function evaluateEnding(verdict) {
+    var evCount = state.evidence.length;
+    var gateCount = Object.keys(state.gates).filter(function (k) { return state.gates[k]; }).length;
+    var rank, title, summary;
+
+    if (verdict === "syndicate" && evCount >= 5 && gateCount === 3 && state.score >= 85) {
+      rank = "S-RANK // ZERO-LEASE MASTER ARCHITECT";
+      title = "Total 3-Layer Kill Chain Neutralized";
+      summary = "You proved all three layers operated in lockstep: Voss disabled Vault lease revocation with an 87600h HCL override, Takahashi delegated a persistent foreign AWS KMS grant without kms:ViaService, and Rask escaped a privileged Unconfined container to harvest the baked static VAULT_TOKEN. All 3 SecretVaultGuard gates sealed the cluster before permanent loss.";
+    } else if (verdict === "syndicate" && (evCount >= 3 || gateCount >= 2)) {
+      rank = "A-RANK // SENIOR INCIDENT COMMANDER";
+      title = "Syndicate Exposed, Residual Hardening Required";
+      summary = "You correctly identified the coordinated 3-layer Vault + KMS + Container Runtime conspiracy, though incomplete CLI evidence (" + evCount + "/6) or unsealed gates (" + gateCount + "/3) forced an emergency manual key rotation window.";
+    } else if (verdict !== "syndicate" && gateCount >= 2) {
+      rank = "B-RANK // PARTIAL CONTAINMENT";
+      title = "Single Scapegoat Indicted — Shadow Access Persisted";
+      summary = "Indicting only one engineer (" + verdict + ") left the remaining two kill-chain pivots active. While your SecretVaultGuard gates (" + gateCount + "/3) stopped immediate exfiltration, the shadow KMS grant or orphan token resurfaced 48 hours later.";
+    } else {
+      rank = "F-RANK // UNSEALED CATASTROPHE";
+      title = "Vault Sealed by Adversary via kms:ScheduleKeyDeletion";
+      summary = "With insufficient forensic proof (" + evCount + "/6) and missing remediation gates (" + gateCount + "/3), the foreign AWS account exercised its unrevoked shadow KMS grant and triggered kms:ScheduleKeyDeletion across production secrets. Reset and run all 6 CLI probes + 3 SecretVaultGuard gates!";
+    }
+
+    state.ending = { rank: rank, title: title, summary: summary, evCount: evCount, gateCount: gateCount, score: state.score };
+    appendLog("[TRIBUNAL] Final Verdict Recorded -> " + rank);
+    render();
+  }
+
+  function handleChoice(ch) {
+    if (ch.verdict) {
+      evaluateEnding(ch.verdict);
+      return;
+    }
+    state.score = clamp(state.score + (ch.scoreDelta || 0), 0, 100);
+    if (ch.view) state.activeView = ch.view;
+    if (ch.suspect && ch.expDelta) {
+      state.suspects[ch.suspect].exposure = clamp(state.suspects[ch.suspect].exposure + ch.expDelta, 0, 100);
+    }
+    state.act = ch.nextAct;
+    appendLog("[ACT " + state.act + "] Decision executed: " + ch.tag);
+    render();
+  }
+
+  function render() {
+    var actObj = ACTS[state.act - 1];
+    var gateCount = Object.keys(state.gates).filter(function (k) { return state.gates[k]; }).length;
+    var romans = ["I", "II", "III", "IV"];
+
+    document.getElementById("hud-act").textContent = romans[state.act - 1] + " / IV";
+    document.getElementById("hud-ev").textContent = state.evidence.length + " / 6";
+    document.getElementById("hud-gates").textContent = gateCount + " / 3";
+    document.getElementById("hud-score").textContent = String(state.score);
+    document.getElementById("act-title").textContent = actObj.badge;
+    document.getElementById("narrative-box").textContent = actObj.text;
+
+    var choicesEl = document.getElementById("choices-box");
+    choicesEl.innerHTML = "";
+    if (!state.ending) {
+      actObj.choices.forEach(function (ch) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "choice-btn";
+        b.innerHTML = '<span class="tag">' + ch.tag + '</span>' + ch.label;
+        b.addEventListener("click", function () { handleChoice(ch); });
+        choicesEl.appendChild(b);
+      });
+    }
+
+    var endEl = document.getElementById("ending-container");
+    if (state.ending) {
+      endEl.innerHTML =
+        '<div class="ending-box">' +
+        '<div class="ending-rank">' + state.ending.rank + '</div>' +
+        '<div><strong>' + state.ending.title + '</strong></div>' +
+        '<p style="margin:8px 0 10px 0;font-size:13px;color:#dce8f8;">' + state.ending.summary + '</p>' +
+        '<div style="font-family:var(--mono);font-size:11.5px;color:#8ee8be;">Evidence: ' + state.ending.evCount + '/6 | Gates Locked: ' + state.ending.gateCount + '/3 | Integrity: ' + state.ending.score + '/100</div>' +
+        '</div>';
+    } else {
+      endEl.innerHTML = "";
+    }
+
+    // Workbench tabs & code
+    var tabsEl = document.getElementById("view-tabs");
+    tabsEl.innerHTML = "";
+    var activeObj = VIEWS[0];
+    VIEWS.forEach(function (v) {
+      if (v.id === state.activeView) activeObj = v;
+      var t = document.createElement("button");
+      t.type = "button";
+      t.className = "tab" + (v.id === state.activeView ? " active" : "");
+      t.textContent = v.label;
+      t.addEventListener("click", function () {
+        state.activeView = v.id;
+        render();
+      });
+      tabsEl.appendChild(t);
+    });
+    document.getElementById("workbench-code").textContent = activeObj.content;
+
+    // CLI buttons
+    var cliEl = document.getElementById("cli-buttons");
+    cliEl.innerHTML = "";
+    CLI_COMMANDS.forEach(function (cmd) {
+      var done = state.evidence.indexOf(cmd.id) !== -1;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn " + (done ? "success" : "primary");
+      b.textContent = (done ? "[OK] " : "$ ") + cmd.label;
+      b.addEventListener("click", function () { runCli(cmd); });
+      cliEl.appendChild(b);
+    });
+
+    var logEl = document.getElementById("cli-log");
+    logEl.textContent = state.log.join("\n");
+    logEl.scrollTop = logEl.scrollHeight;
+
+    // Suspects
+    var suspEl = document.getElementById("suspects-box");
+    suspEl.innerHTML = "";
+    ["voss", "takahashi", "rask"].forEach(function (key) {
+      var s = state.suspects[key];
+      var d = document.createElement("div");
+      d.className = "suspect";
+      d.innerHTML =
+        '<div class="suspect-head"><span>' + s.name + '</span><span style="color:var(--amber);font-family:var(--mono);">' + s.exposure + '% EXPOSED</span></div>' +
+        '<div class="suspect-role">' + s.role + '</div>' +
+        '<div class="bar-bg"><div class="bar-fill" style="width:' + s.exposure + '%"></div></div>';
+      suspEl.appendChild(d);
+    });
+
+    // Gates
+    var gatesEl = document.getElementById("gates-box");
+    gatesEl.innerHTML = "";
+    GATES.forEach(function (g) {
+      var locked = Boolean(state.gates[g.id]);
+      var row = document.createElement("div");
+      row.className = "gate" + (locked ? " locked" : "");
+      var info = document.createElement("div");
+      info.className = "gate-info";
+      info.innerHTML = "<strong>" + g.title + "</strong><span>" + g.desc + "</span>";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn " + (locked ? "success" : "primary");
+      btn.textContent = locked ? "LOCKED" : "ENFORCE";
+      btn.disabled = locked;
+      btn.addEventListener("click", function () { toggleGate(g.id); });
+      row.appendChild(info);
+      row.appendChild(btn);
+      gatesEl.appendChild(row);
+    });
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      appendLog("[SAVE] Investigation snapshot written to LocalStorage (" + SAVE_KEY + ").");
+    } catch (e) {
+      appendLog("[WARN] LocalStorage unavailable in restricted sandbox.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        appendLog("[LOAD] Restored saved investigation snapshot.");
+      } else {
+        appendLog("[LOAD] No saved snapshot found.");
+      }
+    } catch (e) {
+      appendLog("[WARN] Could not read LocalStorage snapshot.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = freshState();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autonomous Hijack: The BGP Shadow -- ITCH45 BGP RPKI, DNSSEC &amp; Terraform Lockfile Forensics</title>
+<style>
+  :root {
+    --bg: #070a16;
+    --panel: #0e1428;
+    --panel2: #16203d;
+    --border: #2a3e6c;
+    --accent: #5bc6ff;
+    --mint: #3be8c4;
+    --amber: #f6b942;
+    --violet: #b77cff;
+    --danger: #ff5574;
+    --text: #e2e8fa;
+    --muted: #8b9cc4;
+    --mono: "Menlo", "Consolas", "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 20% 10%, #152348 0%, var(--bg) 64%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8, 12, 24, 0.96);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+  }
+  .brand .sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .pill {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--panel);
+  }
+  .pill strong { color: var(--amber); }
+  .pill.ok strong { color: var(--mint); }
+  .pill.bad strong { color: var(--danger); }
+  button.btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 11px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button.btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #21305a;
+  }
+  button.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.btn.primary {
+    border-color: var(--mint);
+    color: #051512;
+    background: var(--mint);
+    font-weight: 700;
+  }
+  button.btn.warn {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  button.btn.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.35fr 0.95fr;
+    gap: 14px;
+    padding: 14px 18px;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: rgba(14, 20, 40, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 13px;
+    font-family: var(--mono);
+    letter-spacing: 0.8px;
+    color: var(--mint);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .act-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .act-tab {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 6px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .act-tab.active {
+    border-color: var(--accent);
+    color: var(--text);
+    background: #1d2c54;
+    font-weight: 700;
+  }
+  .narrative {
+    background: #090e1c;
+    border-left: 3px solid var(--accent);
+    padding: 11px 13px;
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: #d6e1fa;
+  }
+  .narrative code {
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .probe-btn {
+    text-align: left;
+    background: #111a33;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: var(--mono);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .probe-btn:hover { border-color: var(--accent); }
+  .probe-btn.ran {
+    border-color: var(--mint);
+    background: #0d2428;
+  }
+  .probe-btn .cmd {
+    font-size: 11.5px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .probe-btn.ran .cmd { color: var(--mint); }
+  .probe-btn .desc {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--sans);
+  }
+  .terminal {
+    background: #050812;
+    border: 1px solid #22345e;
+    border-radius: 6px;
+    padding: 11px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.52;
+    color: #c5e8ff;
+    min-height: 220px;
+    max-height: 320px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .suspect-item {
+    background: #111a33;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+  }
+  .suspect-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .suspect-role {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 2px 0 6px;
+  }
+  .bar-bg {
+    height: 8px;
+    background: #070b17;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--danger));
+    transition: width 0.25s;
+  }
+  .gate-item {
+    background: #111a33;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .gate-item.armed {
+    border-color: var(--mint);
+    background: #0d2526;
+  }
+  .gate-name { font-size: 12.5px; font-weight: 700; }
+  .gate-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tribunal-box {
+    background: #0c1327;
+    border: 1px solid var(--amber);
+    border-radius: 6px;
+    padding: 11px;
+  }
+  .tribunal-box h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--amber);
+  }
+  .accuse-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .verdict {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    display: none;
+  }
+  .verdict.show { display: block; }
+  .verdict.grade-s { background: #0c2c27; border: 1px solid var(--mint); color: #bff7e9; }
+  .verdict.grade-a { background: #14263f; border: 1px solid var(--accent); color: #d1ecff; }
+  .verdict.grade-b { background: #2d2310; border: 1px solid var(--amber); color: #ffe5ad; }
+  .verdict.grade-f { background: #33101d; border: 1px solid var(--danger); color: #ffc2ce; }
+  footer {
+    border-top: 1px solid var(--border);
+    background: rgba(8, 12, 24, 0.96);
+    padding: 10px 20px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .eco-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .eco-links a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(91, 198, 255, 0.45);
+  }
+  .eco-links a:hover { color: var(--amber); border-bottom-color: var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>AUTONOMOUS HIJACK: THE BGP SHADOW</h1>
+    <div class="sub">ITCH45 // BGP RPKI ROUTE HIJACK, DNSSEC TAMPER &amp; TERRAFORM LOCKFILE FORENSICS // 100% OFFLINE</div>
+  </div>
+  <div class="hud">
+    <div class="pill" id="hud-act">ACT: <strong>1 / 4</strong></div>
+    <div class="pill" id="hud-clues">PROBES: <strong>0 / 6</strong></div>
+    <div class="pill" id="hud-gates">ROUTEGUARD: <strong>0 / 3</strong></div>
+    <div class="pill bad" id="hud-status">BGP / RPKI STATE: <strong>HIJACKED</strong></div>
+    <button class="btn" id="btn-save">SAVE</button>
+    <button class="btn" id="btn-load">LOAD</button>
+    <button class="btn danger" id="btn-reset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>
+      <span>AIR-GAPPED ROUTING FORENSIC CONSOLE // AMS-IX-CORE-02</span>
+      <span id="clock-tag">02:18:44 UTC</span>
+    </h2>
+
+    <div class="act-tabs" id="act-tabs">
+      <button class="act-tab active" data-act="1">ACT 1: BGP RPKI ALERT</button>
+      <button class="act-tab" data-act="2">ACT 2: DNSSEC RRSIG DIFF</button>
+      <button class="act-tab" data-act="3">ACT 3: TF LOCKFILE AUDIT</button>
+      <button class="act-tab" data-act="4">ACT 4: ROUTE TRIBUNAL</button>
+    </div>
+
+    <div class="narrative" id="narrative-box"></div>
+    <div class="probe-grid" id="probe-grid"></div>
+    <div class="terminal" id="terminal-out"></div>
+  </section>
+
+  <aside class="card">
+    <h2>
+      <span>SUSPECT EXPOSURE MATRIX</span>
+      <span>RFC 6811 / DNSSEC / IAC</span>
+    </h2>
+
+    <div id="suspects-box"></div>
+
+    <h2 style="margin-top:4px;">
+      <span>ROUTEGUARD REMEDIATION GATES</span>
+      <span>LIVE CONTAINMENT</span>
+    </h2>
+
+    <div id="gates-box"></div>
+
+    <div class="tribunal-box">
+      <h3>ACT 4 FINAL INDICTMENT TRIBUNAL</h3>
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;">
+        Run all 6 offline forensic CLI probes and arm all 3 <b>RouteGuard</b> containment gates before issuing your indictment to lock Ending S before global Tier-1 transit peers cache the hijacked prefix.
+      </div>
+      <div class="accuse-row">
+        <button class="btn warn" data-accuse="marcus">INDICT MARCUS VANCE (Principal BGP Peering Architect)</button>
+        <button class="btn warn" data-accuse="elena">INDICT ELENA ROSTOVA (DNSSEC Root Zone Custodian)</button>
+        <button class="btn warn" data-accuse="kieran">INDICT KIERAN HALE (External IaC / Terraform Contractor)</button>
+      </div>
+      <div class="verdict" id="verdict-box"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <div>Laabe Studio (QuanTong Master Inc) // Offline Single-File HTML5 Build // Save Key: <code>itch45_autonomous_hijack_v1</code></div>
+  <div class="eco-links">
+    <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">Free BGP RPKI, DNSSEC &amp; Terraform Lockfile Auditor (tool_207)</a>
+    <a href="https://laabe-studio.pages.dev/pro/" target="_blank" rel="noopener noreferrer">RouteGuard &amp; IaC Supply-Chain Pro CLI (LS-100)</a>
+    <a href="https://laabe-studio.pages.dev/substack/" target="_blank" rel="noopener noreferrer">Substack Issue #159 Deep Dive</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "itch45_autonomous_hijack_v1";
+
+  var ACTS = {
+    1: {
+      clock: "02:18:44 UTC",
+      text: "Sodium streetlights flicker over Amsterdam's AMS-IX colocation cage. At 02:18 UTC, our sovereign payment prefix <code>198.51.100.0/22</code> (authorized origin <code>AS64512</code>) is sub-prefix hijacked by a rogue <code>/24</code> announcement (<code>198.51.100.0/24</code>) from <code>AS64599</code>. Worse, RPKI Route Origin Validation (ROV) drop policies mysteriously flipped to <code>log-only</code> twelve minutes before the hijack."
+    },
+    2: {
+      clock: "02:31:15 UTC",
+      text: "Act 2 -- DNSSEC Chain &amp; RRSIG Tamper Forensics: While traffic detours through <code>AS64599</code>, recursive resolvers report a DNSSEC key-tag mismatch on <code>vault.laabe.internal</code>. Inspect the DS parent digest and RRSIG signature timestamps to expose how a rogue RSA-1024 ZSK (<code>keytag 51908</code>) replaced our HSM-backed ECDSA-P256 KSK (<code>44912</code>)."
+    },
+    3: {
+      clock: "02:44:09 UTC",
+      text: "Act 3 -- Terraform Lockfile Supply-Chain Poisoning: Border routers and DNSSEC signers are provisioned exclusively through GitOps IaC. Audit <code>.terraform.lock.hcl</code> provider <code>h1:</code> and <code>zh:</code> cryptographic digests to trace who injected a trojanized provider binary from a shadow mirror to disarm ROV and leak zone-signing grants."
+    },
+    4: {
+      clock: "02:56:12 UTC",
+      text: "Act 4 -- RouteGuard Containment &amp; Indictment Tribunal: Arm all 3 <b>RouteGuard</b> remediation gates (RPKI Strict ROV Drop, DNSSEC ECDSA-P256 KSK Rollover, Terraform Lockfile H1/ZH Seal) and indict the infiltrator before the 03:00 UTC Tier-1 peering convergence sweep."
+    }
+  };
+
+  var PROBES = [
+    {
+      id: "bgp_rpki",
+      cmd: "bgp-rpki-diff --prefix 198.51.100.0/24 --origin AS64599",
+      desc: "Diff live BGP RIB against RPKI ROA cache",
+      suspects: { marcus: 15, elena: 5, kieran: 30 },
+      output: [
+        "$ bgp-rpki-diff --prefix 198.51.100.0/24 --origin AS64599",
+        "[ALERT] 02:18:44 UTC | State: RPKI_INVALID (More-Specific /24 Sub-Prefix Hijack)",
+        "[ROA  ] Valid ROA: 198.51.100.0/22 | maxLength=22 | Origin=AS64512",
+        "[DIFF ] Border policy 'ams-ix-rov-in' changed from DROP to LOG_ONLY at 02:06:11 UTC.",
+        "[NOTE ] Marcus Vance hardware YubiKey was offline in Rotterdam; change originated from CI."
+      ]
+    },
+    {
+      id: "as_path",
+      cmd: "as-path-trace --ixp ams-ix-core-02 --window 30m",
+      desc: "Trace AS-Path prepending & shadow transit relay",
+      suspects: { marcus: 10, elena: 5, kieran: 30 },
+      output: [
+        "$ as-path-trace --ixp ams-ix-core-02 --window 30m",
+        "[PATH ] Observed Hijack AS-Path: 64512 -> 3356 -> 64599 (synthetic origin splice)",
+        "[BGP  ] Route-reflector rr-eu-02 accepted community 64512:9999 (NO_ROV_FILTER).",
+        "[AUDIT] Community tag 64512:9999 added by Terraform run #tf-99418 (runner: iac-ext-09).",
+        "[OWNER] Runner iac-ext-09 SSH session fingerprint matches contractor kieran.hale."
+      ]
+    },
+    {
+      id: "dnssec_chain",
+      cmd: "dnssec-chain-verify --zone vault.laabe.internal --check-ds",
+      desc: "Verify DNSSEC DS -> DNSKEY -> RRSIG trust chain",
+      suspects: { marcus: 0, elena: 20, kieran: 30 },
+      output: [
+        "$ dnssec-chain-verify --zone vault.laabe.internal --check-ds",
+        "[FAIL ] Parent DS record expects KSK keytag=44912 (Alg 13 ECDSA-P256-SHA256).",
+        "[FOUND] Live A-record RRSIG signed by unauthorized keytag=51908 (Alg 8 RSA-1024)!",
+        "[SPOOF] A-record for vault.laabe.internal redirected to 198.51.100.244 (AS64599 sinkhole).",
+        "[TRACE] DNS update signed with CI automation token 'dns-tf-sync' (scoped by Elena, hijacked in TF)."
+      ]
+    },
+    {
+      id: "rrsig_keytag",
+      cmd: "rrsig-keytag-inspect --zone vault.laabe.internal --ksk 44912",
+      desc: "Inspect DNSSEC KSK/ZSK rollover logs & TTL window",
+      suspects: { marcus: 0, elena: 10, kieran: 35 },
+      output: [
+        "$ rrsig-keytag-inspect --zone vault.laabe.internal --ksk 44912",
+        "[HSM  ] Elena Rostova KSK 44912 remained sealed inside offline YubiHSM slot 0x04.",
+        "[ROGUE] Rogue keytag 51908 injected via Terraform DNS provider hook at 02:11:03 UTC.",
+        "[TTL  ] TTL artificially lowered from 3600s to 30s to accelerate recursive cache poisoning.",
+        "[LINK ] Cross-verify DNSSEC trust anchors with free tool_207 offline auditor."
+      ]
+    },
+    {
+      id: "tf_lockfile",
+      cmd: "tf-lockfile-audit --file .terraform.lock.hcl --strict-h1",
+      desc: "Verify .terraform.lock.hcl h1: & zh: provider hashes",
+      suspects: { marcus: 5, elena: 0, kieran: 40 },
+      output: [
+        "$ tf-lockfile-audit --file .terraform.lock.hcl --strict-h1",
+        "[CRIT ] Provider registry.terraform.io/laabe/bgp-edge v2.4.1 h1: hash MISMATCH!",
+        "[DIFF ] Expected h1:9xK2p... == Found h1:f0R9e... (unsigned mirror: mirror-cdn.ext-iac.invalid)",
+        "[DIFF ] Missing zh: zip-hash verification entries; constraints widened to '>= 2.0.0'.",
+        "[GIT  ] Commit 8a4c91f authored by kieran.hale@ext-iac.invalid with force-push --no-verify!"
+      ]
+    },
+    {
+      id: "roa_prefix",
+      cmd: "roa-prefix-check --asn AS64512 --rpki-cache routinator-01",
+      desc: "Validate RPKI Tal/VRP cache freshness & RTR session",
+      suspects: { marcus: 5, elena: 5, kieran: 30 },
+      output: [
+        "$ roa-prefix-check --asn AS64512 --rpki-cache routinator-01",
+        "[RPKI ] Routinator-01 VRP table healthy (RIPE/ARIN TAL verified, 488,210 valid ROAs).",
+        "[ALERT] Poisoned Terraform provider disabled RTR port 3323 sync on ams-ix-core-02!",
+        "[READY] Arming all 3 RouteGuard gates restores ROV DROP, KSK 44912, and Lockfile H1 seal.",
+        "[PRO  ] Continuous CI enforcement powered by LS-100 RouteGuard Pro CLI."
+      ]
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate_rpki",
+      name: "Gate 1: RPKI Strict ROV Drop & ROA MaxLength Lock",
+      meta: "Re-enable RTR port 3323, drop RPKI_INVALID /24 from AS64599 & strip NO_ROV_FILTER community"
+    },
+    {
+      id: "gate_dnssec",
+      name: "Gate 2: DNSSEC ECDSA-P256 KSK 44912 Pin & Purge",
+      meta: "Revoke rogue RSA-1024 keytag 51908, rotate dns-tf-sync token & re-sign vault.laabe.internal"
+    },
+    {
+      id: "gate_lockfile",
+      name: "Gate 3: Terraform Lockfile H1/ZH Cryptographic Seal",
+      meta: "Purge shadow provider mirror, pin exact versions & enforce terraform init -lockfile=readonly"
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "marcus",
+      name: "Marcus Vance",
+      role: "Principal BGP & IXP Peering Architect (AS64512)",
+      base: 10
+    },
+    {
+      id: "elena",
+      name: "Elena Rostova",
+      role: "DNSSEC Root Zone & HSM PKI Custodian",
+      base: 10
+    },
+    {
+      id: "kieran",
+      name: "Kieran Hale",
+      role: "External IaC Release & Terraform Pipeline Contractor",
+      base: 15
+    }
+  ];
+
+  var state = {
+    act: 1,
+    ranProbes: [],
+    armedGates: [],
+    verdict: null,
+    log: [
+      "=== LAABE STUDIO AIR-GAPPED ROUTING FORENSIC CONSOLE v4.5 ===",
+      "[02:18:44 UTC] ALERT: RPKI-INVALID /24 hijack detected on 198.51.100.0/24 from rogue AS64599.",
+      "[02:18:46 UTC] ALERT: DNSSEC RRSIG keytag mismatch on vault.laabe.internal (expected 44912).",
+      "[READY] Execute an offline forensic CLI probe above to collect routing & IaC evidence."
+    ]
+  };
+
+  function calcExposure(sid) {
+    var score = 0;
+    for (var i = 0; i < SUSPECTS.length; i++) {
+      if (SUSPECTS[i].id === sid) score = SUSPECTS[i].base;
+    }
+    for (var j = 0; j < state.ranProbes.length; j++) {
+      var pid = state.ranProbes[j];
+      for (var k = 0; k < PROBES.length; k++) {
+        if (PROBES[k].id === pid) {
+          score += (PROBES[k].suspects[sid] || 0);
+        }
+      }
+    }
+    return Math.min(100, score);
+  }
+
+  function render() {
+    var actObj = ACTS[state.act] || ACTS[1];
+    document.getElementById("clock-tag").textContent = actObj.clock;
+    document.getElementById("narrative-box").innerHTML = actObj.text;
+    document.getElementById("hud-act").innerHTML = "ACT: <strong>" + state.act + " / 4</strong>";
+    document.getElementById("hud-clues").innerHTML = "PROBES: <strong>" + state.ranProbes.length + " / 6</strong>";
+    document.getElementById("hud-gates").innerHTML = "ROUTEGUARD: <strong>" + state.armedGates.length + " / 3</strong>";
+
+    var stEl = document.getElementById("hud-status");
+    if (state.armedGates.length === 3) {
+      stEl.className = "pill ok";
+      stEl.innerHTML = "BGP / RPKI STATE: <strong>SEALED</strong>";
+    } else {
+      stEl.className = "pill bad";
+      stEl.innerHTML = "BGP / RPKI STATE: <strong>HIJACKED</strong>";
+    }
+
+    var tabs = document.querySelectorAll(".act-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      var a = parseInt(tabs[i].getAttribute("data-act"), 10);
+      tabs[i].className = "act-tab" + (a === state.act ? " active" : "");
+    }
+
+    var pgrid = document.getElementById("probe-grid");
+    pgrid.innerHTML = "";
+    for (var p = 0; p < PROBES.length; p++) {
+      (function (pr) {
+        var ran = state.ranProbes.indexOf(pr.id) !== -1;
+        var b = document.createElement("button");
+        b.className = "probe-btn" + (ran ? " ran" : "");
+        b.innerHTML = '<span class="cmd">' + (ran ? "[VERIFIED] " : "> ") + pr.cmd + '</span><span class="desc">' + pr.desc + '</span>';
+        b.addEventListener("click", function () {
+          if (state.ranProbes.indexOf(pr.id) === -1) {
+            state.ranProbes.push(pr.id);
+          }
+          state.log.push("");
+          for (var li = 0; li < pr.output.length; li++) {
+            state.log.push(pr.output[li]);
+          }
+          if (state.ranProbes.length >= 2 && state.act < 2) state.act = 2;
+          if (state.ranProbes.length >= 4 && state.act < 3) state.act = 3;
+          if (state.ranProbes.length >= 6 && state.act < 4) state.act = 4;
+          render();
+        });
+        pgrid.appendChild(b);
+      })(PROBES[p]);
+    }
+
+    var term = document.getElementById("terminal-out");
+    term.textContent = state.log.join("\n");
+    term.scrollTop = term.scrollHeight;
+
+    var sbox = document.getElementById("suspects-box");
+    sbox.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      var sp = SUSPECTS[s];
+      var exp = calcExposure(sp.id);
+      var div = document.createElement("div");
+      div.className = "suspect-item";
+      div.innerHTML =
+        '<div class="suspect-top"><span>' + sp.name + '</span><span>' + exp + '% EXPOSURE</span></div>' +
+        '<div class="suspect-role">' + sp.role + '</div>' +
+        '<div class="bar-bg"><div class="bar-fill" style="width:' + exp + '%;"></div></div>';
+      sbox.appendChild(div);
+    }
+
+    var gbox = document.getElementById("gates-box");
+    gbox.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gt) {
+        var armed = state.armedGates.indexOf(gt.id) !== -1;
+        var row = document.createElement("div");
+        row.className = "gate-item" + (armed ? " armed" : "");
+        row.innerHTML =
+          '<div><div class="gate-name">' + gt.name + '</div><div class="gate-meta">' + gt.meta + '</div></div>';
+        var btn = document.createElement("button");
+        btn.className = armed ? "btn primary" : "btn";
+        btn.textContent = armed ? "ARMED" : "ARM GATE";
+        btn.addEventListener("click", function () {
+          if (!armed) {
+            state.armedGates.push(gt.id);
+            state.log.push("[ROUTEGUARD] ARMED " + gt.name + " -> Containment verified.");
+          } else {
+            state.armedGates = state.armedGates.filter(function (x) { return x !== gt.id; });
+            state.log.push("[ROUTEGUARD] DISARMED " + gt.name + " -> Warning: route plane exposed!");
+          }
+          render();
+        });
+        row.appendChild(btn);
+        gbox.appendChild(row);
+      })(GATES[g]);
+    }
+
+    var vbox = document.getElementById("verdict-box");
+    if (state.verdict) {
+      vbox.className = "verdict show " + state.verdict.cls;
+      vbox.innerHTML = state.verdict.html;
+    } else {
+      vbox.className = "verdict";
+      vbox.innerHTML = "";
+    }
+  }
+
+  function accuse(sid) {
+    state.act = 4;
+    var probes = state.ranProbes.length;
+    var gates = state.armedGates.length;
+    if (sid === "kieran" && probes === 6 && gates === 3) {
+      state.verdict = {
+        cls: "grade-s",
+        html: "<strong>ENDING S // SOVEREIGN ROUTE INTEGRITY RESTORED</strong><br>Indicted Kieran Hale with 6/6 cryptographic proofs and 3/3 RouteGuard gates armed. Poisoned .terraform.lock.hcl purged, AS64599 RPKI-INVALID /24 hijack dropped across all 14 Tier-1 peers, and DNSSEC ECDSA-P256 KSK 44912 re-anchored!"
+      };
+    } else if (sid === "kieran" && gates >= 2) {
+      state.verdict = {
+        cls: "grade-a",
+        html: "<strong>ENDING A // SABOTEUR EXPOSED, PARTIAL ROUTE LEAK</strong><br>You correctly indicted Kieran Hale, but " + (6 - probes) + " CLI probe(s) or " + (3 - gates) + " RouteGuard gate(s) remained incomplete. Complete all 6 probes and arm all 3 gates for Ending S."
+      };
+    } else if (sid === "kieran") {
+      state.verdict = {
+        cls: "grade-b",
+        html: "<strong>ENDING B // LATE CONTAINMENT WARNING</strong><br>Kieran Hale was identified, yet border ROV DROP and Terraform lockfile seals were left unarmed, allowing 8 minutes of hijacked transit traffic. Arm all 3 RouteGuard gates before indicting."
+      };
+    } else {
+      var wrongName = sid === "marcus" ? "Marcus Vance" : "Elena Rostova";
+      state.verdict = {
+        cls: "grade-f",
+        html: "<strong>ENDING F // WRONGFUL INDICTMENT &amp; GLOBAL BGP BLACKHOLE</strong><br>Indicting " + wrongName + " ignored the poisoned .terraform.lock.hcl h1: digest and force-pushed commit 8a4c91f from iac-ext-09. AS64599 hijacked payment settlement traffic. Reset and inspect all 6 CLI probes."
+      };
+    }
+    state.log.push("[TRIBUNAL] Verdict issued for suspect=" + sid + " -> " + state.verdict.cls.toUpperCase());
+    render();
+  }
+
+  var actTabs = document.querySelectorAll(".act-tab");
+  for (var t = 0; t < actTabs.length; t++) {
+    actTabs[t].addEventListener("click", function () {
+      state.act = parseInt(this.getAttribute("data-act"), 10);
+      render();
+    });
+  }
+
+  var accBtns = document.querySelectorAll("[data-accuse]");
+  for (var a = 0; a < accBtns.length; a++) {
+    accBtns[a].addEventListener("click", function () {
+      accuse(this.getAttribute("data-accuse"));
+    });
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      state.log.push("[SYSTEM] Investigation state saved to LocalStorage (" + SAVE_KEY + ").");
+    } catch (e) {
+      state.log.push("[SYSTEM] LocalStorage unavailable in restricted sandbox.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        state.log.push("[SYSTEM] Investigation state restored from LocalStorage.");
+      } else {
+        state.log.push("[SYSTEM] No saved investigation state found.");
+      }
+    } catch (e) {
+      state.log.push("[SYSTEM] Unable to load LocalStorage snapshot.");
+    }
+    render();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = {
+      act: 1,
+      ranProbes: [],
+      armedGates: [],
+      verdict: null,
+      log: [
+        "=== LAABE STUDIO AIR-GAPPED ROUTING FORENSIC CONSOLE v4.5 ===",
+        "[02:18:44 UTC] ALERT: RPKI-INVALID /24 hijack detected on 198.51.100.0/24 from rogue AS64599.",
+        "[02:18:46 UTC] ALERT: DNSSEC RRSIG keytag mismatch on vault.laabe.internal (expected 44912).",
+        "[READY] Console reset. Select an offline CLI probe above."
+      ]
+    };
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

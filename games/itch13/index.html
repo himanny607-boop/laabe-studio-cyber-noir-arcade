@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PALO ALTO BLACKBOX // 117ms Cyber-Audit Terminal (Elena Park Case #13)</title>
+<style>
+  :root {
+    --bg-0: #060b14;
+    --bg-1: #0c1424;
+    --bg-2: #121e33;
+    --border: #1e3252;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #f59e0b;
+    --crimson: #f43f5e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #0e1d36 0%, var(--bg-0) 65%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .scanline {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.015) 0px,
+      rgba(255,255,255,0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index: 999;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: rgba(12, 20, 36, 0.94);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    letter-spacing: 0.08em;
+  }
+  h1 {
+    font-family: var(--mono);
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    color: #f8fafc;
+  }
+  .sub-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hud-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+  }
+  .pill strong { color: #f8fafc; }
+  .pill.warn { color: var(--amber); border-color: rgba(245,158,11,0.45); }
+  .pill.ok { color: var(--emerald); border-color: rgba(52,211,153,0.45); }
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-2);
+    color: var(--text);
+    padding: 6px 12px;
+    transition: all 0.16s ease;
+  }
+  button:hover { border-color: var(--cyan); color: #ffffff; background: #182947; }
+  button.primary {
+    background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    border-color: #38bdf8;
+    color: #04101f;
+    font-weight: 700;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  button.amber {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: var(--amber);
+    color: var(--amber);
+    font-weight: 700;
+  }
+  button.amber:hover { background: rgba(245, 158, 11, 0.28); }
+  button.danger {
+    background: rgba(244, 63, 94, 0.15);
+    border-color: var(--crimson);
+    color: #fda4af;
+  }
+  button.danger:hover { background: rgba(244, 63, 94, 0.28); }
+
+  .briefing-bar {
+    padding: 10px 20px;
+    background: rgba(14, 29, 54, 0.72);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.5;
+    color: #cbd5e1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .briefing-bar b { color: var(--amber); font-family: var(--mono); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 16px;
+    padding: 16px 20px 24px;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1020px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: rgba(18, 30, 51, 0.95);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    color: var(--cyan);
+  }
+  .panel-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Oscilloscope */
+  #scopeCanvas {
+    width: 100%;
+    height: 220px;
+    display: block;
+    background: #040911;
+    border: 1px solid #19304d;
+    border-radius: 6px;
+  }
+  .scope-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .scope-controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  input[type="range"] {
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  .scope-readout {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 10px;
+    background: #060d19;
+    border: 1px solid #1b3152;
+    border-radius: 6px;
+    color: var(--emerald);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* SQL Terminal */
+  .sql-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sql-presets button {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  .sql-input-row {
+    display: flex;
+    gap: 8px;
+  }
+  #sqlInput {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 9px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #050a14;
+    color: #38bdf8;
+    outline: none;
+  }
+  #sqlInput:focus { border-color: var(--cyan); }
+  .sql-output {
+    background: #040911;
+    border: 1px solid #19304d;
+    border-radius: 6px;
+    padding: 10px;
+    min-height: 175px;
+    max-height: 240px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+  table.sql-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+  }
+  table.sql-table th, table.sql-table td {
+    border: 1px solid #1b3050;
+    padding: 5px 7px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.sql-table th {
+    background: #0f1d36;
+    color: var(--amber);
+  }
+  table.sql-table td { color: #cbd5e1; }
+  .log-line { margin-bottom: 5px; line-height: 1.45; }
+  .log-line.ok { color: var(--emerald); }
+  .log-line.warn { color: var(--amber); }
+  .log-line.err { color: #fb7185; }
+
+  /* 8-Node Evidence Graph */
+  .graph-wrap {
+    position: relative;
+    width: 100%;
+    height: 310px;
+    background: #050b16;
+    border: 1px solid #1b3152;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  #graphSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .node-card {
+    position: absolute;
+    width: 126px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    border: 1px solid #233859;
+    background: #0c172b;
+    color: #64748b;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    transition: all 0.16s ease;
+    user-select: none;
+  }
+  .node-card.unlocked {
+    border-color: var(--cyan);
+    background: #0f213d;
+    color: #e2e8f0;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+  }
+  .node-card.selected {
+    border-color: var(--amber);
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+  }
+  .node-card.linked {
+    border-color: var(--emerald);
+  }
+  .node-code {
+    font-weight: 700;
+    color: var(--amber);
+    display: flex;
+    justify-content: space-between;
+  }
+  .node-card:not(.unlocked) .node-code { color: #475569; }
+
+  .node-inspector {
+    background: #07101f;
+    border: 1px solid #1c3254;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    min-height: 88px;
+  }
+  .node-inspector h3 {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    margin-bottom: 4px;
+  }
+  .link-status {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .chain-chip {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    border: 1px dashed #29436b;
+    background: #081224;
+    color: var(--muted);
+  }
+  .chain-chip.verified {
+    border-style: solid;
+    border-color: var(--emerald);
+    background: rgba(52, 211, 153, 0.11);
+    color: var(--emerald);
+  }
+
+  /* Verdict Modal / Panel */
+  .verdict-box {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .verdict-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 680px) {
+    .verdict-actions, .link-status { grid-template-columns: 1fr; }
+  }
+  .verdict-card {
+    text-align: left;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #0a1528;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .verdict-card span.v-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .verdict-card span.v-desc {
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .ending-banner {
+    display: none;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--emerald);
+    background: rgba(10, 32, 30, 0.85);
+    line-height: 1.55;
+    font-size: 13px;
+  }
+  .ending-banner.show { display: block; }
+  .ending-banner h2 {
+    font-family: var(--mono);
+    font-size: 14px;
+    margin-bottom: 6px;
+    color: var(--emerald);
+  }
+  .ending-banner.amber-end {
+    border-color: var(--amber);
+    background: rgba(44, 30, 10, 0.85);
+  }
+  .ending-banner.amber-end h2 { color: var(--amber); }
+  .ending-banner.crimson-end {
+    border-color: var(--crimson);
+    background: rgba(48, 12, 22, 0.85);
+  }
+  .ending-banner.crimson-end h2 { color: #fda4af; }
+
+  footer {
+    text-align: center;
+    padding: 14px 20px 26px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #64748b;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<header>
+  <div class="brand">
+    <span class="badge">ELENA PARK // CASE #13</span>
+    <div>
+      <h1>PALO ALTO BLACKBOX: 117ms CYBER-AUDIT</h1>
+      <div class="sub-meta">NODE: PA-BLACKBOX-09 &bull; 02:14 PST CLEARING WINDOW &bull; ZERO-DEP TERMINAL</div>
+    </div>
+  </div>
+  <div class="hud-stats">
+    <div class="pill warn" id="clockPill">LOCK IN: <strong>45:00</strong></div>
+    <div class="pill" id="nodesPill">CLUES: <strong>2 / 8</strong></div>
+    <div class="pill" id="confPill">CONFIDENCE: <strong>15%</strong></div>
+    <div class="pill ok" id="endingsPill">ENDINGS: <strong>0 / 3</strong></div>
+    <button id="muteBtn" type="button">SFX: ON</button>
+    <button id="resetBtn" class="danger" type="button">RESET SAVE</button>
+  </div>
+</header>
+
+<div class="briefing-bar">
+  <div>
+    <b>BRIEFING (ELENA PARK):</b> At 02:14:09 PST, Palo Alto Dark-Pool Clearing Node <b>PA-BLACKBOX-09</b> suffered a phantom <b>117ms</b> settlement stutter draining <b>$4.82M</b>. Capture the 117ms pulse on the oscilloscope, query the live SQL audit logs, link 3 causal chains across the 8-node graph, and submit your verdict before the 03:00 market lock.
+  </div>
+  <div style="font-family:var(--mono);font-size:11px;color:#38bdf8;">AUTO-SAVE ACTIVE</div>
+</div>
+
+<main class="workspace">
+  <!-- LEFT COLUMN: OSCILLOSCOPE + SQL AUDIT TERMINAL -->
+  <section style="display:flex;flex-direction:column;gap:16px;">
+    <div class="panel">
+      <div class="panel-head">
+        <span>01 // REAL-TIME LATENCY PULSE OSCILLOSCOPE (PA-BLACKBOX-09)</span>
+        <span id="scopeStatus" style="color:var(--amber);">SCANNING 117ms ANOMALY</span>
+      </div>
+      <div class="panel-body">
+        <canvas id="scopeCanvas" width="660" height="220"></canvas>
+        <div class="scope-controls">
+          <label>TIMEBASE:
+            <select id="timebaseSel" style="background:#07101f;color:#e2e8f0;border:1px solid #1e3252;padding:3px 6px;border-radius:4px;font-family:var(--mono);font-size:11px;">
+              <option value="10">10 ms/div</option>
+              <option value="50" selected>50 ms/div</option>
+              <option value="200">200 ms/div</option>
+            </select>
+          </label>
+          <label>BANDPASS FILTER (ms):
+            <input id="filterSlider" type="range" min="40" max="160" value="90">
+            <span id="filterVal" style="color:var(--cyan);min-width:44px;">90 ms</span>
+          </label>
+          <button id="captureBtn" class="amber" type="button">CAPTURE 117ms SPIKE</button>
+        </div>
+        <div class="scope-readout">
+          <span id="pulseMetrics">PEAK LATENCY: 117.0 ms | JITTER: 0.42 ms | BURST: 4.82M USD</span>
+          <span id="pulseHash" style="color:var(--amber);">SIG: UNCAPTURED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span>02 // SQL FORENSIC AUDIT TERMINAL (READ-ONLY LEDGER SNAPSHOT)</span>
+        <span style="color:var(--muted);">TABLES: settlement_ticks, relay_logs, custody_audit, override_vault</span>
+      </div>
+      <div class="panel-body">
+        <div class="sql-presets">
+          <button type="button" data-sql="SELECT tick_id, ts_pst, latency_ms, delta_usd, route_code FROM settlement_ticks WHERE latency_ms >= 100;">1. 117ms Ticks</button>
+          <button type="button" data-sql="SELECT relay_id, hop_city, mirror_flag, checksum_hex FROM relay_logs WHERE mirror_flag = 'SHADOW';">2. Shadow Relays</button>
+          <button type="button" data-sql="SELECT audit_id, operator, role, clearance_code, action FROM custody_audit;">3. Custody Audit</button>
+          <button type="button" data-sql="SELECT vault_id, dual_sign_state, firmware_ver, notes FROM override_vault;">4. Override Vault</button>
+          <button type="button" data-sql="HELP">HELP</button>
+        </div>
+        <div class="sql-input-row">
+          <input id="sqlInput" type="text" spellcheck="false" placeholder="Type SQL query e.g. SELECT * FROM settlement_ticks WHERE latency_ms = 117;">
+          <button id="runSqlBtn" class="primary" type="button">RUN SQL</button>
+        </div>
+        <div class="sql-output" id="sqlOutput">
+          <div class="log-line ok">&gt; CONNECTED TO PA-BLACKBOX-09 SNAPSHOT (READ-ONLY).</div>
+          <div class="log-line">&gt; Click a quick audit query above or enter custom SQL to inspect tables and unlock evidence nodes.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN: 8-NODE CLUE GRAPH + 3-ENDING VERDICT CONSOLE -->
+  <section class="panel">
+    <div class="panel-head">
+      <span>03 // 8-NODE CAUSAL EVIDENCE GRAPH &amp; VERDICT CONSOLE</span>
+      <span style="color:var(--muted);">CLICK TWO UNLOCKED NODES TO LINK</span>
+    </div>
+    <div class="panel-body">
+      <div class="graph-wrap" id="graphWrap">
+        <svg id="graphSvg" viewBox="0 0 640 310" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="node-inspector" id="nodeInspector">
+        <h3>INSPECTOR // SELECT AN UNLOCKED NODE</h3>
+        <p style="color:#94a3b8;">Nodes N1 and N2 start unlocked from the initial 02:14 PST incident alert. Capture the 117ms pulse on the oscilloscope and run SQL queries across all four ledger tables to unlock N3 through N8. Then click two unlocked nodes in sequence to establish the 3 causal audit chains.</p>
+      </div>
+
+      <div class="link-status" id="linkStatus">
+        <div class="chain-chip" id="chain0">CHAIN A: [N1 &harr; N3] Spike &rarr; Shadow Tick</div>
+        <div class="chain-chip" id="chain1">CHAIN B: [N4 &harr; N6] Shadow Relay &rarr; Dual-Sign Bypass</div>
+        <div class="chain-chip" id="chain2">CHAIN C: [N5 &harr; N8] Insider Keycard &rarr; Firmware Patch</div>
+      </div>
+
+      <div class="verdict-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11.5px;color:var(--amber);">
+          <span>04 // FINAL AUDIT VERDICT (3 ENDINGS)</span>
+          <span id="verdictHint">LINK ALL 3 CHAINS FOR TRUE ENDING</span>
+        </div>
+        <div class="verdict-actions">
+          <button type="button" class="verdict-card" id="verdictTrue">
+            <span class="v-title" style="color:var(--emerald);">[A] FREEZE &amp; INDICT</span>
+            <span class="v-desc">Trigger SEC Blackbox Freeze with full 3-chain proof against VP Marcus Vance &amp; Shadow Relay R-09.</span>
+          </button>
+          <button type="button" class="verdict-card" id="verdictComp">
+            <span class="v-title" style="color:var(--amber);">[B] QUIET ROLLBACK</span>
+            <span class="v-desc">Accept clearing desk recovery of $4.82M and seal the 117ms telemetry under NDA before 03:00 lock.</span>
+          </button>
+          <button type="button" class="verdict-card" id="verdictCold">
+            <span class="v-title" style="color:#fb7185;">[C] BLAME HARDWARE DRIFT</span>
+            <span class="v-desc">File an inconclusive optical transceiver fault report and release PA-BLACKBOX-09 back to market open.</span>
+          </button>
+        </div>
+
+        <div class="ending-banner" id="endingBanner">
+          <h2 id="endingTitle">VERDICT RECORDED</h2>
+          <p id="endingText"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  LAABE STUDIO // ELENA PARK DETECTIVE UNIVERSE (ITCH13) &bull;
+  <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener">laabe-studio.pages.dev</a> &bull;
+  <a href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener">24 Free Browser Tools</a> &bull;
+  <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener">Gumroad Store</a>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const SAVE_KEY = "laabe_itch13_palo_alto_blackbox_v1";
+
+  const NODES = [
+    {
+      id: "N1", code: "N1 // ALERT", title: "02:14:09 PST Liquidity Discrepancy",
+      x: 13, y: 20,
+      desc: "Automated clearing alarm on PA-BLACKBOX-09 flagged a $4.82M reconciliation gap during an exact 117ms latency plateau."
+    },
+    {
+      id: "N2", code: "N2 // BRIEF", title: "Elena Park Dispatch Mandate",
+      x: 38, y: 18,
+      desc: "Clearing oversight authorized Elena Park read-only forensic access until 03:00 PST settlement lock. Every finding must tie directly to ledger rows."
+    },
+    {
+      id: "N3", code: "N3 // PULSE", title: "117ms Synthetic Hold Window",
+      x: 16, y: 54,
+      desc: "Oscilloscope capture confirmed a deterministic 117.0ms hold pulse (SIG: PKT-117MS-PA09) -- far too clean for optical jitter; injected at firmware layer."
+    },
+    {
+      id: "N4", code: "N4 // TICKS", title: "Ghost Micro-Batch #8841-B",
+      x: 42, y: 52,
+      desc: "SQL query on settlement_ticks isolated 3 dark-pool sweeps executing inside the 117ms window via hidden route_code DARK-99X."
+    },
+    {
+      id: "N5", code: "N5 // BADGE", title: "VP Marcus Vance Override Swipe",
+      x: 66, y: 20,
+      desc: "custody_audit reveals VP Marcus Vance invoked emergency maintenance token CLR-M904 at 02:12:41 PST, disabling standard two-person quorum."
+    },
+    {
+      id: "N6", code: "N6 // RELAY", title: "Shadow Mirror Node R-09 (Menlo)",
+      x: 68, y: 54,
+      desc: "relay_logs exposed an unauthorized SHADOW mirror route forwarding front-run order quotes to an off-book colocation cage in Menlo Park."
+    },
+    {
+      id: "N7", code: "N7 // HASH", title: "Parity Checksum Mismatch 0x9F4A",
+      x: 34, y: 84,
+      desc: "Cross-checking relay_logs checksum_hex against PA-BLACKBOX-09 canonical digest proves the replay buffer was altered post-execution."
+    },
+    {
+      id: "N8", code: "N8 // VAULT", title: "Unsigned Firmware v4.9-GHOST",
+      x: 78, y: 84,
+      desc: "override_vault shows firmware v4.9-GHOST loaded 88 seconds before the skim, pairing Marcus Vance's single-sign override with the 117ms delay injector."
+    }
+  ];
+
+  const REQUIRED_CHAINS = [
+    { key: "A", pair: ["N1", "N3"], label: "CHAIN A: [N1 <-> N3] Spike -> Synthetic Hold" },
+    { key: "B", pair: ["N4", "N6"], label: "CHAIN B: [N4 <-> N6] Ghost Ticks -> Shadow Relay" },
+    { key: "C", pair: ["N5", "N8"], label: "CHAIN C: [N5 <-> N8] Insider Swipe -> Ghost Firmware" }
+  ];
+
+  const DB = {
+    settlement_ticks: [
+      { tick_id: "TK-8839", ts_pst: "02:14:08.812", latency_ms: 4, delta_usd: 0, route_code: "LIT-MAIN" },
+      { tick_id: "TK-8840", ts_pst: "02:14:08.995", latency_ms: 5, delta_usd: 0, route_code: "LIT-MAIN" },
+      { tick_id: "TK-8841A", ts_pst: "02:14:09.010", latency_ms: 117, delta_usd: -1640000, route_code: "DARK-99X" },
+      { tick_id: "TK-8841B", ts_pst: "02:14:09.064", latency_ms: 117, delta_usd: -1980000, route_code: "DARK-99X" },
+      { tick_id: "TK-8841C", ts_pst: "02:14:09.119", latency_ms: 117, delta_usd: -1200000, route_code: "DARK-99X" },
+      { tick_id: "TK-8842", ts_pst: "02:14:09.250", latency_ms: 4, delta_usd: 0, route_code: "LIT-MAIN" }
+    ],
+    relay_logs: [
+      { relay_id: "R-01", hop_city: "PaloAlto-Core", mirror_flag: "PRIMARY", checksum_hex: "0x41C2B010" },
+      { relay_id: "R-04", hop_city: "SanJose-IX", mirror_flag: "BACKUP", checksum_hex: "0x41C2B010" },
+      { relay_id: "R-09", hop_city: "Menlo-Cage-7", mirror_flag: "SHADOW", checksum_hex: "0x9F4A77E1" }
+    ],
+    custody_audit: [
+      { audit_id: "AUD-301", operator: "S. Patel", role: "SRE-OnCall", clearance_code: "STD-204", action: "HEARTBEAT_OK" },
+      { audit_id: "AUD-302", operator: "M. Vance", role: "VP-Clearing", clearance_code: "CLR-M904", action: "BYPASS_QUORUM" },
+      { audit_id: "AUD-303", operator: "M. Vance", role: "VP-Clearing", clearance_code: "CLR-M904", action: "MOUNT_PATCH_V49" }
+    ],
+    override_vault: [
+      { vault_id: "VLT-01", dual_sign_state: "ENFORCED", firmware_ver: "v4.8-PROD", notes: "Baseline verified 00:00 PST" },
+      { vault_id: "VLT-02", dual_sign_state: "SUSPENDED", firmware_ver: "v4.9-GHOST", notes: "117ms delay injector armed at 02:12:41" }
+    ]
+  };
+
+  let state = {
+    unlocked: ["N1", "N2"],
+    chains: [],
+    pulseCaptured: false,
+    queriesRun: 0,
+    endings: [],
+    soundOn: true,
+    remainingSec: 45 * 60
+  };
+
+  let selectedNode = null;
+  let audioCtx = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.unlocked)) {
+        state = Object.assign(state, parsed);
+      }
+    } catch (e) {
+      /* ignore storage restrictions */
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (e) {
+      /* ignore storage restrictions */
+    }
+  }
+
+  function playTone(freq, dur, type, gainVal) {
+    if (!state.soundOn) return;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(gainVal || 0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {
+      /* Web Audio optional */
+    }
+  }
+
+  function playChord(freqs) {
+    freqs.forEach(function (f, i) {
+      setTimeout(function () { playTone(f, 0.28, "triangle", 0.045); }, i * 75);
+    });
+  }
+
+  function unlockNode(id) {
+    if (!state.unlocked.includes(id)) {
+      state.unlocked.push(id);
+      playTone(660, 0.14, "sine", 0.05);
+      saveState();
+      renderGraph();
+      updateHud();
+      return true;
+    }
+    return false;
+  }
+
+  function calcConfidence() {
+    const nodePct = Math.round((state.unlocked.length / 8) * 55);
+    const chainPct = Math.round((state.chains.length / 3) * 45);
+    return Math.min(100, nodePct + chainPct);
+  }
+
+  function updateHud() {
+    const m = Math.floor(state.remainingSec / 60);
+    const s = state.remainingSec % 60;
+    document.getElementById("clockPill").innerHTML =
+      "LOCK IN: <strong>" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") + "</strong>";
+    document.getElementById("nodesPill").innerHTML =
+      "CLUES: <strong>" + state.unlocked.length + " / 8</strong>";
+    const conf = calcConfidence();
+    document.getElementById("confPill").innerHTML =
+      "CONFIDENCE: <strong>" + conf + "%</strong>";
+    document.getElementById("endingsPill").innerHTML =
+      "ENDINGS: <strong>" + state.endings.length + " / 3</strong>";
+    document.getElementById("muteBtn").textContent = state.soundOn ? "SFX: ON" : "SFX: OFF";
+
+    if (state.pulseCaptured) {
+      document.getElementById("scopeStatus").textContent = "LOCKED // PKT-117MS-PA09";
+      document.getElementById("scopeStatus").style.color = "#34d399";
+      document.getElementById("pulseHash").textContent = "SIG: PKT-117MS-PA09 [CAPTURED]";
+      document.getElementById("pulseHash").style.color = "#34d399";
+    } else {
+      document.getElementById("scopeStatus").textContent = "SCANNING 117ms ANOMALY";
+      document.getElementById("scopeStatus").style.color = "#f59e0b";
+      document.getElementById("pulseHash").textContent = "SIG: UNCAPTURED";
+      document.getElementById("pulseHash").style.color = "#f59e0b";
+    }
+
+    REQUIRED_CHAINS.forEach(function (ch, idx) {
+      const el = document.getElementById("chain" + idx);
+      if (state.chains.includes(ch.key)) {
+        el.classList.add("verified");
+        el.textContent = "VERIFIED // " + ch.label;
+      } else {
+        el.classList.remove("verified");
+        el.textContent = ch.label;
+      }
+    });
+
+    const hint = document.getElementById("verdictHint");
+    if (state.chains.length === 3) {
+      hint.textContent = "ALL 3 CHAINS VERIFIED -- TRUE ENDING READY";
+      hint.style.color = "#34d399";
+    } else {
+      hint.textContent = "VERIFIED CHAINS: " + state.chains.length + "/3";
+      hint.style.color = "#f59e0b";
+    }
+  }
+
+  /* ---- LIVE CANVAS OSCILLOSCOPE ---- */
+  const scopeCanvas = document.getElementById("scopeCanvas");
+  const sctx = scopeCanvas.getContext("2d");
+  let phase = 0;
+
+  function drawScope() {
+    const w = scopeCanvas.width;
+    const h = scopeCanvas.height;
+    const tb = Number(document.getElementById("timebaseSel").value);
+    const filt = Number(document.getElementById("filterSlider").value);
+    document.getElementById("filterVal").textContent = filt + " ms";
+
+    sctx.fillStyle = "#040911";
+    sctx.fillRect(0, 0, w, h);
+
+    /* Grid */
+    sctx.strokeStyle = "#10233d";
+    sctx.lineWidth = 1;
+    for (let x = 0; x <= w; x += 44) {
+      sctx.beginPath();
+      sctx.moveTo(x, 0);
+      sctx.lineTo(x, h);
+      sctx.stroke();
+    }
+    for (let y = 0; y <= h; y += 36) {
+      sctx.beginPath();
+      sctx.moveTo(0, y);
+      sctx.lineTo(w, y);
+      sctx.stroke();
+    }
+
+    /* Threshold line */
+    const threshY = h - 32 - ((filt - 30) / 140) * (h - 60);
+    sctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+    sctx.setLineDash([6, 4]);
+    sctx.beginPath();
+    sctx.moveTo(0, threshY);
+    sctx.lineTo(w, threshY);
+    sctx.stroke();
+    sctx.setLineDash([]);
+
+    /* Latency Waveform */
+    sctx.strokeStyle = state.pulseCaptured ? "#34d399" : "#38bdf8";
+    sctx.lineWidth = 2.2;
+    sctx.beginPath();
+    const speedScale = tb === 10 ? 0.045 : tb === 50 ? 0.025 : 0.012;
+    for (let x = 0; x < w; x++) {
+      const t = (x * speedScale) + phase;
+      const cycle = ((t % 14) + 14) % 14;
+      let msVal = 5 + Math.sin(t * 2.7) * 2.5 + Math.cos(t * 6.1) * 1.4;
+      /* 117ms flat-top ghost clearing pulse */
+      if (cycle > 5.4 && cycle < 7.6) {
+        msVal = 117 + Math.sin(t * 19.0) * 0.6;
+      }
+      const y = h - 26 - (msVal / 145) * (h - 52);
+      if (x === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+
+    /* Overlay telemetry */
+    sctx.fillStyle = "#94a3b8";
+    sctx.font = "11px monospace";
+    sctx.fillText("CH1: PA-BLACKBOX-09 SETTLEMENT LATENCY (ms)", 12, 18);
+    sctx.fillStyle = "#f59e0b";
+    sctx.fillText("FILTER GATE: " + filt + "ms (SET 100-125ms TO ISOLATE 117ms PULSE)", 12, h - 10);
+
+    phase += state.pulseCaptured ? 0.015 : 0.045;
+    requestAnimationFrame(drawScope);
+  }
+
+  document.getElementById("captureBtn").addEventListener("click", function () {
+    const filt = Number(document.getElementById("filterSlider").value);
+    if (filt >= 100 && filt <= 125) {
+      state.pulseCaptured = true;
+      unlockNode("N3");
+      playChord([523.25, 659.25, 783.99]);
+      appendSqlLog("OSCILLOSCOPE LOCKED: Synthetic 117.0ms hold pulse captured (SIG: PKT-117MS-PA09). Node N3 unlocked!", "ok");
+      inspectNode("N3");
+      saveState();
+      updateHud();
+    } else {
+      playTone(210, 0.22, "sawtooth", 0.05);
+      appendSqlLog("CAPTURE REJECTED: Bandpass filter is at " + filt + "ms. Tune slider between 100ms and 125ms to isolate the 117ms pulse cleanly.", "warn");
+    }
+  });
+
+  /* ---- SQL FORENSIC TERMINAL ---- */
+  function appendSqlLog(msg, cls) {
+    const box = document.getElementById("sqlOutput");
+    const div = document.createElement("div");
+    div.className = "log-line " + (cls || "");
+    div.textContent = "> " + msg;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderTable(rows) {
+    const box = document.getElementById("sqlOutput");
+    if (!rows.length) {
+      appendSqlLog("0 rows returned.", "warn");
+      return;
+    }
+    const cols = Object.keys(rows[0]);
+    const tbl = document.createElement("table");
+    tbl.className = "sql-table";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    cols.forEach(function (c) {
+      const th = document.createElement("th");
+      th.textContent = c;
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    rows.forEach(function (r) {
+      const tr = document.createElement("tr");
+      cols.forEach(function (c) {
+        const td = document.createElement("td");
+        td.textContent = String(r[c]);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    box.appendChild(tbl);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function runSql(rawQuery) {
+    const q = (rawQuery || "").trim();
+    if (!q) return;
+    playTone(440, 0.07, "square", 0.03);
+    const box = document.getElementById("sqlOutput");
+    box.innerHTML = "";
+    appendSqlLog("SQL> " + q, "");
+
+    const upper = q.toUpperCase();
+    if (upper === "HELP" || upper === "SHOW TABLES" || upper === ".TABLES") {
+      appendSqlLog("AVAILABLE READ-ONLY TABLES: settlement_ticks, relay_logs, custody_audit, override_vault", "ok");
+      appendSqlLog("EXAMPLE: SELECT * FROM settlement_ticks WHERE latency_ms = 117;", "");
+      return;
+    }
+
+    let tableName = null;
+    Object.keys(DB).forEach(function (t) {
+      if (upper.includes(t.toUpperCase())) tableName = t;
+    });
+
+    if (!tableName) {
+      appendSqlLog("SYNTAX/TABLE ERROR: Specify one of settlement_ticks, relay_logs, custody_audit, or override_vault.", "err");
+      playTone(180, 0.18, "sawtooth", 0.04);
+      return;
+    }
+
+    let rows = DB[tableName].slice();
+    /* Simple WHERE filter interpreter */
+    if (upper.includes("WHERE")) {
+      if (upper.includes("117") || upper.includes(">= 100") || upper.includes("DARK-99X")) {
+        rows = rows.filter(function (r) { return r.latency_ms === 117 || r.route_code === "DARK-99X"; });
+      } else if (upper.includes("SHADOW") || upper.includes("R-09")) {
+        rows = rows.filter(function (r) { return r.mirror_flag === "SHADOW" || r.relay_id === "R-09"; });
+      } else if (upper.includes("VANCE") || upper.includes("CLR-M904")) {
+        rows = rows.filter(function (r) { return r.operator === "M. Vance" || r.clearance_code === "CLR-M904"; });
+      } else if (upper.includes("GHOST") || upper.includes("SUSPENDED")) {
+        rows = rows.filter(function (r) { return r.firmware_ver === "v4.9-GHOST" || r.dual_sign_state === "SUSPENDED"; });
+      }
+    }
+
+    state.queriesRun += 1;
+    renderTable(rows);
+
+    const unlockedNow = [];
+    if (tableName === "settlement_ticks") {
+      if (unlockNode("N4")) unlockedNow.push("N4");
+    } else if (tableName === "relay_logs") {
+      if (unlockNode("N6")) unlockedNow.push("N6");
+      if (unlockNode("N7")) unlockedNow.push("N7");
+    } else if (tableName === "custody_audit") {
+      if (unlockNode("N5")) unlockedNow.push("N5");
+    } else if (tableName === "override_vault") {
+      if (unlockNode("N8")) unlockedNow.push("N8");
+    }
+
+    if (unlockedNow.length) {
+      appendSqlLog("FORENSIC MATCH: Unlocked evidence node(s) " + unlockedNow.join(", ") + "!", "ok");
+      inspectNode(unlockedNow[0]);
+    } else {
+      appendSqlLog("Query completed (" + rows.length + " rows).", "ok");
+    }
+    saveState();
+    updateHud();
+  }
+
+  document.getElementById("runSqlBtn").addEventListener("click", function () {
+    runSql(document.getElementById("sqlInput").value);
+  });
+  document.getElementById("sqlInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") runSql(this.value);
+  });
+  document.querySelectorAll(".sql-presets button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const q = btn.getAttribute("data-sql");
+      document.getElementById("sqlInput").value = q;
+      runSql(q);
+    });
+  });
+
+  /* ---- 8-NODE GRAPH & CAUSAL LINKING ---- */
+  function inspectNode(id) {
+    const node = NODES.find(function (n) { return n.id === id; });
+    if (!node) return;
+    const el = document.getElementById("nodeInspector");
+    const isUnlocked = state.unlocked.includes(id);
+    if (!isUnlocked) {
+      el.innerHTML = "<h3>LOCKED NODE // " + node.code + "</h3><p style='color:#64748b;'>Evidence locked. Capture the 117ms pulse or run SQL queries on the ledger tables to decrypt this node.</p>";
+    } else {
+      el.innerHTML = "<h3>" + node.code + " -- " + node.title + "</h3><p style='color:#e2e8f0;'>" + node.desc + "</p>";
+    }
+  }
+
+  function tryLink(a, b) {
+    if (a === b) return;
+    let matched = null;
+    REQUIRED_CHAINS.forEach(function (ch) {
+      if ((ch.pair[0] === a && ch.pair[1] === b) || (ch.pair[0] === b && ch.pair[1] === a)) {
+        matched = ch;
+      }
+    });
+    if (matched) {
+      if (!state.chains.includes(matched.key)) {
+        state.chains.push(matched.key);
+        playChord([587.33, 739.99, 880.0]);
+        appendSqlLog("CAUSAL LINK VERIFIED: " + matched.label, "ok");
+        saveState();
+        updateHud();
+      }
+    } else {
+      playTone(230, 0.14, "sawtooth", 0.04);
+      appendSqlLog("NO DIRECT CAUSAL LINK between " + a + " and " + b + ". Review the chain hints below the graph.", "warn");
+    }
+  }
+
+  function renderGraph() {
+    const wrap = document.getElementById("graphWrap");
+    const svg = document.getElementById("graphSvg");
+    wrap.querySelectorAll(".node-card").forEach(function (el) { el.remove(); });
+    svg.innerHTML = "";
+
+    /* Draw background hint lines + verified emerald lines */
+    REQUIRED_CHAINS.forEach(function (ch) {
+      const n1 = NODES.find(function (n) { return n.id === ch.pair[0]; });
+      const n2 = NODES.find(function (n) { return n.id === ch.pair[1]; });
+      const verified = state.chains.includes(ch.key);
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", (n1.x / 100) * 640);
+      line.setAttribute("y1", (n1.y / 100) * 310);
+      line.setAttribute("x2", (n2.x / 100) * 640);
+      line.setAttribute("y2", (n2.y / 100) * 310);
+      line.setAttribute("stroke", verified ? "#34d399" : "#1e3a5f");
+      line.setAttribute("stroke-width", verified ? "3" : "1.5");
+      if (!verified) line.setAttribute("stroke-dasharray", "5,5");
+      svg.appendChild(line);
+    });
+
+    NODES.forEach(function (node) {
+      const div = document.createElement("div");
+      const unlocked = state.unlocked.includes(node.id);
+      const isLinked = REQUIRED_CHAINS.some(function (c) {
+        return state.chains.includes(c.key) && c.pair.includes(node.id);
+      });
+      div.className = "node-card" + (unlocked ? " unlocked" : "") + (selectedNode === node.id ? " selected" : "") + (isLinked ? " linked" : "");
+      div.style.left = node.x + "%";
+      div.style.top = node.y + "%";
+      div.innerHTML = "<div class='node-code'><span>" + node.id + "</span><span>" + (unlocked ? "OPEN" : "LOCK") + "</span></div><div>" + (unlocked ? node.title.slice(0, 22) : "ENCRYPTED") + "</div>";
+      div.addEventListener("click", function () {
+        inspectNode(node.id);
+        if (!unlocked) {
+          playTone(190, 0.12, "sawtooth", 0.03);
+          return;
+        }
+        playTone(520, 0.07, "sine", 0.035);
+        if (!selectedNode) {
+          selectedNode = node.id;
+        } else if (selectedNode === node.id) {
+          selectedNode = null;
+        } else {
+          tryLink(selectedNode, node.id);
+          selectedNode = null;
+        }
+        renderGraph();
+      });
+      wrap.appendChild(div);
+    });
+  }
+
+  /* ---- 3 ENDINGS ---- */
+  function showEnding(code, title, text, styleClass) {
+    if (!state.endings.includes(code)) {
+      state.endings.push(code);
+      saveState();
+      updateHud();
+    }
+    const banner = document.getElementById("endingBanner");
+    banner.className = "ending-banner show " + (styleClass || "");
+    document.getElementById("endingTitle").textContent = title;
+    document.getElementById("endingText").textContent = text;
+  }
+
+  document.getElementById("verdictTrue").addEventListener("click", function () {
+    if (state.chains.length === 3 && state.unlocked.length >= 7) {
+      playChord([523.25, 659.25, 783.99, 1046.5]);
+      showEnding(
+        "E1_TRUE",
+        "ENDING 1/3 [TRUE VERDICT]: CLEARING FREEZE & FEDERAL INDICTMENT",
+        "At 02:51 PST, Elena Park seals PA-BLACKBOX-09 with cryptographic SHA-256 parity logs tying Marcus Vance's CLR-M904 bypass, firmware v4.9-GHOST, and Shadow Relay R-09 into one airtight dossier. All $4.82M is frozen inside the Menlo colocation escrow before market open. You exposed the Blackbox syndicate completely.",
+        ""
+      );
+    } else {
+      playTone(200, 0.25, "sawtooth", 0.05);
+      showEnding(
+        "E3_COLD",
+        "ENDING 3/3 [PREMATURE FILING]: INSUFFICIENT PROOF -- FREEZE OVERTURNED",
+        "You attempted a federal freeze with only " + state.chains.length + "/3 causal chains verified. Clearing counsel immediately challenges the incomplete evidence graph, lifts the lock at 02:59 PST, and wipes v4.9-GHOST before investigators arrive. Unlock all nodes and verify Chains A, B, and C to achieve the True Verdict.",
+        "crimson-end"
+      );
+    }
+  });
+
+  document.getElementById("verdictComp").addEventListener("click", function () {
+    playChord([440, 523.25, 622.25]);
+    showEnding(
+      "E2_COMPROMISE",
+      "ENDING 2/3 [CORPORATE COMPROMISE]: QUIET LIQUIDITY ROLLBACK",
+      "The clearing board quietly reverses the $4.82M dark-pool sweep before 03:00 PST in exchange for sealing the 117ms waveform under an internal risk memo. Client funds are saved overnight, Marcus Vance resigns quietly by sunrise, yet Menlo Cage-7 remains dark and unexamined for a future case...",
+      "amber-end"
+    );
+  });
+
+  document.getElementById("verdictCold").addEventListener("click", function () {
+    playTone(185, 0.35, "sawtooth", 0.05);
+    showEnding(
+      "E3_COLD",
+      "ENDING 3/3 [COLD TRAIL]: HARDWARE DRIFT ATTRIBUTION",
+      "You log the 117ms anomaly as a benign optical transceiver stutter. PA-BLACKBOX-09 reopens cleanly at 03:00 PST, the $4.82M vanishes across offshore liquidity pools, and the phantom pulse strikes again two weeks later in Tokyo.",
+      "crimson-end"
+    );
+  });
+
+  /* ---- HUD BUTTONS & CLOCK ---- */
+  document.getElementById("muteBtn").addEventListener("click", function () {
+    state.soundOn = !state.soundOn;
+    saveState();
+    updateHud();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    state = {
+      unlocked: ["N1", "N2"],
+      chains: [],
+      pulseCaptured: false,
+      queriesRun: 0,
+      endings: [],
+      soundOn: state.soundOn,
+      remainingSec: 45 * 60
+    };
+    selectedNode = null;
+    document.getElementById("endingBanner").className = "ending-banner";
+    saveState();
+    renderGraph();
+    updateHud();
+    appendSqlLog("SAVE CLEARED: New audit session initialized on PA-BLACKBOX-09.", "warn");
+  });
+
+  setInterval(function () {
+    if (state.remainingSec > 0) {
+      state.remainingSec -= 1;
+      updateHud();
+    }
+  }, 1000);
+
+  loadState();
+  renderGraph();
+  updateHud();
+  requestAnimationFrame(drawScope);
+})();
+</script>
+</body>
+</html>

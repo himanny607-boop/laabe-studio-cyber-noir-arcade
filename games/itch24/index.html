@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pipeline Phantom: GitHub Actions Noir | Laabe Studio</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #0e1629;
+    --panel2: #111d35;
+    --border: #233554;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --purple: #a855f7;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 18% 12%, #131c36 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8, 13, 26, 0.92);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .pill {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--purple);
+    background: rgba(168, 85, 247, 0.14);
+    color: #e9d5ff;
+    letter-spacing: 0.6px;
+  }
+  .title { font-size: 19px; font-weight: 700; color: #f8fafc; }
+  .hud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stat {
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .stat.amber { color: var(--amber); }
+  .stat.red { color: var(--red); }
+  .stat.green { color: var(--green); }
+  .stat.blue { color: var(--accent); }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+    padding: 18px 22px;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .act-label { font-size: 12px; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; }
+  .story { line-height: 1.65; color: #cbd5e1; font-size: 15px; }
+  .codebox {
+    background: #060a14;
+    border: 1px solid #1e293b;
+    border-left: 4px solid var(--red);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+    color: #cbd5e1;
+  }
+  .hl-red { color: #fb7185; font-weight: 600; }
+  .hl-amber { color: #fbbf24; }
+  .hl-green { color: #34d399; }
+  .hl-blue { color: #38bdf8; }
+  .choices { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .choice-btn {
+    text-align: left;
+    background: var(--panel2);
+    border: 1px solid #2b4269;
+    border-radius: 10px;
+    padding: 13px 16px;
+    color: #f1f5f9;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: #162644; }
+  .choice-btn.primary { border-color: var(--green); background: rgba(16, 185, 129, 0.12); }
+  .choice-btn.primary:hover { background: rgba(16, 185, 129, 0.22); }
+  .tag {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .tag.ok { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+  .tag.warn { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+  .tag.danger { background: rgba(244, 63, 94, 0.18); color: var(--red); }
+  .side-stack { display: flex; flex-direction: column; gap: 16px; }
+  .side-title { font-size: 12px; letter-spacing: 0.9px; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+  .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cmd-btn {
+    background: #0a1222;
+    border: 1px solid #284166;
+    color: #93c5fd;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+  }
+  .cmd-btn:hover { border-color: var(--accent); color: #ffffff; }
+  .cmd-btn.used { border-color: var(--green); color: #6ee7b7; }
+  .terminal {
+    background: #050912;
+    border: 1px solid #1e293b;
+    border-radius: 9px;
+    padding: 12px;
+    min-height: 115px;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    color: #94a3b8;
+  }
+  .ev-list, .sus-list { display: flex; flex-direction: column; gap: 7px; }
+  .ev-item {
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid #1e3a2f;
+    background: rgba(16, 185, 129, 0.08);
+    color: #a7f3d0;
+  }
+  .ev-empty { font-size: 12px; color: var(--muted); font-style: italic; }
+  .sus-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #0a1224;
+  }
+  .sus-status { font-weight: 600; font-size: 11px; }
+  .s-review { color: var(--amber); }
+  .s-clear { color: var(--green); }
+  .s-flagged { color: var(--red); }
+  .ending-box {
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid var(--green);
+    background: rgba(16, 185, 129, 0.1);
+  }
+  .ending-box.fail {
+    border-color: var(--red);
+    background: rgba(244, 63, 94, 0.12);
+  }
+  footer {
+    padding: 12px 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  a.ext-link { color: var(--accent); text-decoration: none; }
+  a.ext-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="pill mono">ITCH24 // CI/CD NOIR</span>
+    <span class="title">Pipeline Phantom: GitHub Actions Noir</span>
+  </div>
+  <div class="hud mono">
+    <span class="stat amber" id="hud-act">ACT 1 / 4</span>
+    <span class="stat red" id="hud-clock">PUBLISH 11m 00s</span>
+    <span class="stat green" id="hud-ev">EVIDENCE 0 / 6</span>
+    <span class="stat blue" id="hud-int">INTEGRITY 100</span>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="story-card">
+    <div class="act-label mono" id="act-kicker"></div>
+    <h1 id="scene-title"></h1>
+    <div class="story" id="scene-body"></div>
+    <div class="codebox mono" id="scene-code"></div>
+    <div class="choices" id="scene-choices"></div>
+  </section>
+
+  <aside class="side-stack">
+    <div class="card">
+      <div class="side-title mono">GH-NOIR FORENSIC CONSOLE</div>
+      <div class="cmd-grid">
+        <button class="cmd-btn mono" data-cmd="workflow">$ gh-noir inspect workflow</button>
+        <button class="cmd-btn mono" data-cmd="sha">$ gh-noir trace sha</button>
+        <button class="cmd-btn mono" data-cmd="secrets">$ gh-noir audit secrets</button>
+        <button class="cmd-btn mono" data-cmd="runner">$ gh-noir correlate runner</button>
+      </div>
+      <div class="terminal mono" id="console-out">[gh-noir ready] Select a forensic command to audit runner #9941 before the v4.8.0 release artifact signs.</div>
+    </div>
+
+    <div class="card">
+      <div class="side-title mono" style="color: var(--green);">VERIFIED EVIDENCE LOCKER</div>
+      <div class="ev-list mono" id="evidence-list">
+        <div class="ev-empty">No cryptographic evidence locked yet. Run console probes or inspect logs.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="side-title mono" style="color: var(--amber);">SUSPECT MATRIX</div>
+      <div class="sus-list mono" id="suspect-list"></div>
+    </div>
+  </aside>
+</main>
+
+<footer class="mono">
+  <span>Laabe Studio (QuanTong Master Inc) - 100% Offline Single-File HTML5 Detective Game</span>
+  <span>Companion Auditor (tool_63): <a class="ext-link" id="hub-link" href="https://laabe-studio.pages.dev/tools/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev/tools/</a></span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const SAFE_HUB_URL = "https://laabe-studio.pages.dev/tools/";
+  const hubLink = document.getElementById("hub-link");
+  if (hubLink && hubLink.getAttribute("href") && !hubLink.getAttribute("href").startsWith("https://")) {
+    hubLink.setAttribute("href", SAFE_HUB_URL);
+  }
+
+  const state = {
+    act: 1,
+    minutesLeft: 11,
+    integrity: 100,
+    evidence: {},
+    suspects: {
+      elena: { name: "Elena Sato (Release Eng)", status: "UNDER REVIEW", cls: "s-review" },
+      marcus: { name: "Marcus Bell (OSS Maintainer)", status: "UNDER REVIEW", cls: "s-review" },
+      ghost: { name: "External PR #884 (Fork Actor)", status: "UNDER REVIEW", cls: "s-review" }
+    },
+    usedCmds: {},
+    sceneId: "act1_alarm"
+  };
+
+  function addEvidence(id, label) {
+    if (!state.evidence[id]) {
+      state.evidence[id] = label;
+    }
+  }
+
+  function setSuspect(key, status, cls) {
+    if (state.suspects[key]) {
+      state.suspects[key].status = status;
+      state.suspects[key].cls = cls;
+    }
+  }
+
+  function tick(mins, integrityDelta) {
+    state.minutesLeft = Math.max(0, state.minutesLeft - mins);
+    state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta));
+  }
+
+  const CMD_OUTPUTS = {
+    workflow: function () {
+      addEvidence("EV-01", "GHA-002: pull_request_target + raw PR title shell interpolation");
+      setSuspect("ghost", "EXPLOITED PR TITLE", "s-flagged");
+      return [
+        "[gh-noir inspect workflow] .github/workflows/pr-triage.yml",
+        "! CRITICAL: trigger = pull_request_target (base repo secrets active)",
+        "! LINE 19: run: echo \"Triaging ${{ github.event.pull_request.title }}\"",
+        "-> PR #884 title contained shell breakout payload: fix\"; env | base64 #",
+        "[LOCKED] EV-01 added to locker."
+      ].join("\n");
+    },
+    sha: function () {
+      addEvidence("EV-02", "GHA-001: Unpinned @v2 tag force-pushed 19m ago (commit 9f1c..)");
+      setSuspect("marcus", "TAG HIJACKED (STOLEN PAT)", "s-flagged");
+      return [
+        "[gh-noir trace sha] vendor-ci/artifact-signer@v2",
+        "! MUTABLE TAG ALERT: @v2 moved 02:41 UTC",
+        "  old SHA: 4a8d0b1e2c... (signed by Marcus)",
+        "  new SHA: 9f1c7e44ab... (unsigned force-push from rogue IP)",
+        "-> Injects post-build tarball shim into release-v4.8.0.tgz",
+        "[LOCKED] EV-02 added to locker."
+      ].join("\n");
+    },
+    secrets: function () {
+      addEvidence("EV-03", "GHA-004: GITHUB_TOKEN write-all + persist-credentials=true");
+      setSuspect("elena", "MISCONFIGURED DEFAULT (NO MALICE)", "s-clear");
+      return [
+        "[gh-noir audit secrets] release-publish.yml",
+        "! MISSING top-level permissions block (inherited write-all)",
+        "! actions/checkout missing persist-credentials: false",
+        "-> Runner #9941 holds live NPM_PUBLISH_TOKEN & OIDC id-token: write",
+        "-> Elena Sato's commit log verified via hardware YubiKey signature.",
+        "[LOCKED] EV-03 added to locker."
+      ].join("\n");
+    },
+    runner: function () {
+      addEvidence("EV-04", "RUNNER-9941: Staged backdoor payload awaiting release approval");
+      return [
+        "[gh-noir correlate runner] ubuntu-latest #9941 (02:58 UTC)",
+        "  PID 1842: node dist/signer-shim.js -> exfil buffer queued",
+        "  Target registry: https://registry.example.internal/sdk-core@4.8.0",
+        "  Release timer: 11 minutes before automated promotion gate fires.",
+        "[LOCKED] EV-04 added to locker."
+      ].join("\n");
+    }
+  };
+
+  const SCENES = {
+    act1_alarm: {
+      act: 1,
+      kicker: "ACT I // 02:58 UTC SUPPLY-CHAIN ALARM",
+      title: "Midnight in the Release Pipeline",
+      body: "Rain drums against the glass of the San Francisco DevSecOps war room. Eleven minutes before your flagship SDK v4.8.0 auto-publishes to 42,000 downstream developers, your offline anomaly monitor flags outbound staging activity on GitHub Actions runner #9941. Nobody merged a code commit to main -- yet an external fork opened PR #884 two minutes ago.",
+      code: [
+        "# .github/workflows/pr-triage.yml",
+        "on:",
+        "  pull_request_target:",
+        "    types: [opened]",
+        "jobs:",
+        "  label:",
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        "      - name: Log incoming PR",
+        "        run: echo \"Title: ${{ github.event.pull_request.title }}\"  # <-- INJECTION VECTOR"
+      ].join("\n"),
+      choices: [
+        {
+          tag: "INSPECT",
+          tagCls: "ok",
+          primary: true,
+          label: "Dump the raw PR #884 webhook payload and trace expression injection",
+          action: function () {
+            addEvidence("EV-05", "WEBHOOK: PR #884 forged title executed curl-less base64 token harvest");
+            tick(2, 0);
+            state.sceneId = "act2_tag_hijack";
+          }
+        },
+        {
+          tag: "RUSH",
+          tagCls: "warn",
+          primary: false,
+          label: "Ignore PR #884 as harmless triage noise and jump straight to release logs",
+          action: function () {
+            tick(3, -15);
+            state.sceneId = "act2_tag_hijack";
+          }
+        }
+      ]
+    },
+    act2_tag_hijack: {
+      act: 2,
+      kicker: "ACT II // MUTABLE TAG FORENSICS",
+      title: "The Ghost Behind @v2",
+      body: "The injection inside pr-triage.yml was only half the ambush. While reviewing release-publish.yml, you spot a second supply-chain trap: the build invokes vendor-ci/artifact-signer@v2 using a mutable version tag instead of a pinned 40-character commit SHA. Nineteen minutes ago, someone force-pushed @v2 to an unsigned commit that injects a stealth backdoor into your release archive.",
+      code: [
+        "# .github/workflows/release-publish.yml",
+        "jobs:",
+        "  publish:",
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        "      - uses: actions/checkout@v4",
+        "      - uses: vendor-ci/artifact-signer@v2   # <-- MUTABLE TAG HIJACKED AT 02:41 UTC",
+        "        with:",
+        "          npm_token: ${{ secrets.NPM_PUBLISH_TOKEN }}"
+      ].join("\n"),
+      choices: [
+        {
+          tag: "VERIFY",
+          tagCls: "ok",
+          primary: true,
+          label: "Pin every Action to immutable 40-char SHAs & diff commit 9f1c7e44ab",
+          action: function () {
+            addEvidence("EV-06", "DIFF-9F1C: Hijacked @v2 commit injects credential harvester into release-v4.8.0.tgz");
+            setSuspect("marcus", "ACCOUNT COMPROMISED", "s-flagged");
+            tick(2, 0);
+            state.sceneId = "act3_interrogation";
+          }
+        },
+        {
+          tag: "BLAME",
+          tagCls: "danger",
+          primary: false,
+          label: "Suspend Release Engineer Elena Sato immediately without checking GPG keys",
+          action: function () {
+            setSuspect("elena", "WRONGLY SUSPENDED", "s-flagged");
+            tick(3, -20);
+            state.sceneId = "act3_interrogation";
+          }
+        }
+      ]
+    },
+    act3_interrogation: {
+      act: 3,
+      kicker: "ACT III // CROSS-EXAMINATION & PERMISSIONS AUDIT",
+      title: "Three Suspects, One Poisoned Runner",
+      body: "You pull three parties onto an encrypted incident bridge: Elena Sato (who authored pr-triage.yml last quarter), Marcus Bell (maintainer of vendor-ci/artifact-signer), and the anonymous fork behind PR #884. Elena's YubiKey signatures are clean, proving careless template inheritance rather than sabotage. Marcus confirms his legacy classic PAT was phished an hour ago -- and the attacker chained the hijacked @v2 tag with PR #884's pull_request_target injection to capture both NPM_PUBLISH_TOKEN and write-all GITHUB_TOKEN.",
+      code: [
+        "# HARDENED REMEDIATION DIFF (TARGET STATE)",
+        "permissions:",
+        "  contents: read",
+        "steps:",
+        "  - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2",
+        "    with:",
+        "      persist-credentials: false",
+        "  - env:",
+        "      PR_TITLE: ${{ github.event.pull_request.title }}",
+        "    run: printf 'Title: %s\\n' \"$PR_TITLE\""
+      ].join("\n"),
+      choices: [
+        {
+          tag: "LOCKDOWN",
+          tagCls: "ok",
+          primary: true,
+          label: "Lock evidence chain & proceed to atomic runner termination and token rotation",
+          action: function () {
+            tick(2, 0);
+            state.sceneId = "act4_verdict";
+          }
+        },
+        {
+          tag: "DELAY",
+          tagCls: "warn",
+          primary: false,
+          label: "Wait for legal review before revoking NPM_PUBLISH_TOKEN",
+          action: function () {
+            tick(4, -20);
+            state.sceneId = "act4_verdict";
+          }
+        }
+      ]
+    },
+    act4_verdict: {
+      act: 4,
+      kicker: "ACT IV // FINAL CONTAINMENT VERDICT",
+      title: "Seconds Before v4.8.0 Publishes",
+      body: "Runner #9941 has assembled release-v4.8.0.tgz and is queuing the registry upload. You have one atomic execution window left. Choose your final containment sequence carefully -- your locked evidence count and pipeline integrity determine the outcome.",
+      code: [
+        "# RUNNER #9941 QUEUE STATUS",
+        "[!] Artifact: sdk-core-4.8.0.tgz (POISONED BY 9f1c7e44ab)",
+        "[!] Exposed:  NPM_PUBLISH_TOKEN + GITHUB_TOKEN (write-all)",
+        "[?] Ready for atomic incident commander verdict..."
+      ].join("\n"),
+      choices: [
+        {
+          tag: "ATOMIC",
+          tagCls: "ok",
+          primary: true,
+          label: "Cancel run #9941, revoke NPM/OIDC tokens, pin 40-char SHAs & move PR title to env:",
+          action: function () {
+            state.sceneId = resolveEnding("atomic");
+          }
+        },
+        {
+          tag: "PARTIAL",
+          tagCls: "warn",
+          primary: false,
+          label: "Cancel run #9941 and rotate NPM token, but leave @v2 tags unpinned for morning",
+          action: function () {
+            state.sceneId = resolveEnding("partial");
+          }
+        },
+        {
+          tag: "ABORT",
+          tagCls: "danger",
+          primary: false,
+          label: "Approve publish anyway and patch the workflow in v4.8.1 tomorrow",
+          action: function () {
+            state.sceneId = resolveEnding("compromise");
+          }
+        }
+      ]
+    },
+    end_s: {
+      act: 4,
+      kicker: "ENDING 1 / 4 // S-RANK ZERO-LEAK CONTAINMENT",
+      title: "Phantom Eradicated Before First Byte",
+      ending: "pass",
+      body: "Textbook incident command. You terminated runner #9941 with minutes to spare, rotated NPM_PUBLISH_TOKEN before a single poisoned tarball left the runner, quarantined the hijacked @v2 tag, pinned every workflow dependency to immutable 40-character commit SHAs, enforced top-level permissions: contents: read, and eliminated pull_request_target shell interpolation via env: indirection. All 42,000 downstream teams stay 100% protected.",
+      code: [
+        "[VERDICT: S-RANK PASS]",
+        "  Poisoned Packages Published : 0",
+        "  Mutable @v2 Tags Remaining  : 0",
+        "  Expression Injections Fixed : 100%",
+        "  Recommended Tool            : tool_63 + LS-44 ActionShield Pro"
+      ].join("\n")
+    },
+    end_a: {
+      act: 4,
+      kicker: "ENDING 2 / 4 // A-RANK DELAYED QUARANTINE",
+      title: "Breach Halted, Forensics Incomplete",
+      ending: "pass",
+      body: "You killed the poisoned build in time and saved v4.8.0 from publishing malware. However, missing forensic items in the evidence locker delayed root-cause disclosure to upstream maintainer Marcus Bell by 40 minutes. Run all 4 gh-noir console probes next playthrough to achieve a flawless S-Rank containment.",
+      code: [
+        "[VERDICT: A-RANK CONTAINED]",
+        "  Poisoned Packages Published : 0",
+        "  Forensic Coverage           : Partial",
+        "  Lesson: Run all gh-noir probes before executing final containment."
+      ].join("\n")
+    },
+    end_b: {
+      act: 4,
+      kicker: "ENDING 3 / 4 // B-RANK PARTIAL TOKEN LEAK",
+      title: "Recurring Supply-Chain Shadow",
+      ending: "fail",
+      body: "Canceling runner #9941 stopped tonight's release, but leaving vendor-ci/artifact-signer@v2 unpinned allowed a scheduled nightly build three hours later to re-execute the hijacked tag and leak staging credentials. Mutable tags are never safe in production CI.",
+      code: [
+        "[VERDICT: B-RANK PARTIAL LEAK]",
+        "  Nightly Cron Re-Infection   : DETECTED",
+        "  Root Cause                  : Unpinned @v2 mutable tag",
+        "  Fix: Always pin full 40-char commit SHAs + persist-credentials: false."
+      ].join("\n")
+    },
+    end_f: {
+      act: 4,
+      kicker: "ENDING 4 / 4 // F-RANK SUPPLY-CHAIN COMPROMISE",
+      title: "Sunrise Over a Poisoned Registry",
+      ending: "fail",
+      body: "Approving v4.8.0 shipped the hijacked 9f1c7e44ab backdoor to 42,000 developer workstations within six minutes. Emergency deprecation, key revocations, and CVE disclosure consume the entire week. Replay the case and shut down both pull_request_target injection and mutable tags atomically.",
+      code: [
+        "[VERDICT: F-RANK BREACH]",
+        "  Downstream Installs Hit     : 42,000",
+        "  CVE Advisory Required       : YES (Critical CVSS 9.8)",
+        "  Action: Replay & audit with tool_63 offline."
+      ].join("\n")
+    }
+  };
+
+  function resolveEnding(choice) {
+    const evCount = Object.keys(state.evidence).length;
+    if (choice === "compromise") return "end_f";
+    if (choice === "partial") return "end_b";
+    if (evCount >= 5 && state.integrity >= 85) return "end_s";
+    return "end_a";
+  }
+
+  function render() {
+    const sc = SCENES[state.sceneId];
+    state.act = sc.act;
+
+    document.getElementById("hud-act").textContent = "ACT " + state.act + " / 4";
+    document.getElementById("hud-clock").textContent = "PUBLISH " + String(state.minutesLeft).padStart(2, "0") + "m 00s";
+    document.getElementById("hud-ev").textContent = "EVIDENCE " + Object.keys(state.evidence).length + " / 6";
+    document.getElementById("hud-int").textContent = "INTEGRITY " + state.integrity;
+
+    document.getElementById("act-kicker").textContent = sc.kicker;
+    document.getElementById("scene-title").textContent = sc.title;
+    document.getElementById("scene-body").textContent = sc.body;
+    document.getElementById("scene-code").textContent = sc.code;
+
+    const choicesEl = document.getElementById("scene-choices");
+    choicesEl.innerHTML = "";
+    if (sc.choices) {
+      sc.choices.forEach(function (c) {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn" + (c.primary ? " primary" : "");
+        const spanTag = document.createElement("span");
+        spanTag.className = "tag mono " + c.tagCls;
+        spanTag.textContent = "[" + c.tag + "]";
+        const spanTxt = document.createElement("span");
+        spanTxt.textContent = c.label;
+        btn.appendChild(spanTag);
+        btn.appendChild(spanTxt);
+        btn.addEventListener("click", function () {
+          c.action();
+          render();
+        });
+        choicesEl.appendChild(btn);
+      });
+    } else {
+      const box = document.createElement("div");
+      box.className = "ending-box" + (sc.ending === "fail" ? " fail" : "");
+      box.textContent = "Case Closed. Try our free offline GitHub Actions Security Auditor (tool_63) or replay to unlock all 4 endings.";
+      choicesEl.appendChild(box);
+
+      const replay = document.createElement("button");
+      replay.className = "choice-btn primary";
+      replay.textContent = "[REPLAY] Restart Investigation from 02:58 UTC";
+      replay.addEventListener("click", function () {
+        state.act = 1;
+        state.minutesLeft = 11;
+        state.integrity = 100;
+        state.evidence = {};
+        state.usedCmds = {};
+        state.suspects.elena = { name: "Elena Sato (Release Eng)", status: "UNDER REVIEW", cls: "s-review" };
+        state.suspects.marcus = { name: "Marcus Bell (OSS Maintainer)", status: "UNDER REVIEW", cls: "s-review" };
+        state.suspects.ghost = { name: "External PR #884 (Fork Actor)", status: "UNDER REVIEW", cls: "s-review" };
+        state.sceneId = "act1_alarm";
+        document.getElementById("console-out").textContent = "[gh-noir reset] Ready for new forensic sweep.";
+        document.querySelectorAll(".cmd-btn").forEach(function (b) { b.classList.remove("used"); });
+        render();
+      });
+      choicesEl.appendChild(replay);
+    }
+
+    const evList = document.getElementById("evidence-list");
+    evList.innerHTML = "";
+    const evKeys = Object.keys(state.evidence);
+    if (evKeys.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "ev-empty";
+      empty.textContent = "No cryptographic evidence locked yet. Run console probes or inspect logs.";
+      evList.appendChild(empty);
+    } else {
+      evKeys.forEach(function (k) {
+        const div = document.createElement("div");
+        div.className = "ev-item";
+        div.textContent = k + ": " + state.evidence[k];
+        evList.appendChild(div);
+      });
+    }
+
+    const susList = document.getElementById("suspect-list");
+    susList.innerHTML = "";
+    Object.keys(state.suspects).forEach(function (k) {
+      const s = state.suspects[k];
+      const row = document.createElement("div");
+      row.className = "sus-row";
+      const nm = document.createElement("span");
+      nm.textContent = s.name;
+      const st = document.createElement("span");
+      st.className = "sus-status " + s.cls;
+      st.textContent = s.status;
+      row.appendChild(nm);
+      row.appendChild(st);
+      susList.appendChild(row);
+    });
+  }
+
+  document.querySelectorAll(".cmd-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const cmd = btn.getAttribute("data-cmd");
+      if (CMD_OUTPUTS[cmd]) {
+        const out = CMD_OUTPUTS[cmd]();
+        state.usedCmds[cmd] = true;
+        btn.classList.add("used");
+        document.getElementById("console-out").textContent = out;
+        render();
+      }
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

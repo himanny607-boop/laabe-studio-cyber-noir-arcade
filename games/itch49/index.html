@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zero Horizon: The Tunnel Breach -- Cloudflare Zero Trust, Snowflake RBAC &amp; Kafka ACL Cyber-Noir</title>
+<style>
+  :root {
+    --bg: #050910;
+    --panel: #0c1421;
+    --panel2: #111d30;
+    --border: #203754;
+    --accent: #38d9a9;
+    --warn: #f59f00;
+    --danger: #ff5c77;
+    --cyan: #4dabf7;
+    --violet: #b197fc;
+    --text: #dce7f5;
+    --muted: #849bb8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px;
+    background: radial-gradient(circle at 20% 10%, #10243d 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    line-height: 1.5;
+  }
+  .shell { max-width: 1220px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    padding: 14px 18px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 14px;
+  }
+  .brand h1 { margin: 0; font-size: 20px; color: var(--accent); letter-spacing: 0.6px; }
+  .brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    padding: 5px 10px; border-radius: 5px; font-size: 12px;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .pill strong { color: var(--cyan); }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 14px; text-transform: uppercase;
+    color: var(--cyan); letter-spacing: 0.8px; border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .act-btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+  .act-btn.active { border-color: var(--accent); color: var(--accent); background: #0f2626; }
+  .story { font-size: 13px; color: #c7d7eb; background: #09101b; padding: 12px; border-radius: 6px; border: 1px solid #1a2c44; }
+  .cmd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .cmd {
+    background: #102033; color: var(--accent); border: 1px solid #244566;
+    padding: 8px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px; text-align: left;
+  }
+  .cmd:hover { border-color: var(--accent); background: #142c44; }
+  .cmd.done { border-color: #2b6e5b; color: #96f2d7; }
+  #terminal {
+    background: #04080e; color: #9be7c4; border: 1px solid #1b314d;
+    border-radius: 6px; padding: 12px; height: 290px; overflow-y: auto;
+    white-space: pre-wrap; font-size: 12px; margin-top: 10px;
+  }
+  .suspect {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; margin-bottom: 8px;
+  }
+  .suspect-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-bg { height: 7px; background: #09111d; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--warn), var(--danger)); transition: width 0.25s; }
+  .suspect-role { font-size: 11px; color: var(--muted); }
+  .gate {
+    display: block; width: 100%; text-align: left; margin-bottom: 8px;
+    padding: 9px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px;
+    background: #1a1622; color: #ffc9c9; border: 1px solid #592638;
+  }
+  .gate.armed { background: #0d2a22; color: #8ce99a; border-color: #2b8a3e; }
+  .tribunal-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .accuse-btn {
+    flex: 1; min-width: 140px; padding: 8px 10px; border-radius: 5px; cursor: pointer;
+    font-family: inherit; font-size: 12px; background: #261420; color: #ffa8a8;
+    border: 1px solid #6b2438;
+  }
+  .accuse-btn:hover { border-color: var(--danger); background: #36192b; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ctrl-btn {
+    padding: 6px 10px; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px;
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+  }
+  #verdict-box {
+    display: none; margin-top: 10px; padding: 12px; border-radius: 6px;
+    background: #0b2220; border: 1px solid var(--accent); font-size: 13px; color: #d3f9d8;
+  }
+  footer {
+    margin-top: 12px; padding: 12px 16px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; }
+  .links a {
+    color: var(--cyan); text-decoration: none; border: 1px solid #23466d;
+    padding: 5px 10px; border-radius: 5px; background: #0c1b2e;
+  }
+  .links a:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>ZERO HORIZON: THE TUNNEL BREACH</h1>
+      <p>Case File ITCH-49 // Cloudflare Zero Trust Tunnel + Snowflake RBAC + Redis/Kafka ACL Cyber-Noir Forensics</p>
+    </div>
+    <div class="hud">
+      <div class="pill">Probes: <strong id="hud-probes">0/6</strong></div>
+      <div class="pill">EdgeVault Gates: <strong id="hud-gates">0/3</strong></div>
+      <div class="pill">Rank: <strong id="hud-rank">PENDING</strong></div>
+      <div class="controls">
+        <button class="ctrl-btn" id="btn-save" type="button">Save</button>
+        <button class="ctrl-btn" id="btn-load" type="button">Load</button>
+        <button class="ctrl-btn" id="btn-reset" type="button">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Investigation Dossier (4 Acts)</h2>
+        <div class="acts" id="act-tabs"></div>
+        <div class="story" id="act-story"></div>
+      </div>
+
+      <div class="card">
+        <h2>Offline Forensic CLI Probes (6 Commands)</h2>
+        <div class="cmd-grid" id="cmd-buttons"></div>
+        <div id="terminal">[02:41:09 UTC] INCIDENT ZERO-HORIZON OPENED.
+Target: Meridian Clearinghouse Edge-to-Warehouse Mesh (cf-tunnel-prod-07 -> snowflake-fin-us -> kafka-settlement-03).
+Anomaly: 68,400 institutional ledger records streamed through an unauthenticated cloudflared fallback rule.
+Run all 6 offline CLI probes, arm all 3 EdgeVault containment gates, and deliver a Rank S tribunal indictment.</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Suspect Exposure Matrix (3 Principals)</h2>
+        <div id="suspect-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>EdgeVault Containment Gates (3 Controls)</h2>
+        <div id="gate-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Act IV: EdgeVault Tribunal Verdict</h2>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Select the primary insider architect once probes and EdgeVault gates confirm the full breach chain:</p>
+        <div class="tribunal-row" id="tribunal-buttons"></div>
+        <div id="verdict-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Laabe Studio (QuanTong Master Inc) // 100% Offline Zero-CDN HTML5 Cyber-Noir Edition #49</span>
+    <div class="links">
+      <a href="https://laabe-studio.pages.dev/tools/tool_237/" target="_blank" rel="noopener noreferrer">Free Tool #237: EdgeVault Scanner</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-113/" target="_blank" rel="noopener noreferrer">Pro Pack LS-113: Zero Trust Kit</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-175/" target="_blank" rel="noopener noreferrer">Substack #175: Breach Deep Dive</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch49_zero_horizon_save_v1";
+
+  var ACTS = [
+    {
+      id: 0,
+      label: "Act I: Edge Tunnel",
+      title: "ACT I -- 02:41 UTC: THE PHANTOM TUNNEL",
+      text: "At 02:41 UTC, Meridian Clearinghouse SIEM flagged 68,400 unmasked settlement rows exiting Cloudflare Edge POP SJC-04 without a Cloudflare Access JWT. The WAF rate-limiter showed zero blocks because an emergency bypass rule and a wildcard cloudflared ingress catch-all routed traffic straight to internal Snowflake proxy port 8443. Start with `cf-waf-trace` and `tunnel-cfg-dump`."
+    },
+    {
+      id: 1,
+      label: "Act II: Snowflake RBAC",
+      title: "ACT II -- 03:04 UTC: THE ACCOUNTADMIN SHADOW",
+      text: "Inside Snowflake cluster `MERIDIAN_PROD_US`, service role `SVC_EDGE_SYNC` suddenly ran `SELECT * FROM LEDGER.INSTITUTIONAL_SETTLEMENTS` with cleartext IBAN and tax IDs. Someone granted `SYSADMIN` -> `BI_EXEC_ROLE` -> `SVC_EDGE_SYNC` and left PII columns without a Snowflake Dynamic Data Masking policy. Run `sf-role-graph` and `sf-mask-audit`."
+    },
+    {
+      id: 2,
+      label: "Act III: Redis & Kafka",
+      title: "ACT III -- 03:22 UTC: THE BROKER SIPHON",
+      text: "Rather than direct HTTPS egress, the exfiltrated JSON payloads landed in Redis cache node `redis-edge-02` (where the `default` user retained `nopass` and `+@all`) and were re-published onto Kafka topic `settlement.mirror.raw` through a broker configured with `allow.everyone.if.no.acl.found=true` and `PLAINTEXT` listener. Execute `redis-acl-scan` and `kafka-broker-check`."
+    },
+    {
+      id: 3,
+      label: "Act IV: Tribunal",
+      title: "ACT IV -- 03:49 UTC: EDGEVAULT TRIBUNAL",
+      text: "Every artifact points to an engineer who held commit privileges over `cloudflared` ingress YAML, approved the temporary `SVC_EDGE_SYNC` role grant, and left Redis/Kafka fail-open during the weekend migration. Arm all 3 EdgeVault containment gates and indict the mastermind for a Rank S closure."
+    }
+  ];
+
+  var PROBES = [
+    {
+      id: "cf-waf-trace",
+      cmd: "cf-waf-trace --zone meridian-edge.net --since 02:30Z",
+      act: 0,
+      exposure: { marcus: 28, nadia: 8, viktor: 6 },
+      output: [
+        "$ cf-waf-trace --zone meridian-edge.net --since 02:30Z",
+        "[ALERT] Custom WAF rule id=waf-9041 (Skip Managed Ruleset + Skip Access JWT)",
+        "        Expression: (http.request.headers[\"x-edge-debug\"][0] eq \"mh-tunnel-49\")",
+        "        Author commit: m.hale@meridian.io (signed 2028-09-01 01:58Z, ticket=NONE)",
+        "        Matched requests: 1,412 | Edge POP: SJC-04 | Status: 200 OK (BYPASSED)"
+      ].join("\n")
+    },
+    {
+      id: "tunnel-cfg-dump",
+      cmd: "tunnel-cfg-dump --tunnel cf-tunnel-prod-07",
+      act: 0,
+      exposure: { marcus: 30, nadia: 5, viktor: 10 },
+      output: [
+        "$ tunnel-cfg-dump --tunnel cf-tunnel-prod-07",
+        "ingress:",
+        "  - hostname: api.meridian-edge.net",
+        "    service: https://internal-gw:8443",
+        "    originRequest: { noTLSVerify: true, access: { required: false } }",
+        "  - service: http://10.44.8.19:8443   # [CRITICAL] Wildcard catch-all routes directly to Snowflake bridge!",
+        "[TRACE] Modified via cloudflared token issued to Principal Edge Architect Marcus Hale."
+      ].join("\n")
+    },
+    {
+      id: "sf-role-graph",
+      cmd: "sf-role-graph --account MERIDIAN_PROD_US --role SVC_EDGE_SYNC",
+      act: 1,
+      exposure: { marcus: 18, nadia: 22, viktor: 4 },
+      output: [
+        "$ sf-role-graph --account MERIDIAN_PROD_US --role SVC_EDGE_SYNC",
+        "[GRAPH] ACCOUNTADMIN -> SECURITYADMIN -> BI_EXEC_ROLE -> SVC_EDGE_SYNC",
+        "[CRITICAL] Cyclic privilege inheritance detected! SVC_EDGE_SYNC inherits OWNERSHIP on LEDGER.*",
+        "[AUDIT] Grant executed via MFA-exempt service key rotated by m.hale during edge-sync hotfix.",
+        "[NOTE] Nadia Okafor opened JIRA SEC-4418 warning against BI_EXEC_ROLE inheritance 4 days ago."
+      ].join("\n")
+    },
+    {
+      id: "sf-mask-audit",
+      cmd: "sf-mask-audit --schema LEDGER.INSTITUTIONAL_SETTLEMENTS",
+      act: 1,
+      exposure: { marcus: 14, nadia: 16, viktor: 4 },
+      output: [
+        "$ sf-mask-audit --schema LEDGER.INSTITUTIONAL_SETTLEMENTS",
+        "Column IBAN_NUMBER    : MASKING POLICY = NONE  [HIGH EXPOSURE]",
+        "Column TAX_IDENTIFIER : MASKING POLICY = NONE  [HIGH EXPOSURE]",
+        "Column ROUTING_SWIFT  : MASKING POLICY = P_MASK_SWIFT (bypassed by ACCOUNTADMIN inheritance)",
+        "[LOG] Masking policy detach statement came from session IP 10.44.8.19 (cf-tunnel-prod-07 bridge)."
+      ].join("\n")
+    },
+    {
+      id: "redis-acl-scan",
+      cmd: "redis-acl-scan --host redis-edge-02:6379",
+      act: 2,
+      exposure: { marcus: 10, nadia: 4, viktor: 26 },
+      output: [
+        "$ redis-acl-scan --host redis-edge-02:6379",
+        "user default on nopass ~* &* +@all   # [CRITICAL] Unauthenticated default superuser!",
+        "user edge-relay on #8f2a... ~exfil:* +LPUSH +PUBLISH",
+        "[TRACE] `edge-relay` key prefix `exfil:ledger:*` received 68,400 JSON blobs from 10.44.8.19.",
+        "[NOTE] Viktor Lindqvist left default nopass during failover test, but key `edge-relay` was created by m.hale."
+      ].join("\n")
+    },
+    {
+      id: "kafka-broker-check",
+      cmd: "kafka-broker-check --cluster kafka-settlement-03",
+      act: 2,
+      exposure: { marcus: 12, nadia: 3, viktor: 28 },
+      output: [
+        "$ kafka-broker-check --cluster kafka-settlement-03",
+        "listeners=PLAINTEXT://0.0.0.0:9092,SASL_SSL://0.0.0.0:9093   # [CRITICAL] Plaintext listener exposed!",
+        "authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer",
+        "allow.everyone.if.no.acl.found=true                          # [CRITICAL] Fail-open ACLs!",
+        "[CONSUMER] Group `ext-mirror-49` pulled 68,400 records via cf-tunnel-prod-07 header `mh-tunnel-49`."
+      ].join("\n")
+    }
+  ];
+
+  var SUSPECTS = [
+    {
+      id: "marcus",
+      name: "Marcus Hale",
+      role: "Principal Edge Network Architect (Cloudflare Tunnel + Edge-Relay Owner)",
+      base: 14
+    },
+    {
+      id: "nadia",
+      name: "Nadia Okafor",
+      role: "Staff Snowflake Data Governance Lead (Flagged RBAC Drift in SEC-4418)",
+      base: 10
+    },
+    {
+      id: "viktor",
+      name: "Viktor Lindqvist",
+      role: "Streaming Infrastructure Engineer (Redis/Kafka Migration Owner)",
+      base: 12
+    }
+  ];
+
+  var GATES = [
+    {
+      id: "gate1",
+      label: "EDGEVAULT-1: Revoke WAF Skip Rule, Enforce mTLS Access & Lock Tunnel Catch-All -> http_status:404",
+      log: "[EDGEVAULT-1 ARMED] WAF skip `waf-9041` purged; Cloudflare Access mTLS enforced; catch-all locked to http_status:404."
+    },
+    {
+      id: "gate2",
+      label: "EDGEVAULT-2: Sever ACCOUNTADMIN -> SVC_EDGE_SYNC Chain & Attach Snowflake Dynamic Masking Policies",
+      log: "[EDGEVAULT-2 ARMED] Cyclic Snowflake RBAC inheritance revoked; Dynamic Masking bound to IBAN_NUMBER & TAX_IDENTIFIER."
+    },
+    {
+      id: "gate3",
+      label: "EDGEVAULT-3: Disable Redis `default nopass` & Enforce Kafka SASL_SSL + `allow.everyone.if.no.acl.found=false`",
+      log: "[EDGEVAULT-3 ARMED] Redis default user disabled + TLS ACL enforced; Kafka PLAINTEXT port closed & fail-closed ACLs active."
+    }
+  ];
+
+  var state = {
+    act: 0,
+    probesDone: {},
+    gatesArmed: {},
+    accused: null,
+    rank: "PENDING",
+    logs: []
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function appendLog(line) {
+    state.logs.push(line);
+    var term = el("terminal");
+    term.textContent += "\n\n" + line;
+    term.scrollTop = term.scrollHeight;
+  }
+
+  function computeExposures() {
+    var scores = {};
+    SUSPECTS.forEach(function (s) { scores[s.id] = s.base; });
+    PROBES.forEach(function (p) {
+      if (state.probesDone[p.id]) {
+        Object.keys(p.exposure).forEach(function (k) {
+          scores[k] = Math.min(100, scores[k] + p.exposure[k]);
+        });
+      }
+    });
+    return scores;
+  }
+
+  function render() {
+    var probesCount = Object.keys(state.probesDone).length;
+    var gatesCount = Object.keys(state.gatesArmed).length;
+    el("hud-probes").textContent = probesCount + "/6";
+    el("hud-gates").textContent = gatesCount + "/3";
+    el("hud-rank").textContent = state.rank;
+
+    // Acts
+    var tabs = el("act-tabs");
+    tabs.innerHTML = "";
+    ACTS.forEach(function (a) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "act-btn" + (state.act === a.id ? " active" : "");
+      b.textContent = a.label;
+      b.onclick = function () {
+        state.act = a.id;
+        render();
+      };
+      tabs.appendChild(b);
+    });
+    var curAct = ACTS[state.act];
+    el("act-story").innerHTML = "<strong>" + curAct.title + "</strong><br><br>" + curAct.text;
+
+    // Probes
+    var cmdBox = el("cmd-buttons");
+    cmdBox.innerHTML = "";
+    PROBES.forEach(function (p) {
+      var done = !!state.probesDone[p.id];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "cmd" + (done ? " done" : "");
+      b.textContent = (done ? "[DONE] " : "$ ") + p.id;
+      b.onclick = function () {
+        if (!state.probesDone[p.id]) {
+          state.probesDone[p.id] = true;
+          appendLog(p.output);
+        } else {
+          appendLog("[REPLAY] " + p.cmd + " (already archived in evidence vault)");
+        }
+        render();
+      };
+      cmdBox.appendChild(b);
+    });
+
+    // Suspects
+    var scores = computeExposures();
+    var sBox = el("suspect-list");
+    sBox.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      var sc = scores[s.id];
+      var div = document.createElement("div");
+      div.className = "suspect";
+      div.innerHTML =
+        '<div class="suspect-top"><strong>' + s.name + "</strong><span>Exposure: " + sc + "%</span></div>" +
+        '<div class="bar-bg"><div class="bar-fill" style="width:' + sc + '%"></div></div>' +
+        '<div class="suspect-role">' + s.role + "</div>";
+      sBox.appendChild(div);
+    });
+
+    // EdgeVault Gates
+    var gBox = el("gate-list");
+    gBox.innerHTML = "";
+    GATES.forEach(function (g) {
+      var armed = !!state.gatesArmed[g.id];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "gate" + (armed ? " armed" : "");
+      b.textContent = (armed ? "[ARMED] " : "[OPEN] ") + g.label;
+      b.onclick = function () {
+        state.gatesArmed[g.id] = !armed;
+        appendLog(state.gatesArmed[g.id] ? g.log : "[GATE DISARMED] " + g.id + " reopened -- containment degraded.");
+        render();
+      };
+      gBox.appendChild(b);
+    });
+
+    // Tribunal
+    var tBox = el("tribunal-buttons");
+    tBox.innerHTML = "";
+    SUSPECTS.forEach(function (s) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "accuse-btn";
+      b.textContent = "Indict " + s.name;
+      b.onclick = function () { deliverVerdict(s.id); };
+      tBox.appendChild(b);
+    });
+
+    if (state.accused) {
+      renderVerdictBox();
+    } else {
+      el("verdict-box").style.display = "none";
+    }
+  }
+
+  function deliverVerdict(suspectId) {
+    var probesCount = Object.keys(state.probesDone).length;
+    var gatesCount = Object.keys(state.gatesArmed).length;
+    state.accused = suspectId;
+
+    if (suspectId === "marcus" && probesCount === 6 && gatesCount === 3) {
+      state.rank = "S";
+    } else if (suspectId === "marcus" && probesCount >= 4 && gatesCount >= 2) {
+      state.rank = "A";
+    } else if (suspectId === "marcus") {
+      state.rank = "B";
+    } else {
+      state.rank = "F";
+    }
+    state.act = 3;
+    appendLog("[TRIBUNAL VERDICT] Indicted=" + suspectId.toUpperCase() + " | Probes=" + probesCount + "/6 | EdgeVault=" + gatesCount + "/3 | Final Rank=" + state.rank);
+    render();
+  }
+
+  function renderVerdictBox() {
+    var box = el("verdict-box");
+    box.style.display = "block";
+    var msgs = {
+      S: "RANK S -- PERFECT EDGEVAULT CLOSURE! You exposed Marcus Hale's full 3-layer chain (WAF debug header `mh-tunnel-49` + wildcard cloudflared catch-all + Snowflake ACCOUNTADMIN inheritance + Redis `edge-relay` / Kafka fail-open siphon) and armed all 3 EdgeVault containment gates.",
+      A: "RANK A -- CULPRIT CAUGHT, PARTIAL HARDENING. You correctly indicted Marcus Hale, but missed one or more forensic probes or EdgeVault containment gates. Complete all 6/6 probes and 3/3 gates for Rank S.",
+      B: "RANK B -- PREMATURE INDICTMENT. Marcus Hale was the right architect, yet insufficient forensic proof or open EdgeVault gates left residual data exposure.",
+      F: "RANK F -- WRONGFUL INDICTMENT. Neither Nadia Okafor (who raised SEC-4418) nor Viktor Lindqvist authored the `mh-tunnel-49` WAF skip rule or `edge-relay` Redis user. Reset or run all 6 probes to uncover the real insider."
+    };
+    box.textContent = msgs[state.rank] || "";
+  }
+
+  el("btn-save").onclick = function () {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      appendLog("[SYSTEM] Investigation state saved to LocalStorage (" + SAVE_KEY + ").");
+    } catch (e) {
+      appendLog("[WARN] LocalStorage unavailable in restricted sandbox.");
+    }
+  };
+
+  el("btn-load").onclick = function () {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        appendLog("[SYSTEM] No saved investigation slot found.");
+        return;
+      }
+      state = JSON.parse(raw);
+      el("terminal").textContent = "[SYSTEM] Restored saved investigation slot.\n\n" + (state.logs || []).join("\n\n");
+      render();
+    } catch (e) {
+      appendLog("[WARN] Failed to load saved state.");
+    }
+  };
+
+  el("btn-reset").onclick = function () {
+    state = { act: 0, probesDone: {}, gatesArmed: {}, accused: null, rank: "PENDING", logs: [] };
+    el("terminal").textContent = "[SYSTEM] Case file reset. Ready for fresh Zero Horizon forensic run.";
+    render();
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
