@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 64,
+  "totalGames": 65,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -708,6 +708,17 @@
       "url": "games/itch64/index.html",
       "cover": "games/itch64/cover.png",
       "sizeKb": 27.5
+    },
+    {
+      "num": 65,
+      "code": "ITCH65",
+      "slug": "itch65",
+      "title": "CACHE STORM 2027 — Distributed SQLite & Rate-Limit Defense Sim",
+      "category": "Data & Protocols",
+      "tagline": "Offline distributed SQLite WAL & rate-limit defense sim — defend an edge token-bucket, L1 cache ring, SQLite WAL primary & Litestream read replicas across 5 escalating 2027 traffic storms using Singleflight coalescing, Stale-While-Revalidate, WAL checkpoints, jitter backoff & replica failover (zero CDN).",
+      "url": "games/itch65/index.html",
+      "cover": "games/itch65/cover.png",
+      "sizeKb": 27.0
     }
   ]
 }

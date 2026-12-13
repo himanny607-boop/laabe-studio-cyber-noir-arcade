@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CACHE STORM 2027 — Distributed SQLite &amp; Rate-Limit Defense Sim</title>
+<style>
+  :root {
+    --bg: #080d16;
+    --panel: #0f1826;
+    --panel2: #152236;
+    --border: #253b59;
+    --cyan: #38e8ff;
+    --green: #3ef0a5;
+    --amber: #ffb84d;
+    --red: #ff4d6d;
+    --violet: #b678ff;
+    --text: #e6f1ff;
+    --muted: #8aa3c4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #102038 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: rgba(15, 24, 38, 0.94);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: var(--cyan);
+    color: #06101a;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.05em; color: var(--text); }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+  button.ctrl {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button.ctrl:hover { border-color: var(--cyan); background: #1c2f4a; }
+  button.ctrl.primary { background: var(--cyan); color: #05111b; font-weight: 800; border-color: var(--cyan); }
+
+  .hud-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(120px, 1fr));
+    gap: 10px;
+    padding: 12px 20px 6px 20px;
+  }
+  .metric {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+  .metric .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .metric .val { font-size: 20px; font-weight: 800; margin-top: 3px; }
+  .metric .bar { height: 4px; background: #1b2c44; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .metric .bar > span { display: block; height: 100%; width: 100%; background: var(--green); transition: width 0.2s, background 0.2s; }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    gap: 12px;
+    padding: 8px 20px 18px 20px;
+    flex: 1;
+  }
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+  .wave-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--cyan);
+    padding: 6px 10px;
+    background: #0b1320;
+    border: 1px solid #1e334e;
+    border-radius: 6px;
+  }
+  canvas#topoCanvas {
+    width: 100%;
+    height: 360px;
+    background: #070c14;
+    border-radius: 8px;
+    border: 1px solid #1b2d45;
+    display: block;
+  }
+
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .def-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.08s, border-color 0.15s;
+  }
+  .def-btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-1px); }
+  .def-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .def-btn.active { border-color: var(--green); box-shadow: 0 0 12px rgba(62, 240, 165, 0.22); }
+  .def-btn .head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .def-btn .key { color: var(--cyan); font-size: 11px; }
+  .def-btn .desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .def-btn .meta { display: flex; justify-content: space-between; font-size: 10px; margin-top: 6px; color: var(--amber); }
+
+  .side-col { display: flex; flex-direction: column; gap: 10px; }
+  .panel-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .panel-title { font-size: 12px; color: var(--cyan); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .log-box {
+    background: #070b12;
+    border: 1px solid #1b2c42;
+    border-radius: 6px;
+    padding: 8px;
+    height: 250px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .log-line { margin-bottom: 4px; }
+  .log-ok { color: var(--green); }
+  .log-warn { color: var(--amber); }
+  .log-crit { color: var(--red); }
+  .log-info { color: var(--cyan); }
+
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+  .overlay {
+    position: absolute;
+    inset: 10px;
+    background: rgba(6, 11, 19, 0.92);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    gap: 14px;
+    z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-size: 24px; color: var(--cyan); letter-spacing: 0.06em; }
+  .overlay p { max-width: 560px; font-size: 13px; color: var(--text); line-height: 1.55; }
+  .grade-pill { font-size: 36px; font-weight: 900; color: var(--green); border: 2px solid var(--green); padding: 6px 24px; border-radius: 10px; }
+
+  @media (max-width: 980px) {
+    .hud-grid { grid-template-columns: repeat(3, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+    .actions-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH65 · OFFLINE</span>
+    <h1>CACHE STORM 2027 — Distributed SQLite &amp; Rate-Limit Defense Sim</h1>
+  </div>
+  <div class="top-actions">
+    <button class="ctrl" id="btnSound">SFX: ON</button>
+    <button class="ctrl" id="btnPause">PAUSE [SPACE]</button>
+    <button class="ctrl primary" id="btnRestart">NEW INCIDENT</button>
+  </div>
+</header>
+
+<section class="hud-grid">
+  <div class="metric">
+    <div class="lbl">SLA Uptime</div>
+    <div class="val" id="mSla">100.0%</div>
+    <div class="bar"><span id="bSla"></span></div>
+  </div>
+  <div class="metric">
+    <div class="lbl">P99 Latency</div>
+    <div class="val" id="mLat">18 ms</div>
+    <div class="bar"><span id="bLat"></span></div>
+  </div>
+  <div class="metric">
+    <div class="lbl">L1 Cache Hit</div>
+    <div class="val" id="mHit">94%</div>
+    <div class="bar"><span id="bHit"></span></div>
+  </div>
+  <div class="metric">
+    <div class="lbl">SQLite WAL Queue</div>
+    <div class="val" id="mWal">42 frm</div>
+    <div class="bar"><span id="bWal"></span></div>
+  </div>
+  <div class="metric">
+    <div class="lbl">Ops Compute</div>
+    <div class="val" id="mOps">100</div>
+    <div class="bar"><span id="bOps"></span></div>
+  </div>
+  <div class="metric">
+    <div class="lbl">Defense Score</div>
+    <div class="val" id="mScore">0</div>
+    <div class="bar"><span id="bScore"></span></div>
+  </div>
+</section>
+
+<main class="main-grid">
+  <section class="stage-card">
+    <div class="wave-banner">
+      <span id="waveLabel">STANDBY — READY FOR INCIDENT SIMULATION</span>
+      <span id="waveTimer">WAVE 0 / 5 · 00s</span>
+    </div>
+    <canvas id="topoCanvas" width="900" height="360"></canvas>
+    <div class="actions-grid" id="actionsGrid"></div>
+
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">CACHE STORM 2027</h2>
+      <div class="grade-pill hidden" id="ovGrade">S</div>
+      <p id="ovBody">
+        Defend a single-node SQLite WAL primary, two Litestream read replicas, and an L1 cache ring against 5 escalating production traffic storms.
+        Deploy Singleflight coalescing, adaptive token-bucket rate limits, stale-while-revalidate, and WAL checkpoints before SLA drops below 50%.
+        Keys <strong>[1]-[6]</strong> trigger defenses; <strong>[SPACE]</strong> pauses.
+      </p>
+      <button class="ctrl primary" id="btnStart">START 5-WAVE INCIDENT</button>
+    </div>
+  </section>
+
+  <aside class="side-col">
+    <div class="panel-box">
+      <div class="panel-title">Packet Telemetry Legend</div>
+      <div class="legend">
+        <div><span class="dot" style="background:#3ef0a5"></span>Legitimate User</div>
+        <div><span class="dot" style="background:#ffb84d"></span>Hot-Key Stampede</div>
+        <div><span class="dot" style="background:#ff4d6d"></span>Botnet Scrape Burst</div>
+        <div><span class="dot" style="background:#b678ff"></span>WAL Write Contention</div>
+      </div>
+    </div>
+
+    <div class="panel-box" style="flex:1">
+      <div class="panel-title">Live SRE Incident Console</div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+
+    <div class="panel-box">
+      <div class="panel-title">SQLite PRAGMA &amp; Edge Status</div>
+      <div id="pragmaStatus" style="font-size:11px; color:var(--muted); line-height:1.5;">
+        journal_mode=WAL · synchronous=NORMAL · busy_timeout=5000ms · cache_size=-64000
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const WAVES = [
+    { name: "Wave 1: Cold Cache Eviction Cliff", duration: 22, rps: 1.0, stampede: 0.32, bot: 0.12, write: 0.15, tip: "Use Stale-While-Revalidate or Singleflight to shield SQLite." },
+    { name: "Wave 2: Viral Hot-Key Thundering Herd", duration: 24, rps: 1.35, stampede: 0.55, bot: 0.15, write: 0.18, tip: "Singleflight Coalesce collapses duplicate cache misses." },
+    { name: "Wave 3: Distributed Botnet Scrape Flood", duration: 25, rps: 1.65, stampede: 0.25, bot: 0.52, write: 0.22, tip: "Activate Token-Bucket Throttle to shed abusive ASNs at edge." },
+    { name: "Wave 4: SQLite WAL Write-Lock Storm", duration: 26, rps: 1.85, stampede: 0.24, bot: 0.20, write: 0.54, tip: "Run WAL Checkpoint & BusyTimeout before frames exceed 1000!" },
+    { name: "Wave 5: Black-Friday Cascading Collapse", duration: 30, rps: 2.30, stampede: 0.42, bot: 0.35, write: 0.40, tip: "Chain Replica Failover + Token-Bucket + Singleflight + Jitter Shed!" }
+  ];
+
+  const DEFENSES = [
+    { id: "singleflight", key: "1", name: "Singleflight Coalesce", cost: 24, dur: 9, cd: 12, desc: "Collapse concurrent hot-key cache misses into 1 origin query." },
+    { id: "ratelimit", key: "2", name: "Token-Bucket Edge Limit", cost: 26, dur: 10, cd: 13, desc: "Drop 82% of botnet scrape bursts at the edge token bucket." },
+    { id: "swr", key: "3", name: "Stale-While-Revalidate", cost: 20, dur: 11, cd: 14, desc: "Serve cached stale JSON during TTL cliffs; +24% hit rate." },
+    { id: "wal", key: "4", name: "WAL Checkpoint + Timeout", cost: 28, dur: 7, cd: 11, desc: "Run TRUNCATE checkpoint & drain 420 queued WAL frames fast." },
+    { id: "jitter", key: "5", name: "Jitter Backoff + Shed", cost: 22, dur: 8, cd: 12, desc: "Smooth traffic spikes and cut P99 tail latency by 40%." },
+    { id: "replica", key: "6", name: "Litestream Replica Shift", cost: 34, dur: 10, cd: 16, desc: "Offload 65% read storms to Read Replicas A & B." }
+  ];
+
+  const NODES = [
+    { id: "edge", label: "EDGE CDN", x: 105, y: 180, color: "#38e8ff" },
+    { id: "bucket", label: "TOKEN BUCKET", x: 295, y: 180, color: "#ffb84d" },
+    { id: "cache", label: "L1 CACHE RING", x: 500, y: 180, color: "#3ef0a5" },
+    { id: "primary", label: "SQLITE WAL", x: 745, y: 115, color: "#b678ff" },
+    { id: "replica", label: "READ REPLICAS", x: 745, y: 255, color: "#38e8ff" }
+  ];
+
+  const canvas = document.getElementById("topoCanvas");
+  const ctx = canvas.getContext("2d");
+  const actionsGrid = document.getElementById("actionsGrid");
+  const logBox = document.getElementById("logBox");
+  const overlay = document.getElementById("overlay");
+  const ovTitle = document.getElementById("ovTitle");
+  const ovGrade = document.getElementById("ovGrade");
+  const ovBody = document.getElementById("ovBody");
+
+  const state = {
+    running: false,
+    paused: false,
+    sound: true,
+    waveIdx: 0,
+    waveElapsed: 0,
+    totalTime: 0,
+    sla: 100.0,
+    latency: 18.0,
+    hitRate: 94.0,
+    walFrames: 40.0,
+    ops: 100.0,
+    score: 0,
+    droppedBots: 0,
+    coalesced: 0,
+    active: {},
+    cooldown: {},
+    packets: [],
+    lastTs: 0,
+    spawnAcc: 0
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type, vol) {
+    if (!state.sound) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur || 0.12));
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + (dur || 0.12));
+    } catch (_e) {
+      /* AudioContext unavailable */
+    }
+  }
+
+  function addLog(msg, cls) {
+    const el = document.createElement("div");
+    el.className = "log-line " + (cls || "log-info");
+    const ts = String(Math.floor(state.totalTime)).padStart(3, "0") + "s";
+    el.textContent = "[" + ts + "] " + msg;
+    logBox.appendChild(el);
+    while (logBox.children.length > 60) {
+      logBox.removeChild(logBox.firstChild);
+    }
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function buildActionButtons() {
+    actionsGrid.innerHTML = "";
+    DEFENSES.forEach(function (d) {
+      const btn = document.createElement("button");
+      btn.className = "def-btn";
+      btn.id = "def_" + d.id;
+      btn.innerHTML =
+        '<div class="head"><span>' + d.name + '</span><span class="key">[' + d.key + ']</span></div>' +
+        '<div class="desc">' + d.desc + '</div>' +
+        '<div class="meta"><span>COST: ' + d.cost + ' OPS</span><span id="st_' + d.id + '">READY</span></div>';
+      btn.addEventListener("click", function () { triggerDefense(d.id); });
+      actionsGrid.appendChild(btn);
+    });
+  }
+
+  function triggerDefense(id) {
+    if (!state.running || state.paused) return;
+    const def = DEFENSES.find(function (x) { return x.id === id; });
+    if (!def) return;
+    if ((state.cooldown[id] || 0) > 0) return;
+    if (state.ops < def.cost) {
+      addLog("Insufficient Ops Compute for " + def.name + " (need " + def.cost + ").", "log-warn");
+      beep(190, 0.1, "sawtooth", 0.04);
+      return;
+    }
+    state.ops -= def.cost;
+    state.active[id] = def.dur;
+    state.cooldown[id] = def.cd;
+    if (id === "wal") {
+      state.walFrames = Math.max(20, state.walFrames - 420);
+      addLog("PRAGMA wal_checkpoint(TRUNCATE) executed — WAL queue flushed.", "log-ok");
+    } else {
+      addLog("Activated " + def.name + " (" + def.dur + "s).", "log-ok");
+    }
+    state.score += 45;
+    beep(560, 0.11, "triangle", 0.05);
+  }
+
+  function resetGame() {
+    state.running = true;
+    state.paused = false;
+    state.waveIdx = 0;
+    state.waveElapsed = 0;
+    state.totalTime = 0;
+    state.sla = 100.0;
+    state.latency = 18.0;
+    state.hitRate = 94.0;
+    state.walFrames = 40.0;
+    state.ops = 100.0;
+    state.score = 0;
+    state.droppedBots = 0;
+    state.coalesced = 0;
+    state.active = {};
+    state.cooldown = {};
+    state.packets = [];
+    state.spawnAcc = 0;
+    logBox.innerHTML = "";
+    overlay.classList.add("hidden");
+    ovGrade.classList.add("hidden");
+    addLog("Incident simulation initialized — " + WAVES[0].name, "log-info");
+    addLog("Tip: " + WAVES[0].tip, "log-warn");
+    beep(440, 0.14, "sine", 0.05);
+  }
+
+  function finishGame(won) {
+    state.running = false;
+    overlay.classList.remove("hidden");
+    ovGrade.classList.remove("hidden");
+    let grade = "F";
+    if (won) {
+      if (state.sla >= 96) grade = "S";
+      else if (state.sla >= 88) grade = "A";
+      else if (state.sla >= 74) grade = "B";
+      else grade = "C";
+    }
+    ovTitle.textContent = won ? "INCIDENT CONTAINED — POST-MORTEM COMPLETE" : "SLA BREACH — CASCADE FAILURE";
+    ovGrade.textContent = "GRADE " + grade;
+    ovGrade.style.color = won ? "#3ef0a5" : "#ff4d6d";
+    ovGrade.style.borderColor = won ? "#3ef0a5" : "#ff4d6d";
+    ovBody.textContent =
+      "Final SLA: " + state.sla.toFixed(1) + "% | Defense Score: " + Math.round(state.score) +
+      " | Bots Rate-Limited: " + state.droppedBots + " | Stampede Queries Coalesced: " + state.coalesced +
+      ". Click below to launch a fresh 5-wave incident drill.";
+    document.getElementById("btnStart").textContent = "RUN ANOTHER INCIDENT";
+    beep(won ? 660 : 140, 0.28, won ? "triangle" : "sawtooth", 0.06);
+  }
+
+  function spawnPacket(wave) {
+    const r = Math.random();
+    let kind = "user";
+    if (r < wave.bot) kind = "bot";
+    else if (r < wave.bot + wave.stampede) kind = "stampede";
+    else if (r < wave.bot + wave.stampede + wave.write) kind = "write";
+
+    const colors = { user: "#3ef0a5", stampede: "#ffb84d", bot: "#ff4d6d", write: "#b678ff" };
+    state.packets.push({
+      kind: kind,
+      color: colors[kind],
+      seg: 0,
+      t: 0,
+      speed: 1.35 + Math.random() * 0.75,
+      targetReplica: false,
+      dead: false
+    });
+  }
+
+  function updateSim(dt) {
+    if (!state.running || state.paused) return;
+    const wave = WAVES[state.waveIdx];
+    state.totalTime += dt;
+    state.waveElapsed += dt;
+
+    // Regenerate Ops Compute
+    state.ops = Math.min(100.0, state.ops + dt * 7.8);
+
+    // Tick active durations & cooldowns
+    DEFENSES.forEach(function (d) {
+      if ((state.active[d.id] || 0) > 0) state.active[d.id] = Math.max(0, state.active[d.id] - dt);
+      if ((state.cooldown[d.id] || 0) > 0) state.cooldown[d.id] = Math.max(0, state.cooldown[d.id] - dt);
+    });
+
+    const hasSF = (state.active.singleflight || 0) > 0;
+    const hasRL = (state.active.ratelimit || 0) > 0;
+    const hasSWR = (state.active.swr || 0) > 0;
+    const hasWAL = (state.active.wal || 0) > 0;
+    const hasJit = (state.active.jitter || 0) > 0;
+    const hasRep = (state.active.replica || 0) > 0;
+
+    // Spawn packets
+    state.spawnAcc += dt * (7.5 * wave.rps);
+    while (state.spawnAcc >= 1.0) {
+      state.spawnAcc -= 1.0;
+      if (state.packets.length < 120) spawnPacket(wave);
+    }
+
+    // Advance packets across nodes
+    let originReadLoad = 0;
+    let originWriteLoad = 0;
+    for (let i = state.packets.length - 1; i >= 0; i--) {
+      const p = state.packets[i];
+      p.t += dt * p.speed;
+      if (p.t >= 1.0) {
+        p.t = 0;
+        p.seg += 1;
+        if (p.seg === 1 && p.kind === "bot" && hasRL && Math.random() < 0.82) {
+          state.droppedBots += 1;
+          state.score += 3;
+          p.dead = true;
+        } else if (p.seg === 2) {
+          if (p.kind === "stampede" && hasSF && Math.random() < 0.72) {
+            state.coalesced += 1;
+            state.score += 4;
+            p.dead = true;
+          } else if (p.kind === "user" && Math.random() < (hasSWR ? 0.92 : 0.72)) {
+            state.score += 1;
+            p.dead = true;
+          } else if (p.kind !== "write" && hasRep && Math.random() < 0.65) {
+            p.targetReplica = true;
+          }
+        } else if (p.seg >= 3) {
+          if (p.kind === "write") originWriteLoad += 1;
+          else if (!p.targetReplica) originReadLoad += 1;
+          p.dead = true;
+        }
+      }
+      if (p.dead) state.packets.splice(i, 1);
+    }
+
+    // Compute cache hit rate, WAL queue, P99 latency & SLA
+    let targetHit = 94 - wave.stampede * 42 - wave.bot * 18;
+    if (hasSWR) targetHit += 24;
+    if (hasSF) targetHit += 18;
+    if (hasRL) targetHit += 10;
+    targetHit = Math.max(25, Math.min(99, targetHit));
+    state.hitRate += (targetHit - state.hitRate) * Math.min(1, dt * 2.5);
+
+    const walInflow = (wave.write * wave.rps * 58) + originWriteLoad * 14;
+    const walDrain = hasWAL ? 125 : 44;
+    state.walFrames = Math.max(12, Math.min(1800, state.walFrames + (walInflow - walDrain) * dt));
+
+    let targetLat = 16 + (100 - state.hitRate) * 4.5 + (state.walFrames * 0.24) + originReadLoad * 6;
+    if (hasJit) targetLat *= 0.60;
+    if (hasRep) targetLat *= 0.76;
+    state.latency += (targetLat - state.latency) * Math.min(1, dt * 3.0);
+
+    // SLA pressure when latency > 220ms or WAL frames > 900
+    if (state.latency > 220 || state.walFrames > 900) {
+      const dmg = ((Math.max(0, state.latency - 220) / 140) + (Math.max(0, state.walFrames - 900) / 450)) * dt * 2.6;
+      state.sla = Math.max(0, state.sla - dmg);
+    } else {
+      state.sla = Math.min(100, state.sla + dt * 0.45);
+      state.score += dt * 12;
+    }
+
+    if (state.sla <= 50.0) {
+      addLog("CRITICAL: SLA dropped below 50% threshold — SQLite origin saturated!", "log-crit");
+      finishGame(false);
+      return;
+    }
+
+    if (state.waveElapsed >= wave.duration) {
+      state.score += 250;
+      if (state.waveIdx + 1 >= WAVES.length) {
+        addLog("ALL 5 WAVES DEFENDED! Production cluster stabilized.", "log-ok");
+        finishGame(true);
+        return;
+      }
+      state.waveIdx += 1;
+      state.waveElapsed = 0;
+      const nxt = WAVES[state.waveIdx];
+      addLog("ESCALATION -> " + nxt.name, "log-crit");
+      addLog("Tip: " + nxt.tip, "log-warn");
+      beep(330, 0.18, "sawtooth", 0.05);
+    }
+  }
+
+  function renderCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle telemetry grid
+    ctx.strokeStyle = "#111f33";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 45) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 45) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    // Topology links
+    const links = [[0, 1], [1, 2], [2, 3], [2, 4]];
+    links.forEach(function (pair) {
+      const a = NODES[pair[0]], b = NODES[pair[1]];
+      ctx.strokeStyle = "#243b5a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    });
+
+    // Active defense shields
+    if ((state.active.ratelimit || 0) > 0) drawRing(NODES[1], "#ffb84d");
+    if ((state.active.singleflight || 0) > 0 || (state.active.swr || 0) > 0) drawRing(NODES[2], "#3ef0a5");
+    if ((state.active.wal || 0) > 0) drawRing(NODES[3], "#b678ff");
+    if ((state.active.replica || 0) > 0) drawRing(NODES[4], "#38e8ff");
+
+    // Packets
+    state.packets.forEach(function (p) {
+      let a = NODES[0], b = NODES[1];
+      if (p.seg === 1) { a = NODES[1]; b = NODES[2]; }
+      else if (p.seg >= 2) { a = NODES[2]; b = p.targetReplica ? NODES[4] : NODES[3]; }
+      const px = a.x + (b.x - a.x) * p.t;
+      const py = a.y + (b.y - a.y) * p.t + Math.sin(p.t * Math.PI) * (p.kind === "bot" ? -14 : 10);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(px, py, p.kind === "write" ? 5 : 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Draw nodes
+    NODES.forEach(function (n) {
+      ctx.fillStyle = "#0e1929";
+      ctx.strokeStyle = n.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(n.x - 68, n.y - 30, 136, 60, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e6f1ff";
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(n.label, n.x, n.y + 4);
+    });
+  }
+
+  function drawRing(node, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.roundRect(node.x - 78, node.y - 40, 156, 80, 14);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function updateHUD() {
+    document.getElementById("mSla").textContent = state.sla.toFixed(1) + "%";
+    document.getElementById("mLat").textContent = Math.round(state.latency) + " ms";
+    document.getElementById("mHit").textContent = Math.round(state.hitRate) + "%";
+    document.getElementById("mWal").textContent = Math.round(state.walFrames) + " frm";
+    document.getElementById("mOps").textContent = Math.round(state.ops);
+    document.getElementById("mScore").textContent = Math.round(state.score);
+
+    setBar("bSla", state.sla, state.sla > 80 ? "#3ef0a5" : (state.sla > 65 ? "#ffb84d" : "#ff4d6d"));
+    setBar("bLat", Math.min(100, state.latency / 4), state.latency < 140 ? "#3ef0a5" : (state.latency < 220 ? "#ffb84d" : "#ff4d6d"));
+    setBar("bHit", state.hitRate, state.hitRate > 75 ? "#3ef0a5" : "#ffb84d");
+    setBar("bWal", Math.min(100, state.walFrames / 12), state.walFrames < 600 ? "#38e8ff" : (state.walFrames < 950 ? "#ffb84d" : "#ff4d6d"));
+    setBar("bOps", state.ops, "#38e8ff");
+    setBar("bScore", Math.min(100, state.score / 25), "#b678ff");
+
+    const wave = WAVES[state.waveIdx];
+    const rem = Math.max(0, Math.ceil(wave.duration - state.waveElapsed));
+    document.getElementById("waveLabel").textContent = state.running ? wave.name : "STANDBY — CACHE STORM 2027";
+    document.getElementById("waveTimer").textContent = "WAVE " + (state.waveIdx + 1) + " / " + WAVES.length + " · " + rem + "s LEFT";
+
+    DEFENSES.forEach(function (d) {
+      const btn = document.getElementById("def_" + d.id);
+      const st = document.getElementById("st_" + d.id);
+      const act = state.active[d.id] || 0;
+      const cd = state.cooldown[d.id] || 0;
+      btn.classList.toggle("active", act > 0);
+      btn.disabled = !state.running || state.paused || cd > 0 || state.ops < d.cost;
+      if (act > 0) st.textContent = "ACTIVE " + Math.ceil(act) + "s";
+      else if (cd > 0) st.textContent = "CD " + Math.ceil(cd) + "s";
+      else st.textContent = "READY";
+    });
+  }
+
+  function setBar(id, pct, color) {
+    const el = document.getElementById(id);
+    el.style.width = Math.max(2, Math.min(100, pct)) + "%";
+    el.style.background = color;
+  }
+
+  function loop(ts) {
+    if (!state.lastTs) state.lastTs = ts;
+    const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+    updateSim(dt);
+    renderCanvas();
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById("btnStart").addEventListener("click", resetGame);
+  document.getElementById("btnRestart").addEventListener("click", resetGame);
+  document.getElementById("btnPause").addEventListener("click", function () {
+    if (!state.running) return;
+    state.paused = !state.paused;
+    this.textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+  });
+  document.getElementById("btnSound").addEventListener("click", function () {
+    state.sound = !state.sound;
+    this.textContent = state.sound ? "SFX: ON" : "SFX: OFF";
+  });
+  window.addEventListener("keydown", function (e) {
+    if (e.code === "Space") {
+      e.preventDefault();
+      document.getElementById("btnPause").click();
+      return;
+    }
+    const def = DEFENSES.find(function (x) { return x.key === e.key; });
+    if (def) triggerDefense(def.id);
+  });
+
+  buildActionButtons();
+  renderCanvas();
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
