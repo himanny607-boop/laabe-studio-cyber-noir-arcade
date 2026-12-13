@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 71,
+  "totalGames": 72,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -785,6 +785,17 @@
       "url": "games/itch71/index.html",
       "cover": "games/itch71/cover.png",
       "sizeKb": 30.4
+    },
+    {
+      "num": 72,
+      "code": "ITCH72",
+      "slug": "itch72",
+      "title": "SOC2 BREACH AUDIT 2027 — Compliance Incident Response Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "Offline SOC 2 Type II compliance & incident-response defense sim — command 6 live AICPA Trust Services controls (CC6.1 OIDC Access, CC6.6 Edge WAF/mTLS, CC7.2 SIEM Detection, CC7.3 Incident Containment, CC8.1 CI/CD Change Control & A1.2 KMS/WORM DR Vault) across 6 escalating breach waves up to a Zero-Day Auditor Red-Team Boss Drill, sealing an immutable SHA-256 evidence chain under a 72h breach SLA (zero CDN).",
+      "url": "games/itch72/index.html",
+      "cover": "games/itch72/cover.png",
+      "sizeKb": 26.7
     }
   ]
 }

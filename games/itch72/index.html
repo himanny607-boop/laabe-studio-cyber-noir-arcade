@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC2 BREACH AUDIT 2027 — Compliance Incident Response Sim</title>
+<style>
+:root {
+  --bg: #080d17;
+  --panel: #0f1727;
+  --panel2: #152136;
+  --border: #223556;
+  --text: #e6eefc;
+  --muted: #8fa6c9;
+  --cyan: #38bdf8;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --purple: #a78bfa;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Menlo, Consolas, monospace;
+  background: radial-gradient(circle at top right, #11223d 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: rgba(10, 17, 30, 0.94);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.badge {
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  color: #04101d;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.6px;
+}
+h1 { font-size: 18px; letter-spacing: 0.4px; }
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.stat b { font-size: 14px; margin-left: 4px; }
+.stat.ok b { color: var(--green); }
+.stat.warn b { color: var(--amber); }
+.stat.danger b { color: var(--red); }
+.stat.info b { color: var(--cyan); }
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+  padding: 14px 20px 20px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 960px) {
+  main { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--cyan);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.ctrl {
+  background: var(--panel2);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+  position: relative;
+}
+.ctrl:hover { transform: translateY(-2px); border-color: var(--cyan); }
+.ctrl.selected { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+.ctrl.alert { border-color: var(--red); background: #26131c; animation: pulseRed 1.2s infinite; }
+.ctrl.warn { border-color: var(--amber); background: #251e11; }
+.ctrl.sealed { border-color: var(--green); background: #0e241f; }
+@keyframes pulseRed {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.45); }
+  50% { box-shadow: 0 0 14px 2px rgba(248, 113, 113, 0.7); }
+}
+.ctrl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.ctrl-code { font-weight: 800; color: var(--cyan); font-size: 13px; }
+.ctrl-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #172742;
+}
+.ctrl.alert .ctrl-status { background: #7f1d1d; color: #fecaca; }
+.ctrl.warn .ctrl-status { background: #78350f; color: #fde68a; }
+.ctrl.sealed .ctrl-status { background: #064e3b; color: #a7f3d0; }
+.ctrl-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.ctrl-detail { font-size: 11px; color: var(--muted); min-height: 30px; line-height: 1.35; }
+.bar-wrap { height: 7px; background: #0a1220; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+.bar-fill { height: 100%; background: var(--green); transition: width 0.2s; }
+.ctrl.warn .bar-fill { background: var(--amber); }
+.ctrl.alert .bar-fill { background: var(--red); }
+
+.playbook {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+button.act {
+  background: #142642;
+  color: var(--text);
+  border: 1px solid #2b4772;
+  border-radius: 8px;
+  padding: 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, border-color 0.15s;
+}
+button.act:hover:not(:disabled) { background: #1d365c; border-color: var(--cyan); }
+button.act:disabled { opacity: 0.45; cursor: not-allowed; }
+.act-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--cyan); margin-bottom: 3px; }
+.act-desc { font-size: 11px; color: var(--muted); }
+
+.incident-box {
+  background: #101b2e;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.incident-box h3 { font-size: 13px; color: var(--amber); margin-bottom: 6px; }
+.clue { color: #c7ddff; margin-bottom: 6px; }
+.hash-chain {
+  font-size: 11px;
+  color: var(--green);
+  background: #07131c;
+  border: 1px solid #163a37;
+  padding: 8px;
+  border-radius: 6px;
+  word-break: break-all;
+}
+.log {
+  flex: 1;
+  min-height: 190px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #070c16;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.log-entry { margin-bottom: 5px; border-bottom: 1px dashed #162238; padding-bottom: 4px; }
+.log-entry.good { color: var(--green); }
+.log-entry.bad { color: var(--red); }
+.log-entry.warn { color: var(--amber); }
+.log-entry.sys { color: var(--cyan); }
+
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+button.ctrl-btn {
+  background: #1e293b;
+  color: var(--text);
+  border: 1px solid #334155;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+button.ctrl-btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+button.ctrl-btn:hover { filter: brightness(1.15); }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 16, 0.84);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+  padding: 16px;
+}
+.modal {
+  background: #0e182b;
+  border: 1px solid #38bdf8;
+  border-radius: 14px;
+  max-width: 580px;
+  width: 100%;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+.modal h2 { color: var(--cyan); margin-bottom: 10px; font-size: 20px; }
+.modal p { font-size: 13px; color: #cbd5e1; line-height: 1.55; margin-bottom: 10px; }
+.modal ul { margin: 8px 0 16px 18px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.hidden { display: none !important; }
+footer {
+  text-align: center;
+  padding: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">SOC 2 TYPE II · 2027</span>
+    <h1>SOC2 BREACH AUDIT 2027 — Compliance Incident Response Sim</h1>
+  </div>
+  <div class="hud">
+    <div class="stat info">WAVE <b id="hud-wave">1 / 6</b></div>
+    <div class="stat ok">AUDIT SCORE <b id="hud-score">100</b></div>
+    <div class="stat warn">BUDGET (AP) <b id="hud-ap">12</b></div>
+    <div class="stat danger">72H SLA <b id="hud-sla">72h</b></div>
+    <div class="stat info">MTTR <b id="hud-mttr">0s</b></div>
+    <button class="ctrl-btn" id="btn-sound" title="Toggle WebAudio SFX">SFX: ON</button>
+    <button class="ctrl-btn primary" id="btn-restart">NEW AUDIT</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>AICPA Trust Services Criteria — Live Control Matrix</span>
+      <span id="selected-label">Click a compromised control to inspect</span>
+    </div>
+    <div class="controls-grid" id="controls-grid"></div>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>Incident Response Playbook (Keys 1-6)</span>
+      <span>Match exact remediation to stop breach + preserve evidence</span>
+    </div>
+    <div class="playbook" id="playbook"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>Active Forensic Telemetry &amp; Audit Evidence</span>
+      <span id="wave-status">STANDBY</span>
+    </div>
+    <div class="incident-box" id="incident-box">
+      <h3>Awaiting Audit Briefing</h3>
+      <p class="clue">Select a control node on the left to inspect its anomaly signature, impacted Trust Service Criteria, and required containment action.</p>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">IMMUTABLE SHA-256 EVIDENCE CHAIN HEAD</div>
+      <div class="hash-chain" id="hash-chain">GENESIS::0000000000000000000000000000000000000000000000000000000000000000</div>
+    </div>
+    <div class="card-title">
+      <span>SOC 2 Incident Timeline Log</span>
+      <span id="resolved-count">0 Resolved</span>
+    </div>
+    <div class="log" id="audit-log"></div>
+  </section>
+</main>
+
+<footer>
+  SOC2 BREACH AUDIT 2027 · Laabe Studio / QuanTong Master Inc · 100% Offline Single-File HTML5 · Zero Telemetry · Zero External Assets
+</footer>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">SOC2 BREACH AUDIT 2027</h2>
+    <div id="modal-body">
+      <p>You are the Principal Compliance Incident Commander defending a multi-region cloud SaaS during a live <b>SOC 2 Type II</b> external audit window.</p>
+      <p>Across <b>6 escalating breach waves</b>, adversaries trigger control drifts across <b>CC6.1, CC6.6, CC7.2, CC7.3, CC8.1, and A1.2</b>. Every wrong containment move burns Action Points (AP) and risks an audit qualification.</p>
+      <ul>
+        <li><b>Step 1:</b> Click any flashing RED/AMBER control node to inspect its forensic telemetry clue.</li>
+        <li><b>Step 2:</b> Execute the matching Containment Playbook action (or press keys <b>1-6</b>).</li>
+        <li><b>Step 3:</b> Snapshot immutable evidence before the 72-hour breach SLA expires to preserve your Unqualified SOC 2 Opinion.</li>
+      </ul>
+    </div>
+    <div class="toolbar">
+      <button class="ctrl-btn primary" id="btn-start">BEGIN LIVE AUDIT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const CONTROLS = [
+    { id: "CC6.1", name: "Logical Access & OIDC", desc: "Identity federation, MFA enforcement, short-lived credentials" },
+    { id: "CC6.6", name: "Edge WAF & Boundary", desc: "Zero-trust ingress, mTLS routing, DDoS & bot mitigation" },
+    { id: "CC7.2", name: "SIEM Anomaly Detection", desc: "Real-time audit log ingestion, exfiltration telemetry" },
+    { id: "CC7.3", name: "Incident Containment", desc: "Workload isolation, forensic snapshot & regulator notice" },
+    { id: "CC8.1", name: "Change Management CI", desc: "Signed commits, dual-review PR gates, artifact provenance" },
+    { id: "A1.2",  name: "KMS & DR Backup Vault", desc: "Immutable WORM backups, envelope encryption key rotation" }
+  ];
+
+  const ACTIONS = [
+    { key: "1", id: "REVOKE_OIDC", name: "Revoke OIDC & Enforce MFA", cost: 2, desc: "Invalidates leaked JWT/STS tokens & locks IAM role." },
+    { key: "2", id: "EDGE_WAF_LOCK", name: "Deploy Edge WAF + mTLS Rule", cost: 2, desc: "Blocks credential-stuffing & unsigned edge bypass traffic." },
+    { key: "3", id: "SNAPSHOT_HASH", name: "Snapshot WORM Evidence Hash", cost: 2, desc: "Seals immutable SIEM logs into SHA-256 chain before tampering." },
+    { key: "4", id: "ISOLATE_POD", name: "Quarantine Pod & Notify 72h", cost: 3, desc: "Cuts lateral egress & drafts regulator breach notification." },
+    { key: "5", id: "ROLLBACK_CI", name: "Rollback Unsigned CI Deploy", cost: 2, desc: "Reverts unapproved PR build & enforces SLSA provenance." },
+    { key: "6", id: "ROTATE_KMS", name: "Rotate KMS & Verify WORM DR", cost: 3, desc: "Cycles compromised DEK/KEK & validates immutable backup." }
+  ];
+
+  const WAVES = [
+    {
+      title: "Wave 1 — Stolen Developer OIDC Token",
+      brief: "CI runner leaked a temporary federation token targeting production IAM.",
+      threats: [
+        { ctrl: "CC6.1", sev: "alert", req: "REVOKE_OIDC", clue: "Anomalous STS AssumeRoleWithWebIdentity from unrecognized ASN without hardware MFA claim.", dmg: 7 },
+        { ctrl: "CC7.2", sev: "warn", req: "SNAPSHOT_HASH", clue: "SIEM ingestion buffer shows gap risk; seal current CloudTrail window into immutable hash chain.", dmg: 4 }
+      ]
+    },
+    {
+      title: "Wave 2 — Edge WAF Bypass & Unsigned Hotfix",
+      brief: "Attacker probes origin IP directly while an unreviewed emergency patch hits prod.",
+      threats: [
+        { ctrl: "CC6.6", sev: "alert", req: "EDGE_WAF_LOCK", clue: "Direct origin HTTP requests bypassing Cloudflare/Edge WAF without valid client mTLS cert.", dmg: 8 },
+        { ctrl: "CC8.1", sev: "alert", req: "ROLLBACK_CI", clue: "Deployment sha-9f31c pushed to production bypassing 2-person approval and GPG signature check.", dmg: 7 }
+      ]
+    },
+    {
+      title: "Wave 3 — Lateral Container Breakout",
+      brief: "Compromised worker pod attempts metadata exfiltration and KMS key export.",
+      threats: [
+        { ctrl: "CC7.3", sev: "alert", req: "ISOLATE_POD", clue: "Pod payments-worker-7b scanning internal VPC subnets; potential PII exposure triggering 72h clock.", dmg: 9 },
+        { ctrl: "A1.2",  sev: "warn", req: "ROTATE_KMS", clue: "Unusual KMS Decrypt bursts detected on tenant-vault-key; envelope rotation required.", dmg: 6 }
+      ]
+    },
+    {
+      title: "Wave 4 — Multi-Vector Audit Tampering",
+      brief: "Adversary tries to scrub audit trails while replaying stolen API credentials.",
+      threats: [
+        { ctrl: "CC7.2", sev: "alert", req: "SNAPSHOT_HASH", clue: "DeleteLogStream API calls attempted against production SIEM sink! Preserve evidence immediately.", dmg: 9 },
+        { ctrl: "CC6.1", sev: "alert", req: "REVOKE_OIDC", clue: "Service account token replayed across 4 regions outside allowed IP CIDR boundary.", dmg: 8 },
+        { ctrl: "CC6.6", sev: "warn", req: "EDGE_WAF_LOCK", clue: "Bot swarm enumerating GraphQL introspection endpoint at 14k req/s.", dmg: 6 }
+      ]
+    },
+    {
+      title: "Wave 5 — Supply-Chain Poisoning & Ransom Probe",
+      brief: "Malicious build dependency attempts backup deletion and unauthorized config drift.",
+      threats: [
+        { ctrl: "CC8.1", sev: "alert", req: "ROLLBACK_CI", clue: "Unsigned container digest drifted from approved SBOM manifest in release pipeline.", dmg: 9 },
+        { ctrl: "A1.2",  sev: "alert", req: "ROTATE_KMS", clue: "Snapshot retention policy tamper probe detected on disaster-recovery S3 Object Lock vault.", dmg: 9 },
+        { ctrl: "CC7.3", sev: "warn", req: "ISOLATE_POD", clue: "Egress spike to unknown C2 relay from analytics-batch container.", dmg: 7 }
+      ]
+    },
+    {
+      title: "Wave 6 (FINAL BOSS) — Zero-Day Auditor Stress Test",
+      brief: "External CPA auditor initiates simultaneous red-team breach drill across all 4 core pillars!",
+      threats: [
+        { ctrl: "CC6.1", sev: "alert", req: "REVOKE_OIDC", clue: "Cross-account privilege escalation chain via wildcard PassRole.", dmg: 10 },
+        { ctrl: "CC6.6", sev: "alert", req: "EDGE_WAF_LOCK", clue: "HTTP/2 rapid-reset zero-day bypassing edge rate limiter.", dmg: 10 },
+        { ctrl: "CC7.2", sev: "alert", req: "SNAPSHOT_HASH", clue: "Auditor demands cryptographic proof of unbroken log chain within 15 seconds.", dmg: 10 },
+        { ctrl: "A1.2",  sev: "alert", req: "ROTATE_KMS", clue: "Simulated master-key compromise requires instant KMS rotation and WORM verification.", dmg: 10 }
+      ]
+    }
+  ];
+
+  const state = {
+    running: false,
+    soundOn: true,
+    waveIdx: 0,
+    score: 100,
+    ap: 14,
+    slaHours: 72,
+    elapsedSec: 0,
+    resolvedTotal: 0,
+    wrongMoves: 0,
+    selectedCtrl: null,
+    activeThreats: {},
+    health: {},
+    chainHash: "0000000000000000000000000000000000000000000000000000000000000000",
+    timerId: null
+  };
+
+  let audioCtx = null;
+
+  function beep(freq, dur, type) {
+    if (!state.soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_e) {}
+  }
+
+  function deterministicHash(seed) {
+    let h1 = 0xdeadbeef ^ seed.length;
+    let h2 = 0x41c6ce57 ^ seed.length;
+    for (let i = 0; i < seed.length; i++) {
+      const ch = seed.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    let out = "";
+    for (let k = 0; k < 8; k++) {
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      out += ((h1 >>> 0).toString(16).padStart(8, "0"));
+    }
+    return out;
+  }
+
+  function log(msg, cls) {
+    const el = document.getElementById("audit-log");
+    const div = document.createElement("div");
+    div.className = "log-entry " + (cls || "");
+    const ts = String(state.elapsedSec).padStart(3, "0") + "s";
+    div.textContent = "[" + ts + "] " + msg;
+    el.prepend(div);
+  }
+
+  function initGame() {
+    if (state.timerId) clearInterval(state.timerId);
+    state.running = true;
+    state.waveIdx = 0;
+    state.score = 100;
+    state.ap = 14;
+    state.slaHours = 72;
+    state.elapsedSec = 0;
+    state.resolvedTotal = 0;
+    state.wrongMoves = 0;
+    state.selectedCtrl = null;
+    state.activeThreats = {};
+    state.health = {};
+    for (const c of CONTROLS) state.health[c.id] = 100;
+    state.chainHash = deterministicHash("SOC2-2027-GENESIS-AUDIT");
+    document.getElementById("audit-log").innerHTML = "";
+    document.getElementById("modal").classList.add("hidden");
+    log("SOC 2 Type II Live Audit initialized. Evidence chain sealed.", "sys");
+    loadWave(0);
+    state.timerId = setInterval(tick, 1000);
+    render();
+  }
+
+  function loadWave(idx) {
+    state.waveIdx = idx;
+    const w = WAVES[idx];
+    state.activeThreats = {};
+    for (const t of w.threats) {
+      state.activeThreats[t.ctrl] = Object.assign({}, t);
+    }
+    state.ap = Math.min(20, state.ap + 6);
+    state.selectedCtrl = w.threats[0].ctrl;
+    log("ALERT: " + w.title + " — " + w.brief, "warn");
+    beep(520, 0.14, "triangle");
+    render();
+  }
+
+  function tick() {
+    if (!state.running) return;
+    state.elapsedSec += 1;
+    if (state.elapsedSec % 2 === 0) {
+      state.ap = Math.min(20, state.ap + 1);
+    }
+    const keys = Object.keys(state.activeThreats);
+    if (keys.length > 0) {
+      state.slaHours = Math.max(0, +(state.slaHours - 0.5).toFixed(1));
+      let totalPenalty = 0;
+      for (const cid of keys) {
+        const thr = state.activeThreats[cid];
+        state.health[cid] = Math.max(0, state.health[cid] - (thr.dmg * 0.45));
+        if (state.health[cid] <= 25) totalPenalty += 1;
+      }
+      if (totalPenalty > 0) {
+        state.score = Math.max(0, state.score - totalPenalty);
+      }
+      if (state.score <= 0 || state.slaHours <= 0) {
+        finishGame(false);
+        return;
+      }
+    }
+    render();
+  }
+
+  function executeAction(actionId) {
+    if (!state.running) return;
+    const act = ACTIONS.find(function(a) { return a.id === actionId; });
+    if (!act) return;
+    if (!state.selectedCtrl) {
+      log("Select a Trust Services control node first.", "warn");
+      return;
+    }
+    if (state.ap < act.cost) {
+      log("Insufficient AP (" + state.ap + " < " + act.cost + "). Wait 2s for AP recharge.", "warn");
+      beep(200, 0.1, "sawtooth");
+      return;
+    }
+    const thr = state.activeThreats[state.selectedCtrl];
+    if (!thr) {
+      log(state.selectedCtrl + " is already healthy. No action required.", "sys");
+      return;
+    }
+
+    state.ap -= act.cost;
+    if (thr.req === act.id) {
+      delete state.activeThreats[state.selectedCtrl];
+      state.health[state.selectedCtrl] = Math.min(100, state.health[state.selectedCtrl] + 28);
+      state.resolvedTotal += 1;
+      state.score = Math.min(100, state.score + 2);
+      state.chainHash = deterministicHash(state.chainHash + ":" + state.selectedCtrl + ":" + act.id + ":" + state.elapsedSec);
+      log("CONTAINED [" + state.selectedCtrl + "] via " + act.name + " | Evidence SHA-256 appended.", "good");
+      beep(780, 0.12, "sine");
+
+      const remaining = Object.keys(state.activeThreats);
+      if (remaining.length > 0) {
+        state.selectedCtrl = remaining[0];
+      } else if (state.waveIdx + 1 < WAVES.length) {
+        log("Wave " + (state.waveIdx + 1) + " cleared! Preparing next audit vector...", "sys");
+        setTimeout(function() {
+          if (state.running) loadWave(state.waveIdx + 1);
+        }, 650);
+      } else {
+        finishGame(true);
+        return;
+      }
+    } else {
+      state.wrongMoves += 1;
+      state.score = Math.max(0, state.score - 6);
+      state.health[state.selectedCtrl] = Math.max(0, state.health[state.selectedCtrl] - 8);
+      log("MISMATCH on [" + state.selectedCtrl + "]: " + act.name + " did not mitigate root cause (-6 Audit Score).", "bad");
+      beep(180, 0.18, "sawtooth");
+      if (state.score <= 0) {
+        finishGame(false);
+        return;
+      }
+    }
+    render();
+  }
+
+  function finishGame(won) {
+    state.running = false;
+    if (state.timerId) clearInterval(state.timerId);
+    const modal = document.getElementById("modal");
+    const title = document.getElementById("modal-title");
+    const body = document.getElementById("modal-body");
+    const grade = state.score >= 92 ? "UNQUALIFIED CLEAN OPINION (A+)" : (state.score >= 78 ? "UNQUALIFIED WITH OBSERVATIONS (A)" : "QUALIFIED OPINION (B)");
+    if (won) {
+      beep(880, 0.25, "triangle");
+      title.textContent = "SOC 2 TYPE II AUDIT PASSED — " + grade;
+      body.innerHTML =
+        "<p>All 6 breach waves contained with intact cryptographic evidence chain!</p>" +
+        "<ul>" +
+        "<li><b>Final Audit Score:</b> " + state.score + " / 100</li>" +
+        "<li><b>Incidents Resolved:</b> " + state.resolvedTotal + " | Misconfigurations: " + state.wrongMoves + "</li>" +
+        "<li><b>Total MTTR Window:</b> " + state.elapsedSec + "s | Remaining SLA: " + state.slaHours + "h</li>" +
+        "<li><b>Final Evidence Root:</b> <code>" + state.chainHash.slice(0, 32) + "...</code></li>" +
+        "</ul>";
+    } else {
+      beep(140, 0.35, "sawtooth");
+      title.textContent = "AUDIT ADVERSE OPINION — COMPLIANCE BREACH";
+      body.innerHTML =
+        "<p>Unmitigated control failures exhausted either the 72-hour breach SLA or Audit Integrity Score.</p>" +
+        "<ul>" +
+        "<li><b>Reached Wave:</b> " + (state.waveIdx + 1) + " / " + WAVES.length + "</li>" +
+        "<li><b>Incidents Resolved:</b> " + state.resolvedTotal + " | Wrong Moves: " + state.wrongMoves + "</li>" +
+        "</ul>";
+    }
+    document.getElementById("btn-start").textContent = "RUN NEW AUDIT SIMULATION";
+    modal.classList.remove("hidden");
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-wave").textContent = (state.waveIdx + 1) + " / " + WAVES.length;
+    document.getElementById("hud-score").textContent = Math.round(state.score);
+    document.getElementById("hud-ap").textContent = state.ap;
+    document.getElementById("hud-sla").textContent = state.slaHours + "h";
+    document.getElementById("hud-mttr").textContent = state.elapsedSec + "s";
+    document.getElementById("resolved-count").textContent = state.resolvedTotal + " Resolved";
+    document.getElementById("hash-chain").textContent = "SHA256::" + state.chainHash;
+    document.getElementById("wave-status").textContent = WAVES[state.waveIdx] ? WAVES[state.waveIdx].title : "COMPLETE";
+
+    const grid = document.getElementById("controls-grid");
+    grid.innerHTML = "";
+    for (const c of CONTROLS) {
+      const thr = state.activeThreats[c.id];
+      const div = document.createElement("div");
+      const cls = ["ctrl"];
+      if (state.selectedCtrl === c.id) cls.push("selected");
+      if (thr) cls.push(thr.sev);
+      else cls.push("sealed");
+      div.className = cls.join(" ");
+      const hp = Math.round(state.health[c.id] || 0);
+      div.innerHTML =
+        "<div class='ctrl-head'><span class='ctrl-code'>" + c.id + "</span>" +
+        "<span class='ctrl-status'>" + (thr ? (thr.sev === "alert" ? "BREACH" : "DRIFT") : "SEALED") + "</span></div>" +
+        "<div class='ctrl-name'>" + c.name + "</div>" +
+        "<div class='ctrl-detail'>" + (thr ? thr.clue : c.desc) + "</div>" +
+        "<div class='bar-wrap'><div class='bar-fill' style='width:" + hp + "%'></div></div>";
+      div.onclick = function() {
+        state.selectedCtrl = c.id;
+        render();
+      };
+      grid.appendChild(div);
+    }
+
+    const pb = document.getElementById("playbook");
+    pb.innerHTML = "";
+    for (const a of ACTIONS) {
+      const btn = document.createElement("button");
+      btn.className = "act";
+      btn.disabled = !state.running || state.ap < a.cost;
+      btn.innerHTML =
+        "<div class='act-top'><span>[" + a.key + "] " + a.name + "</span><span>-" + a.cost + " AP</span></div>" +
+        "<div class='act-desc'>" + a.desc + "</div>";
+      btn.onclick = function() { executeAction(a.id); };
+      pb.appendChild(btn);
+    }
+
+    const sel = state.selectedCtrl;
+    const selLabel = document.getElementById("selected-label");
+    const box = document.getElementById("incident-box");
+    if (sel) {
+      const ctrlObj = CONTROLS.find(function(x) { return x.id === sel; });
+      const thr = state.activeThreats[sel];
+      selLabel.textContent = "Inspecting: " + sel + " (" + ctrlObj.name + ")";
+      if (thr) {
+        box.innerHTML =
+          "<h3>ACTIVE INCIDENT ON " + sel + " — " + ctrlObj.name + "</h3>" +
+          "<p class='clue'><b>Forensic Telemetry:</b> " + thr.clue + "</p>" +
+          "<p style='color:#93c5fd;font-size:11px;'>Choose the matching Playbook Action [1-6] to contain this drift and append immutable audit proof.</p>";
+      } else {
+        box.innerHTML =
+          "<h3 style='color:var(--green);'>" + sel + " — CONTROL VERIFIED &amp; SEALED</h3>" +
+          "<p class='clue'>" + ctrlObj.desc + ". No active anomalies detected on this trust criterion.</p>";
+      }
+    }
+  }
+
+  document.getElementById("btn-start").onclick = initGame;
+  document.getElementById("btn-restart").onclick = initGame;
+  document.getElementById("btn-sound").onclick = function() {
+    state.soundOn = !state.soundOn;
+    this.textContent = "SFX: " + (state.soundOn ? "ON" : "OFF");
+  };
+  document.addEventListener("keydown", function(e) {
+    if (!state.running) return;
+    const act = ACTIONS.find(function(a) { return a.key === e.key; });
+    if (act) executeAction(act.id);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
