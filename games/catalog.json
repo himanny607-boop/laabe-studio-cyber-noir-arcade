@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 69,
+  "totalGames": 70,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -763,6 +763,17 @@
       "url": "games/itch69/index.html",
       "cover": "games/itch69/cover.png",
       "sizeKb": 29.4
+    },
+    {
+      "num": 70,
+      "code": "ITCH70",
+      "slug": "itch70",
+      "title": "MCP POISON BREAKER 2027 — 70th Edition Agent Tool Firewall Sim",
+      "category": "AI & MCP",
+      "tagline": "70th Edition Dark-Gold Milestone offline MCP agent tool-firewall sim — command a 6-node enterprise MCP gateway across 5 escalating 2027 AI agent attack waves (hidden tool-description rug-pull poisoning, shadow MCP server spoofing, OAuth scope escalation & secret exfiltration, recursive tool-call token burn storms & coordinated multi-server supply-chain breaches), toggle 5 defense guardrails (SHA-256 Manifest Pinning, Tool-Desc AST Sanitizer, Least-Privilege OAuth Cap, Egress Secret Canary Wall, Token Burn Circuit Breaker) under a 48 ms P95 gateway SLA & trigger tool quarantines, OAuth rotations and loop flushes (zero CDN).",
+      "url": "games/itch70/index.html",
+      "cover": "games/itch70/cover.png",
+      "sizeKb": 27.5
     }
   ]
 }

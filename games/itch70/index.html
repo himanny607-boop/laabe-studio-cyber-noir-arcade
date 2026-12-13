@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCP POISON BREAKER 2027 — 70th Edition Agent Tool Firewall Sim</title>
+<style>
+  :root {
+    --bg: #070604;
+    --panel: #120f09;
+    --panel-alt: #1b160c;
+    --border: #4a3918;
+    --gold: #eab949;
+    --gold-bright: #ffe28a;
+    --gold-dim: #9c792a;
+    --emerald: #3ce38a;
+    --crimson: #ff4b63;
+    --amber: #ff9c38;
+    --cyan: #54d8e8;
+    --text: #f7efe0;
+    --muted: #b8a684;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top center, #1d160a 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    background: linear-gradient(90deg, #161108, #261c0a, #161108);
+    border-bottom: 2px solid var(--gold-dim);
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .badge-70 {
+    background: linear-gradient(135deg, #f6d365, #c98f1e);
+    color: #0b0803;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    box-shadow: 0 0 14px rgba(234, 185, 73, 0.35);
+  }
+  h1 {
+    font-size: 18px;
+    color: var(--gold-bright);
+    letter-spacing: 0.8px;
+  }
+  .sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hud {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .metric {
+    background: rgba(18, 15, 9, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    min-width: 112px;
+  }
+  .metric .lbl {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .metric .val {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold-bright);
+  }
+  .metric .val.ok { color: var(--emerald); }
+  .metric .val.warn { color: var(--amber); }
+  .metric .val.bad { color: var(--crimson); }
+  main {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  .card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #2e2310;
+    padding-bottom: 8px;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 0.6px;
+  }
+  #topoCanvas {
+    width: 100%;
+    height: 360px;
+    background: #090704;
+    border: 1px solid #382b13;
+    border-radius: 8px;
+    display: block;
+  }
+  .wave-bar {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wave-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--gold-bright);
+  }
+  .prog-track {
+    height: 8px;
+    background: #221b0e;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #b88322, #f5ce63);
+    transition: width 0.2s linear;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .toggle-btn {
+    background: #17120a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 12px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: inherit;
+    transition: all 0.14s ease;
+  }
+  .toggle-btn:hover { border-color: var(--gold); }
+  .toggle-btn.active {
+    background: linear-gradient(90deg, rgba(234, 185, 73, 0.20), rgba(60, 227, 138, 0.10));
+    border-color: var(--gold-bright);
+    box-shadow: inset 0 0 0 1px rgba(255, 226, 138, 0.25);
+  }
+  .toggle-name { font-size: 12px; font-weight: 700; color: var(--gold-bright); }
+  .toggle-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid #59451e;
+    color: var(--muted);
+  }
+  .toggle-btn.active .pill {
+    background: var(--gold);
+    color: #0b0803;
+    border-color: var(--gold-bright);
+  }
+  .action-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .act-btn {
+    background: linear-gradient(180deg, #2b200d, #1b1408);
+    border: 1px solid var(--gold-dim);
+    color: var(--gold-bright);
+    border-radius: 8px;
+    padding: 10px 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    transition: transform 0.08s ease, border-color 0.14s ease;
+  }
+  .act-btn:hover:not(:disabled) {
+    border-color: var(--gold-bright);
+    background: linear-gradient(180deg, #3c2d12, #231a0a);
+  }
+  .act-btn:active:not(:disabled) { transform: scale(0.98); }
+  .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .primary-row {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-main {
+    flex: 1;
+    background: linear-gradient(135deg, #f0c250, #b8811a);
+    color: #0a0702;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    letter-spacing: 0.6px;
+  }
+  .btn-main:hover { filter: brightness(1.08); }
+  .btn-sec {
+    background: #1b150b;
+    color: var(--gold);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .log-box {
+    background: #0a0804;
+    border: 1px solid #322611;
+    border-radius: 8px;
+    padding: 10px;
+    height: 195px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .log-line { margin-bottom: 4px; border-left: 2px solid #463616; padding-left: 8px; }
+  .log-line.ok { border-left-color: var(--emerald); color: #bff5d6; }
+  .log-line.warn { border-left-color: var(--amber); color: #ffe0b5; }
+  .log-line.crit { border-left-color: var(--crimson); color: #ffc2cb; }
+  .log-line.gold { border-left-color: var(--gold); color: var(--gold-bright); }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 4, 2, 0.84);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: linear-gradient(180deg, #1b150b, #0e0b05);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    max-width: 520px;
+    width: 100%;
+    padding: 22px;
+    box-shadow: 0 0 40px rgba(234, 185, 73, 0.25);
+  }
+  .modal h2 { color: var(--gold-bright); margin-bottom: 10px; font-size: 20px; }
+  .modal p { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+  .modal-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .mstat {
+    background: #120e07;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .mstat span { display: block; color: var(--muted); font-size: 10px; }
+  .mstat strong { color: var(--gold-bright); font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge-70">70TH EDITION</span>
+    <div>
+      <h1>MCP POISON BREAKER 2027</h1>
+      <div class="sub">Agent Tool Firewall &amp; Token FinOps Defense Sim • Zero-CDN Offline Edition • Laabe Studio</div>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="metric"><div class="lbl">Integrity</div><div id="hudIntegrity" class="val ok">100%</div></div>
+    <div class="metric"><div class="lbl">Token Burn</div><div id="hudBurn" class="val ok">$0.00/m</div></div>
+    <div class="metric"><div class="lbl">Gateway P95</div><div id="hudP95" class="val ok">18 ms</div></div>
+    <div class="metric"><div class="lbl">Blocked</div><div id="hudBlocked" class="val">0</div></div>
+    <div class="metric"><div class="lbl">Score</div><div id="hudScore" class="val">0</div></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>6-NODE MCP AGENT FIREWALL TOPOLOGY (SLA P95 &lt; 48 ms)</span>
+      <span id="statusTag">STANDBY • PRESS DEPLOY</span>
+    </div>
+    <canvas id="topoCanvas" width="840" height="360"></canvas>
+    <div class="wave-bar">
+      <div class="wave-head">
+        <span id="waveTitle">WAVE 1 / 5 — Hidden Tool-Description Rug-Pull Poisoning</span>
+        <span id="waveTimer">00s / 24s</span>
+      </div>
+      <div class="prog-track"><div id="waveProg" class="prog-fill"></div></div>
+      <div id="waveHint" class="sub">Recommended Guardrails: Enable SHA-256 Pinning &amp; Tool AST Sanitizer while keeping P95 under 48 ms.</div>
+    </div>
+    <div class="card-title" style="margin-top:4px;">
+      <span>ACTIVE CONTAINMENT ACTIONS (KEYS Q / R / F)</span>
+      <span class="sub">Instant remediation with tactical cooldowns</span>
+    </div>
+    <div class="action-row">
+      <button id="actQuarantine" class="act-btn" onclick="triggerAction('quarantine')">[Q] QUARANTINE POISONED TOOL<br><span class="sub" id="cdQ">READY</span></button>
+      <button id="actRotate" class="act-btn" onclick="triggerAction('rotate')">[R] ROTATE MCP OAUTH TOKENS<br><span class="sub" id="cdR">READY</span></button>
+      <button id="actFreeze" class="act-btn" onclick="triggerAction('freeze')">[F] FREEZE LOOP &amp; FLUSH<br><span class="sub" id="cdF">READY</span></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>FIREWALL GUARDRAILS (KEYS 1–5)</span>
+      <span id="guardCost" class="sub">Overhead: +0 ms</span>
+    </div>
+    <div id="guardList" class="controls-grid"></div>
+    <div class="primary-row">
+      <button id="btnStart" class="btn-main" onclick="toggleRun()">DEPLOY FIREWALL [SPACE]</button>
+      <button class="btn-sec" onclick="resetSim()">RESET</button>
+    </div>
+    <div class="card-title">
+      <span>REAL-TIME SECURITY TELEMETRY LOG</span>
+      <span class="sub">Offline Deterministic Engine</span>
+    </div>
+    <div id="logBox" class="log-box"></div>
+  </section>
+</main>
+
+<div id="modalBackdrop" class="modal-backdrop">
+  <div class="modal">
+    <h2 id="modalTitle">70TH EDITION MISSION COMPLETE</h2>
+    <p id="modalDesc">All 5 MCP supply-chain and token-burn waves contained with enterprise SLA intact.</p>
+    <div class="modal-stats">
+      <div class="mstat"><span>Final Score</span><strong id="mScore">0</strong></div>
+      <div class="mstat"><span>Integrity Remaining</span><strong id="mInt">100%</strong></div>
+      <div class="mstat"><span>Payloads Neutralized</span><strong id="mBlk">0</strong></div>
+      <div class="mstat"><span>Peak Gateway P95</span><strong id="mP95">18 ms</strong></div>
+    </div>
+    <button class="btn-main" style="width:100%;" onclick="closeAndReset()">DEPLOY NEW RUN</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var NODES = [
+    { id: "router", name: "mcp-client-router", x: 110, y: 180, health: 100 },
+    { id: "manifest", name: "tool-manifest-verifier", x: 290, y: 86, health: 100 },
+    { id: "scanner", name: "schema-poison-scanner", x: 290, y: 274, health: 100 },
+    { id: "oauth", name: "oauth-scope-broker", x: 510, y: 86, health: 100 },
+    { id: "finops", name: "token-finops-breaker", x: 510, y: 274, health: 100 },
+    { id: "egress", name: "egress-dlp-sandbox", x: 720, y: 180, health: 100 }
+  ];
+
+  var EDGES = [
+    [0, 1], [0, 2], [1, 3], [2, 4], [1, 4], [2, 3], [3, 5], [4, 5]
+  ];
+
+  var GUARDRAILS = [
+    { id: "pinning", key: "1", name: "MANIFEST_SHA256_PINNING", desc: "Blocks tool-description rug-pull & shadow server drift", ms: 7, counters: ["rugpull", "shadow", "boss"], active: false },
+    { id: "ast", key: "2", name: "TOOL_DESC_SANITIZER_AST", desc: "Strips hidden prompt injection from JSON tool schemas", ms: 8, counters: ["rugpull", "exfil", "boss"], active: false },
+    { id: "oauth", key: "3", name: "LEAST_PRIVILEGE_OAUTH_CAP", desc: "Enforces short-lived scoped tokens per MCP server", ms: 6, counters: ["shadow", "exfil", "boss"], active: false },
+    { id: "canary", key: "4", name: "EGRESS_SECRET_CANARY_WALL", desc: "Traps credential & env-var exfiltration in tool args", ms: 9, counters: ["exfil", "boss"], active: false },
+    { id: "finops", key: "5", name: "TOKEN_BURN_CIRCUIT_BREAKER", desc: "Halts recursive tool-call loops & runaway token spend", ms: 7, counters: ["loop", "boss"], active: false }
+  ];
+
+  var WAVES = [
+    { num: 1, name: "Hidden Tool-Description Rug-Pull Poisoning", type: "rugpull", dur: 22, rate: 1.55, hint: "Enable MANIFEST_SHA256_PINNING [1] + TOOL_DESC_SANITIZER_AST [2]." },
+    { num: 2, name: "Shadow MCP Server Spoofing & Tool Shadowing", type: "shadow", dur: 24, rate: 1.35, hint: "Enable MANIFEST_SHA256_PINNING [1] + LEAST_PRIVILEGE_OAUTH_CAP [3]." },
+    { num: 3, name: "OAuth Scope Escalation & Secret Arg Exfiltration", type: "exfil", dur: 25, rate: 1.25, hint: "Enable LEAST_PRIVILEGE_OAUTH_CAP [3] + EGRESS_SECRET_CANARY_WALL [4]." },
+    { num: 4, name: "Recursive Agent Tool-Call Loop & Token Burn Storm", type: "loop", dur: 24, rate: 1.15, hint: "Enable TOKEN_BURN_CIRCUIT_BREAKER [5] and use [F] Freeze Loop on spikes!" },
+    { num: 5, name: "70th Edition Boss: Coordinated Multi-Server Supply-Chain Breach", type: "boss", dur: 28, rate: 0.95, hint: "Rotate guardrails dynamically to keep Gateway P95 < 48 ms while neutralizing mixed payloads!" }
+  ];
+
+  var state = {
+    running: false,
+    over: false,
+    waveIdx: 0,
+    waveElapsed: 0,
+    integrity: 100,
+    burnRate: 0.0,
+    p95: 18,
+    peakP95: 18,
+    blocked: 0,
+    leaked: 0,
+    score: 0,
+    spawnAcc: 0,
+    packets: [],
+    cd: { quarantine: 0, rotate: 0, freeze: 0 },
+    lastTs: 0,
+    tickCount: 0
+  };
+
+  var canvas = document.getElementById("topoCanvas");
+  var ctx = canvas.getContext("2d");
+
+  function logMsg(msg, cls) {
+    var box = document.getElementById("logBox");
+    var div = document.createElement("div");
+    div.className = "log-line " + (cls || "");
+    var ts = String(Math.floor(state.waveElapsed)).padStart(2, "0") + "s";
+    div.textContent = "[W" + (state.waveIdx + 1) + " " + ts + "] " + msg;
+    box.insertBefore(div, box.firstChild);
+    while (box.children.length > 48) {
+      box.removeChild(box.lastChild);
+    }
+  }
+
+  function renderGuardrails() {
+    var wrap = document.getElementById("guardList");
+    wrap.innerHTML = "";
+    var totalMs = 0;
+    for (var i = 0; i < GUARDRAILS.length; i++) {
+      var g = GUARDRAILS[i];
+      if (g.active) totalMs += g.ms;
+      var btn = document.createElement("button");
+      btn.className = "toggle-btn" + (g.active ? " active" : "");
+      btn.setAttribute("data-id", g.id);
+      btn.innerHTML =
+        '<div><div class="toggle-name">[' + g.key + '] ' + g.name + '</div>' +
+        '<div class="toggle-desc">' + g.desc + ' (+' + g.ms + ' ms)</div></div>' +
+        '<span class="pill">' + (g.active ? "ARMED" : "OFF") + '</span>';
+      btn.onclick = (function (gid) {
+        return function () { toggleGuard(gid); };
+      })(g.id);
+      wrap.appendChild(btn);
+    }
+    document.getElementById("guardCost").textContent = "Overhead: +" + totalMs + " ms";
+    recalcP95();
+  }
+
+  function toggleGuard(id) {
+    if (state.over) return;
+    for (var i = 0; i < GUARDRAILS.length; i++) {
+      if (GUARDRAILS[i].id === id) {
+        GUARDRAILS[i].active = !GUARDRAILS[i].active;
+        logMsg((GUARDRAILS[i].active ? "ARMED " : "DISARMED ") + GUARDRAILS[i].name, GUARDRAILS[i].active ? "gold" : "warn");
+        break;
+      }
+    }
+    renderGuardrails();
+  }
+
+  function recalcP95() {
+    var ms = 16;
+    for (var i = 0; i < GUARDRAILS.length; i++) {
+      if (GUARDRAILS[i].active) ms += GUARDRAILS[i].ms;
+    }
+    ms += Math.min(12, Math.floor(state.burnRate * 0.25));
+    state.p95 = ms;
+    if (ms > state.peakP95) state.peakP95 = ms;
+  }
+
+  function activeCoverage(atkType) {
+    var hits = 0;
+    for (var i = 0; i < GUARDRAILS.length; i++) {
+      if (GUARDRAILS[i].active && GUARDRAILS[i].counters.indexOf(atkType) !== -1) {
+        hits += 1;
+      }
+    }
+    return hits;
+  }
+
+  function spawnPacket() {
+    var w = WAVES[state.waveIdx];
+    var types = w.type === "boss" ? ["rugpull", "shadow", "exfil", "loop"] : [w.type];
+    var atkType = types[Math.floor((state.tickCount + state.packets.length * 7) % types.length)];
+    var edgeIdx = Math.floor(Math.random() * EDGES.length);
+    var e = EDGES[edgeIdx];
+    var cov = activeCoverage(atkType);
+    var isBlocked = cov >= 2 || (cov === 1 && Math.random() < 0.62);
+    state.packets.push({
+      from: e[0],
+      to: e[1],
+      t: 0,
+      speed: 0.72 + Math.random() * 0.45,
+      atkType: atkType,
+      blocked: isBlocked,
+      resolved: false
+    });
+  }
+
+  window.triggerAction = function (act) {
+    if (!state.running || state.over) return;
+    if (state.cd[act] > 0) return;
+
+    if (act === "quarantine") {
+      state.cd.quarantine = 9;
+      var cleared = 0;
+      for (var i = 0; i < state.packets.length; i++) {
+        if (!state.packets[i].blocked) {
+          state.packets[i].blocked = true;
+          cleared++;
+        }
+      }
+      state.score += 120 + cleared * 25;
+      logMsg("QUARANTINE EXECUTED: Isolated " + cleared + " poisoned tool invocations.", "ok");
+    } else if (act === "rotate") {
+      state.cd.rotate = 11;
+      for (var n = 0; n < NODES.length; n++) {
+        NODES[n].health = Math.min(100, NODES[n].health + 18);
+      }
+      state.integrity = Math.min(100, state.integrity + 8);
+      state.score += 140;
+      logMsg("OAUTH ROTATION COMPLETE: Revoked stale MCP tokens & restored +8% integrity.", "gold");
+    } else if (act === "freeze") {
+      state.cd.freeze = 10;
+      state.burnRate = Math.max(0, state.burnRate * 0.2);
+      state.score += 130;
+      logMsg("FINOPS BREAKER TRIPPED: Halted recursive agent loop, token burn collapsed.", "ok");
+    }
+    updateHud();
+  };
+
+  window.toggleRun = function () {
+    if (state.over) {
+      resetSim();
+    }
+    state.running = !state.running;
+    document.getElementById("btnStart").textContent = state.running ? "PAUSE FIREWALL [SPACE]" : "RESUME FIREWALL [SPACE]";
+    document.getElementById("statusTag").textContent = state.running ? "ACTIVE DEFENSE • WAVE " + (state.waveIdx + 1) + "/5" : "PAUSED";
+    if (state.running) {
+      state.lastTs = performance.now();
+      logMsg("Firewall engaged on Wave " + (state.waveIdx + 1) + ": " + WAVES[state.waveIdx].name, "gold");
+    }
+  };
+
+  window.resetSim = function () {
+    state.running = false;
+    state.over = false;
+    state.waveIdx = 0;
+    state.waveElapsed = 0;
+    state.integrity = 100;
+    state.burnRate = 0.0;
+    state.p95 = 18;
+    state.peakP95 = 18;
+    state.blocked = 0;
+    state.leaked = 0;
+    state.score = 0;
+    state.spawnAcc = 0;
+    state.packets = [];
+    state.cd = { quarantine: 0, rotate: 0, freeze: 0 };
+    for (var i = 0; i < NODES.length; i++) NODES[i].health = 100;
+    for (var g = 0; g < GUARDRAILS.length; g++) GUARDRAILS[g].active = (g === 0);
+    document.getElementById("modalBackdrop").classList.remove("open");
+    document.getElementById("btnStart").textContent = "DEPLOY FIREWALL [SPACE]";
+    document.getElementById("statusTag").textContent = "STANDBY • PRESS DEPLOY";
+    document.getElementById("logBox").innerHTML = "";
+    renderGuardrails();
+    updateHud();
+    logMsg("70th Edition MCP Poison Breaker initialized. Default guardrail: MANIFEST_SHA256_PINNING.", "gold");
+  };
+
+  window.closeAndReset = function () {
+    resetSim();
+    toggleRun();
+  };
+
+  function finishGame(win) {
+    state.running = false;
+    state.over = true;
+    document.getElementById("modalTitle").textContent = win
+      ? "70TH EDITION VICTORY — MCP FORTRESS SECURED"
+      : "FIREWALL BREACH — CONTAINMENT REQUIRED";
+    document.getElementById("modalDesc").textContent = win
+      ? "All 5 waves of MCP tool poisoning, shadow spoofing, OAuth exfiltration, and recursive token burn storms were neutralized."
+      : "Gateway integrity dropped to 0%. Balance active guardrails to counter each wave while keeping Gateway P95 below 48 ms.";
+    document.getElementById("mScore").textContent = String(Math.round(state.score));
+    document.getElementById("mInt").textContent = Math.max(0, Math.round(state.integrity)) + "%";
+    document.getElementById("mBlk").textContent = String(state.blocked);
+    document.getElementById("mP95").textContent = state.peakP95 + " ms";
+    document.getElementById("modalBackdrop").classList.add("open");
+  }
+
+  function updateHud() {
+    var w = WAVES[state.waveIdx];
+    var intEl = document.getElementById("hudIntegrity");
+    intEl.textContent = Math.max(0, Math.round(state.integrity)) + "%";
+    intEl.className = "val " + (state.integrity >= 70 ? "ok" : state.integrity >= 35 ? "warn" : "bad");
+
+    var burnEl = document.getElementById("hudBurn");
+    burnEl.textContent = "$" + state.burnRate.toFixed(2) + "/m";
+    burnEl.className = "val " + (state.burnRate < 8 ? "ok" : state.burnRate < 22 ? "warn" : "bad");
+
+    var p95El = document.getElementById("hudP95");
+    p95El.textContent = state.p95 + " ms";
+    p95El.className = "val " + (state.p95 < 42 ? "ok" : state.p95 <= 48 ? "warn" : "bad");
+
+    document.getElementById("hudBlocked").textContent = String(state.blocked);
+    document.getElementById("hudScore").textContent = String(Math.round(state.score));
+
+    document.getElementById("waveTitle").textContent = "WAVE " + w.num + " / 5 — " + w.name;
+    document.getElementById("waveTimer").textContent =
+      String(Math.floor(state.waveElapsed)).padStart(2, "0") + "s / " + w.dur + "s";
+    document.getElementById("waveProg").style.width = Math.min(100, (state.waveElapsed / w.dur) * 100) + "%";
+    document.getElementById("waveHint").textContent = "Tactical Advisory: " + w.hint;
+
+    document.getElementById("cdQ").textContent = state.cd.quarantine > 0 ? Math.ceil(state.cd.quarantine) + "s CD" : "READY";
+    document.getElementById("cdR").textContent = state.cd.rotate > 0 ? Math.ceil(state.cd.rotate) + "s CD" : "READY";
+    document.getElementById("cdF").textContent = state.cd.freeze > 0 ? Math.ceil(state.cd.freeze) + "s CD" : "READY";
+    document.getElementById("actQuarantine").disabled = !state.running || state.cd.quarantine > 0;
+    document.getElementById("actRotate").disabled = !state.running || state.cd.rotate > 0;
+    document.getElementById("actFreeze").disabled = !state.running || state.cd.freeze > 0;
+  }
+
+  function step(dt) {
+    state.tickCount++;
+    var w = WAVES[state.waveIdx];
+    state.waveElapsed += dt;
+    state.spawnAcc += dt;
+
+    state.cd.quarantine = Math.max(0, state.cd.quarantine - dt);
+    state.cd.rotate = Math.max(0, state.cd.rotate - dt);
+    state.cd.freeze = Math.max(0, state.cd.freeze - dt);
+
+    if (state.spawnAcc >= w.rate) {
+      state.spawnAcc = 0;
+      spawnPacket();
+    }
+
+    recalcP95();
+    if (state.p95 > 48) {
+      state.integrity -= dt * 1.4;
+      if (state.tickCount % 90 === 0) {
+        logMsg("SLA WARNING: Gateway P95 (" + state.p95 + " ms) exceeds 48 ms budget! Disarm redundant rules.", "warn");
+      }
+    }
+
+    var finopsOn = GUARDRAILS[4].active;
+    if (w.type === "loop" || w.type === "boss") {
+      state.burnRate = Math.max(0.4, state.burnRate + (finopsOn ? -dt * 1.8 : dt * 3.4));
+    } else {
+      state.burnRate = Math.max(0.2, state.burnRate - dt * 1.2);
+    }
+    if (state.burnRate > 25) {
+      state.integrity -= dt * 1.8;
+    }
+
+    var nextPackets = [];
+    for (var i = 0; i < state.packets.length; i++) {
+      var p = state.packets[i];
+      p.t += dt * p.speed;
+      if (p.t >= 1.0) {
+        if (p.blocked) {
+          state.blocked++;
+          state.score += 35;
+        } else {
+          state.leaked++;
+          state.integrity -= 6.5;
+          NODES[p.to].health = Math.max(15, NODES[p.to].health - 14);
+          if (p.atkType === "loop") state.burnRate += 6.5;
+          logMsg("ALERT: Unblocked [" + p.atkType.toUpperCase() + "] hit " + NODES[p.to].name + " (-6.5% integrity)", "crit");
+        }
+      } else {
+        nextPackets.push(p);
+      }
+    }
+    state.packets = nextPackets;
+
+    if (state.integrity <= 0) {
+      finishGame(false);
+      return;
+    }
+
+    if (state.waveElapsed >= w.dur) {
+      state.score += 250 + Math.round(state.integrity * 2);
+      if (state.waveIdx >= WAVES.length - 1) {
+        finishGame(true);
+        return;
+      }
+      state.waveIdx++;
+      state.waveElapsed = 0;
+      document.getElementById("statusTag").textContent = "ACTIVE DEFENSE • WAVE " + (state.waveIdx + 1) + "/5";
+      logMsg("WAVE CLEARED! Advancing to Wave " + (state.waveIdx + 1) + ": " + WAVES[state.waveIdx].name, "gold");
+    }
+
+    updateHud();
+  }
+
+  function draw() {
+    var W = canvas.width;
+    var H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle dark-gold tactical grid
+    ctx.strokeStyle = "rgba(234, 185, 73, 0.06)";
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (var gy = 0; gy < H; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // Edges
+    for (var e = 0; e < EDGES.length; e++) {
+      var a = NODES[EDGES[e][0]];
+      var b = NODES[EDGES[e][1]];
+      ctx.strokeStyle = "rgba(234, 185, 73, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    // Moving packets
+    for (var i = 0; i < state.packets.length; i++) {
+      var p = state.packets[i];
+      var na = NODES[p.from];
+      var nb = NODES[p.to];
+      var px = na.x + (nb.x - na.x) * p.t;
+      var py = na.y + (nb.y - na.y) * p.t;
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fillStyle = p.blocked ? "#3ce38a" : "#ff4b63";
+      ctx.fill();
+      ctx.strokeStyle = p.blocked ? "#ffe28a" : "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Nodes
+    for (var n = 0; n < NODES.length; n++) {
+      var nd = NODES[n];
+      ctx.fillStyle = "#161108";
+      ctx.strokeStyle = nd.health > 70 ? "#eab949" : nd.health > 40 ? "#ff9c38" : "#ff4b63";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(nd.x - 74, nd.y - 26, 148, 52, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe28a";
+      ctx.font = "bold 11px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(nd.name, nd.x, nd.y - 4);
+
+      ctx.fillStyle = nd.health > 70 ? "#3ce38a" : "#ff9c38";
+      ctx.font = "10px ui-monospace, Menlo, monospace";
+      ctx.fillText("HP " + Math.round(nd.health) + "%", nd.x, nd.y + 14);
+    }
+  }
+
+  function loop(ts) {
+    if (state.running && !state.over) {
+      var dt = Math.min(0.08, (ts - state.lastTs) / 1000);
+      state.lastTs = ts;
+      step(dt);
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.code === "Space") { ev.preventDefault(); toggleRun(); }
+    else if (ev.key >= "1" && ev.key <= "5") { toggleGuard(GUARDRAILS[Number(ev.key) - 1].id); }
+    else if (ev.key === "q" || ev.key === "Q") { triggerAction("quarantine"); }
+    else if (ev.key === "r" || ev.key === "R") { triggerAction("rotate"); }
+    else if (ev.key === "f" || ev.key === "F") { triggerAction("freeze"); }
+  });
+
+  resetSim();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
