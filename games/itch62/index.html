@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON LEDGER 2027 — Cyberpunk Trading Terminal Glitch Puzzle Sim</title>
+<style>
+:root {
+  --bg: #070b14;
+  --panel: #0d1424;
+  --panel-alt: #111c33;
+  --border: #1e3357;
+  --cyan: #38e8ff;
+  --emerald: #3ef7a8;
+  --amber: #ffbd4a;
+  --crimson: #ff4571;
+  --text: #e2eeff;
+  --muted: #7f9cc4;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(circle at 20% 0%, #101f3d 0%, var(--bg) 55%);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+.scanline {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    transparent 2px,
+    transparent 4px
+  );
+  z-index: 99;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  background: rgba(10, 16, 30, 0.94);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-badge {
+  background: linear-gradient(135deg, var(--cyan), var(--emerald));
+  color: #05101b;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.brand h1 {
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: #f4f9ff;
+}
+.hud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.stat-pill {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 10px;
+}
+.stat-pill b { color: var(--cyan); }
+.stat-pill.danger b { color: var(--crimson); }
+.stat-pill.good b { color: var(--emerald); }
+.btn {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--cyan);
+  border-radius: 4px;
+  padding: 6px 11px;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+.btn:hover { background: rgba(56, 232, 255, 0.18); }
+.btn:active { transform: translateY(1px); }
+.btn-primary {
+  background: var(--cyan);
+  color: #04101c;
+  font-weight: 700;
+}
+.btn-primary:hover { background: #72f0ff; }
+.btn-amber {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.btn-danger {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1.1fr;
+  gap: 12px;
+  padding: 12px 16px;
+  max-width: 1520px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 1080px) {
+  main { grid-template-columns: 1fr; }
+}
+.card {
+  background: rgba(13, 20, 36, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  background: rgba(18, 30, 54, 0.9);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+}
+.card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+#tapeCanvas {
+  width: 100%;
+  height: 190px;
+  background: #050a14;
+  border: 1px solid #182b4c;
+  border-radius: 6px;
+  display: block;
+}
+.case-banner {
+  background: #0b1629;
+  border-left: 3px solid var(--amber);
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.case-banner h2 {
+  font-size: 14px;
+  color: var(--amber);
+  margin-bottom: 4px;
+}
+.orderbook {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ob-row {
+  display: grid;
+  grid-template-columns: 74px 86px 76px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  background: #0a1222;
+  border: 1px solid #192b49;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.ob-row:hover { border-color: var(--cyan); background: #101e38; }
+.ob-row.flagged { border-color: var(--emerald); background: rgba(62, 247, 168, 0.12); }
+.ob-row.glitch { color: var(--crimson); }
+.ob-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-align: center;
+  font-weight: 700;
+}
+.tag-bid { background: rgba(62, 247, 168, 0.16); color: var(--emerald); }
+.tag-ask { background: rgba(255, 69, 113, 0.16); color: var(--crimson); }
+.breaker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.breaker {
+  background: #091120;
+  border: 1px solid #1f355c;
+  border-radius: 6px;
+  padding: 9px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.breaker:hover { border-color: var(--cyan); }
+.breaker.active {
+  border-color: var(--emerald);
+  background: rgba(62, 247, 168, 0.11);
+}
+.breaker-name { font-size: 12px; font-weight: 700; color: #f0f6ff; }
+.breaker-desc { font-size: 11px; color: var(--muted); }
+.breaker-state { font-size: 10px; font-weight: 700; color: var(--amber); }
+.breaker.active .breaker-state { color: var(--emerald); }
+.term-log {
+  background: #040811;
+  border: 1px solid #182b4c;
+  border-radius: 6px;
+  padding: 10px;
+  height: 255px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.line-sys { color: var(--cyan); }
+.line-ok { color: var(--emerald); }
+.line-err { color: var(--crimson); }
+.line-warn { color: var(--amber); }
+.cmd-row {
+  display: flex;
+  gap: 6px;
+}
+.cmd-row input {
+  flex: 1;
+  background: #050b16;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px 10px;
+  outline: none;
+}
+.cmd-row input:focus { border-color: var(--cyan); }
+.quick-cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #0c172c;
+  border: 1px solid #223b66;
+  color: var(--cyan);
+  cursor: pointer;
+}
+.chip:hover { background: rgba(56, 232, 255, 0.18); }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 14, 0.84);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 120;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-box {
+  max-width: 560px;
+  width: 100%;
+  background: #0c1528;
+  border: 1px solid var(--cyan);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal-box h2 { color: var(--emerald); font-size: 18px; }
+.modal-box p { font-size: 13px; line-height: 1.6; color: var(--text); }
+footer {
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: rgba(8, 13, 24, 0.94);
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+footer a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<header>
+  <div class="brand">
+    <span class="brand-badge">ITCH62 · OFFLINE SIM</span>
+    <h1>NEON LEDGER 2027 // CYBERPUNK TRADING TERMINAL GLITCH PUZZLE</h1>
+  </div>
+  <div class="hud-bar">
+    <div class="stat-pill">INCIDENT <b id="hudStage">1 / 4</b></div>
+    <div class="stat-pill good">INTEGRITY <b id="hudIntegrity">100%</b></div>
+    <div class="stat-pill">SAVED P&amp;L <b id="hudPnl">$0.0M</b></div>
+    <button class="btn btn-amber" id="btnModeToggle">MODE: FULL EDITION ($4.99)</button>
+    <button class="btn" id="btnAudio">SFX: ON</button>
+    <button class="btn btn-danger" id="btnReset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <!-- Column 1: Live Glitch Tape & Incident Brief -->
+  <section class="card">
+    <div class="card-head">
+      <span>[01] QUANTUM MARKET TAPE // REAL-TIME TELEMETRY</span>
+      <span id="tapeStatus" style="color:var(--crimson)">ANOMALY ACTIVE</span>
+    </div>
+    <div class="card-body">
+      <canvas id="tapeCanvas" width="560" height="190"></canvas>
+      <div class="case-banner" id="caseBanner"></div>
+      <div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;">
+        <span>MISSION CHECKLIST:</span>
+        <span id="checklistProgress" style="color:var(--emerald)">0 / 3 LOCKED</span>
+      </div>
+      <div id="checklistBox" style="display:flex;flex-direction:column;gap:6px;font-size:12px;"></div>
+      <button class="btn btn-primary" id="btnCommitFix" style="margin-top:auto;">EXECUTE PATCH &amp; SEAL INCIDENT</button>
+    </div>
+  </section>
+
+  <!-- Column 2: Interactive Orderbook & Circuit Breakers -->
+  <section class="card">
+    <div class="card-head">
+      <span>[02] ORDERBOOK FORENSICS &amp; CIRCUIT BREAKERS</span>
+      <span style="color:var(--muted)">CLICK TO ISOLATE</span>
+    </div>
+    <div class="card-body">
+      <div style="font-size:11px;color:var(--muted);">STEP A — Click the corrupted orderbook packet(s) to quarantine:</div>
+      <div class="orderbook" id="orderbookList"></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">STEP B — Engage matching hardware circuit breaker(s):</div>
+      <div class="breaker-grid" id="breakerGrid"></div>
+    </div>
+  </section>
+
+  <!-- Column 3: Forensics CLI Terminal -->
+  <section class="card">
+    <div class="card-head">
+      <span>[03] NEON-OS FORENSICS CONSOLE</span>
+      <span style="color:var(--emerald)">LOCAL ZERO-CDN</span>
+    </div>
+    <div class="card-body">
+      <div class="term-log" id="termLog"></div>
+      <div style="font-size:11px;color:var(--muted);">Quick Forensics Commands (click or type):</div>
+      <div class="quick-cmds" id="quickCmds"></div>
+      <form class="cmd-row" id="cmdForm" autocomplete="off">
+        <input id="cmdInput" type="text" placeholder="Type command (e.g. help, scan-orderbook, verify-hash)..." />
+        <button class="btn btn-primary" type="submit">RUN</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>NEON LEDGER 2027 (ITCH62) · Laabe Studio / QuanTong Master Inc · 100% Offline Single-File HTML5</span>
+  <span>
+    Explore Pro Stack:
+    <a href="https://laabe-studio.pages.dev/tools/tool_310/" target="_blank" rel="noopener">Free Utility Hub</a> ·
+    <a href="https://laabe-studio.pages.dev/pro/ls-142/" target="_blank" rel="noopener">SaaS Automation Kits</a> ·
+    <a href="https://laabe-studio.pages.dev/substack/issue-227/" target="_blank" rel="noopener">Engineering Dispatch</a>
+  </span>
+</footer>
+
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal-box">
+    <h2 id="modalTitle">LEDGER SEALED</h2>
+    <p id="modalBody"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-primary" id="btnModalClose">CONTINUE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "neon_ledger_2027_itch62_v1";
+
+  const INCIDENTS = [
+    {
+      id: "GLITCH-01",
+      title: "GLITCH-01: Flash-Loan Clock Skew Injection",
+      brief: "A rogue microsecond NTP offset is replaying expired BID orders on NVX-PERP. Isolate the negative-timestamp packet in the Orderbook, engage the NTP Monotonic Lock breaker, and run 'verify-clock' in console.",
+      rewardM: 14.5,
+      targetCmd: "verify-clock",
+      requiredBreakers: ["brk_ntp"],
+      orders: [
+        { id: "ORD-881", side: "BID", price: "412.80", qty: "120", note: "ts=+0.002ms OK", bad: false },
+        { id: "ORD-882", side: "ASK", price: "412.95", qty: "85", note: "ts=+0.004ms OK", bad: false },
+        { id: "ORD-883", side: "BID", price: "412.10", qty: "9400", note: "ts=-4812ms SKEW!", bad: true },
+        { id: "ORD-884", side: "ASK", price: "413.10", qty: "64", note: "ts=+0.009ms OK", bad: false }
+      ],
+      breakers: [
+        { id: "brk_ntp", name: "NTP MONOTONIC LOCK", desc: "Reject backward timestamps" },
+        { id: "brk_fee", name: "TAKER FEE CAP", desc: "Freeze maker rebate drift" },
+        { id: "brk_dark", name: "DARKPOOL GATE", desc: "Pause off-book matching" },
+        { id: "brk_ora", name: "ORACLE QUORUM", desc: "Enforce 3-of-5 median" }
+      ],
+      cmdReply: "[OK] Clock delta measured at -4812ms on ORD-883. Monotonic epoch drift patched."
+    },
+    {
+      id: "GLITCH-02",
+      title: "GLITCH-02: Shadow Liquidity Spoof Wall",
+      brief: "Synthetic iceberg orders are spoofing $42M depth on QTM-USD to trigger cascading stops. Quarantine the zero-collateral spoof packet, trip the Darkpool Gate breaker, and execute 'audit-collateral'.",
+      rewardM: 28.0,
+      targetCmd: "audit-collateral",
+      requiredBreakers: ["brk_dark"],
+      orders: [
+        { id: "ORD-910", side: "BID", price: "108.40", qty: "310", note: "margin=100% OK", bad: false },
+        { id: "ORD-911", side: "ASK", price: "108.42", qty: "50000", note: "margin=0.00% SPOOF!", bad: true },
+        { id: "ORD-912", side: "BID", price: "108.35", qty: "420", note: "margin=100% OK", bad: false },
+        { id: "ORD-913", side: "ASK", price: "108.50", qty: "190", note: "margin=100% OK", bad: false }
+      ],
+      breakers: [
+        { id: "brk_ntp", name: "NTP MONOTONIC LOCK", desc: "Reject backward timestamps" },
+        { id: "brk_fee", name: "TAKER FEE CAP", desc: "Freeze maker rebate drift" },
+        { id: "brk_dark", name: "DARKPOOL GATE", desc: "Pause off-book matching" },
+        { id: "brk_ora", name: "ORACLE QUORUM", desc: "Enforce 3-of-5 median" }
+      ],
+      cmdReply: "[OK] Collateral ledger cross-check confirmed ORD-911 backed by 0.00 USD. Spoof wall tagged."
+    },
+    {
+      id: "GLITCH-03",
+      title: "GLITCH-03: Cross-Chain Oracle Price Drift",
+      brief: "Oracle Relay #3 is broadcasting a forged +19% index price to drain vaults. Quarantine the forged oracle settlement row, engage Oracle Quorum + Taker Fee Cap, and run 'quarantine-oracle'.",
+      rewardM: 41.2,
+      targetCmd: "quarantine-oracle",
+      requiredBreakers: ["brk_ora", "brk_fee"],
+      orders: [
+        { id: "ORA-01", side: "BID", price: "2940.10", qty: "FEED-1", note: "delta=+0.02% OK", bad: false },
+        { id: "ORA-02", side: "BID", price: "2940.40", qty: "FEED-2", note: "delta=+0.03% OK", bad: false },
+        { id: "ORA-03", side: "ASK", price: "3499.90", qty: "FEED-3", note: "delta=+19.04% FORGED!", bad: true },
+        { id: "ORA-04", side: "BID", price: "2939.85", qty: "FEED-4", note: "delta=-0.01% OK", bad: false }
+      ],
+      breakers: [
+        { id: "brk_ntp", name: "NTP MONOTONIC LOCK", desc: "Reject backward timestamps" },
+        { id: "brk_fee", name: "TAKER FEE CAP", desc: "Freeze maker rebate drift" },
+        { id: "brk_dark", name: "DARKPOOL GATE", desc: "Pause off-book matching" },
+        { id: "brk_ora", name: "ORACLE QUORUM", desc: "Enforce 3-of-5 median" }
+      ],
+      cmdReply: "[OK] Relay FEED-3 detached from medianizer. Median index restored to 2940.12."
+    },
+    {
+      id: "GLITCH-04",
+      title: "GLITCH-04: Quantum Ledger Merkle Desync",
+      brief: "Final Boss Incident: An attacker forked two settlement frames simultaneously. Quarantine BOTH corrupted Merkle frames, engage NTP Monotonic Lock + Oracle Quorum, and run 'seal-merkle'.",
+      rewardM: 66.3,
+      targetCmd: "seal-merkle",
+      requiredBreakers: ["brk_ntp", "brk_ora"],
+      orders: [
+        { id: "BLK-401", side: "BID", price: "0x9A4F", qty: "VALID", note: "sha256 verified", bad: false },
+        { id: "BLK-402", side: "ASK", price: "0xDEAD", qty: "FORK-A", note: "double-spend nonce!", bad: true },
+        { id: "BLK-403", side: "ASK", price: "0xBEEF", qty: "FORK-B", note: "invalid sig root!", bad: true },
+        { id: "BLK-404", side: "BID", price: "0x7C21", qty: "VALID", note: "sha256 verified", bad: false }
+      ],
+      breakers: [
+        { id: "brk_ntp", name: "NTP MONOTONIC LOCK", desc: "Reject backward timestamps" },
+        { id: "brk_fee", name: "TAKER FEE CAP", desc: "Freeze maker rebate drift" },
+        { id: "brk_dark", name: "DARKPOOL GATE", desc: "Pause off-book matching" },
+        { id: "brk_ora", name: "ORACLE QUORUM", desc: "Enforce 3-of-5 median" }
+      ],
+      cmdReply: "[OK] Canonical Merkle root 0x9A4F...7C21 verified across 64 validators. Ready to seal."
+    }
+  ];
+
+  let state = {
+    stage: 0,
+    integrity: 100,
+    savedPnl: 0,
+    demoOnly: false,
+    sfxOn: true,
+    flaggedOrders: {},
+    activeBreakers: {},
+    cmdSolved: false,
+    completed: false
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.stage === "number" && parsed.stage >= 0 && parsed.stage < INCIDENTS.length) {
+          state = Object.assign(state, parsed);
+        }
+      }
+    } catch (_) {
+      // Ignore storage errors in sandboxed iframes
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.sfxOn) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {
+      // AudioContext locked until gesture
+    }
+  }
+
+  const elStage = document.getElementById("hudStage");
+  const elIntegrity = document.getElementById("hudIntegrity");
+  const elPnl = document.getElementById("hudPnl");
+  const elBanner = document.getElementById("caseBanner");
+  const elOrderbook = document.getElementById("orderbookList");
+  const elBreakers = document.getElementById("breakerGrid");
+  const elChecklist = document.getElementById("checklistBox");
+  const elChecklistProg = document.getElementById("checklistProgress");
+  const elTermLog = document.getElementById("termLog");
+  const elQuickCmds = document.getElementById("quickCmds");
+  const elCmdInput = document.getElementById("cmdInput");
+  const elTapeStatus = document.getElementById("tapeStatus");
+  const elModal = document.getElementById("resultModal");
+  const elModalTitle = document.getElementById("modalTitle");
+  const elModalBody = document.getElementById("modalBody");
+  const btnMode = document.getElementById("btnModeToggle");
+  const btnAudio = document.getElementById("btnAudio");
+
+  function logLine(text, cls) {
+    const div = document.createElement("div");
+    div.className = cls || "line-sys";
+    div.textContent = text;
+    elTermLog.appendChild(div);
+    elTermLog.scrollTop = elTermLog.scrollHeight;
+  }
+
+  function currentIncident() {
+    return INCIDENTS[state.stage];
+  }
+
+  function checkConditions() {
+    const inc = currentIncident();
+    const badIds = inc.orders.filter(function (o) { return o.bad; }).map(function (o) { return o.id; }).sort();
+    const selOrders = Object.keys(state.flaggedOrders).filter(function (k) { return state.flaggedOrders[k]; }).sort();
+    const ordersOk = JSON.stringify(badIds) === JSON.stringify(selOrders);
+
+    const reqBrk = inc.requiredBreakers.slice().sort();
+    const selBrk = Object.keys(state.activeBreakers).filter(function (k) { return state.activeBreakers[k]; }).sort();
+    const breakersOk = JSON.stringify(reqBrk) === JSON.stringify(selBrk);
+
+    const cmdOk = !!state.cmdSolved;
+    return { ordersOk: ordersOk, breakersOk: breakersOk, cmdOk: cmdOk };
+  }
+
+  function renderUI() {
+    const inc = currentIncident();
+    elStage.textContent = (state.stage + 1) + " / " + INCIDENTS.length;
+    elIntegrity.textContent = state.integrity + "%";
+    elPnl.textContent = "$" + state.savedPnl.toFixed(1) + "M";
+    btnMode.textContent = state.demoOnly ? "MODE: DAY-1 FREE DEMO" : "MODE: FULL EDITION ($4.99)";
+    btnAudio.textContent = state.sfxOn ? "SFX: ON" : "SFX: OFF";
+
+    elBanner.innerHTML = "<h2>" + inc.title + "</h2><div>" + inc.brief + "</div>";
+
+    // Orderbook rows
+    elOrderbook.innerHTML = "";
+    inc.orders.forEach(function (o) {
+      const row = document.createElement("div");
+      const isFlagged = !!state.flaggedOrders[o.id];
+      row.className = "ob-row" + (isFlagged ? " flagged" : "") + (o.bad ? " glitch" : "");
+      row.innerHTML =
+        "<span class='ob-tag " + (o.side === "BID" ? "tag-bid" : "tag-ask") + "'>" + o.side + "</span>" +
+        "<span>" + o.id + "</span>" +
+        "<span>" + o.price + "</span>" +
+        "<span>" + o.note + (isFlagged ? " [QUARANTINED]" : "") + "</span>";
+      row.addEventListener("click", function () {
+        state.flaggedOrders[o.id] = !state.flaggedOrders[o.id];
+        beep(state.flaggedOrders[o.id] ? 640 : 420, 0.06, "triangle");
+        logLine("> Packet " + o.id + (state.flaggedOrders[o.id] ? " quarantined." : " released."), "line-sys");
+        saveState();
+        renderUI();
+      });
+      elOrderbook.appendChild(row);
+    });
+
+    // Breakers
+    elBreakers.innerHTML = "";
+    inc.breakers.forEach(function (b) {
+      const active = !!state.activeBreakers[b.id];
+      const box = document.createElement("div");
+      box.className = "breaker" + (active ? " active" : "");
+      box.innerHTML =
+        "<div class='breaker-name'>" + b.name + "</div>" +
+        "<div class='breaker-desc'>" + b.desc + "</div>" +
+        "<div class='breaker-state'>" + (active ? "ENGAGED [LOCKED]" : "STANDBY [OPEN]") + "</div>";
+      box.addEventListener("click", function () {
+        state.activeBreakers[b.id] = !state.activeBreakers[b.id];
+        beep(state.activeBreakers[b.id] ? 780 : 320, 0.07, "square");
+        logLine("> Breaker " + b.name + (state.activeBreakers[b.id] ? " ENGAGED." : " DISENGAGED."), "line-warn");
+        saveState();
+        renderUI();
+      });
+      elBreakers.appendChild(box);
+    });
+
+    // Checklist
+    const c = checkConditions();
+    const count = (c.ordersOk ? 1 : 0) + (c.breakersOk ? 1 : 0) + (c.cmdOk ? 1 : 0);
+    elChecklistProg.textContent = count + " / 3 LOCKED";
+    elTapeStatus.textContent = count === 3 ? "PATCH READY" : "ANOMALY ACTIVE";
+    elTapeStatus.style.color = count === 3 ? "var(--emerald)" : "var(--crimson)";
+
+    const items = [
+      { ok: c.ordersOk, label: "[A] Corrupted Orderbook Packet(s) Quarantined" },
+      { ok: c.breakersOk, label: "[B] Required Circuit Breaker(s) Engaged" },
+      { ok: c.cmdOk, label: "[C] Console Forensics Command Verified (" + inc.targetCmd + ")" }
+    ];
+    elChecklist.innerHTML = items.map(function (it) {
+      return "<div style='color:" + (it.ok ? "var(--emerald)" : "var(--muted)") + "'>" +
+        (it.ok ? "[PASS] " : "[WAIT] ") + it.label + "</div>";
+    }).join("");
+
+    // Quick commands
+    const cmds = ["help", "scan-orderbook", inc.targetCmd, "status"];
+    elQuickCmds.innerHTML = "";
+    cmds.forEach(function (cmdName) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = cmdName;
+      chip.addEventListener("click", function () {
+        runCommand(cmdName);
+      });
+      elQuickCmds.appendChild(chip);
+    });
+  }
+
+  function runCommand(raw) {
+    const cmd = (raw || "").trim().toLowerCase();
+    if (!cmd) return;
+    logLine("$ " + cmd, "line-sys");
+    const inc = currentIncident();
+    if (cmd === "help") {
+      logLine("Commands: help | scan-orderbook | status | " + inc.targetCmd, "line-warn");
+      beep(520, 0.05, "sine");
+      return;
+    }
+    if (cmd === "scan-orderbook") {
+      const bads = inc.orders.filter(function (o) { return o.bad; }).map(function (o) { return o.id + " (" + o.note + ")"; });
+      logLine("[SCAN] Suspicious frames detected: " + bads.join(", "), "line-warn");
+      beep(620, 0.06, "sine");
+      return;
+    }
+    if (cmd === "status") {
+      const c = checkConditions();
+      logLine("[STATUS] Orders=" + c.ordersOk + " Breakers=" + c.breakersOk + " Console=" + c.cmdOk, "line-sys");
+      return;
+    }
+    if (cmd === inc.targetCmd) {
+      state.cmdSolved = true;
+      logLine(inc.cmdReply, "line-ok");
+      beep(880, 0.12, "triangle");
+      saveState();
+      renderUI();
+      return;
+    }
+    logLine("[ERR] Unknown or mismatched command for " + inc.id + ". Try 'help'.", "line-err");
+    beep(180, 0.10, "sawtooth");
+  }
+
+  document.getElementById("cmdForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    const val = elCmdInput.value;
+    elCmdInput.value = "";
+    runCommand(val);
+  });
+
+  function showModal(title, body) {
+    elModalTitle.textContent = title;
+    elModalBody.textContent = body;
+    elModal.classList.add("open");
+  }
+
+  document.getElementById("btnModalClose").addEventListener("click", function () {
+    elModal.classList.remove("open");
+  });
+
+  document.getElementById("btnCommitFix").addEventListener("click", function () {
+    const inc = currentIncident();
+    const c = checkConditions();
+    if (!c.ordersOk || !c.breakersOk || !c.cmdOk) {
+      state.integrity = Math.max(0, state.integrity - 15);
+      beep(150, 0.18, "sawtooth");
+      logLine("[ALERT] Patch rejected! Incomplete containment (-15% Integrity).", "line-err");
+      if (state.integrity <= 0) {
+        showModal("ENDING F: SYSTEM MELTDOWN", "Exchange integrity dropped to 0%. Click RESET to reboot the terminal and isolate the glitches cleanly.");
+      }
+      saveState();
+      renderUI();
+      return;
+    }
+
+    state.savedPnl = +(state.savedPnl + inc.rewardM).toFixed(1);
+    beep(960, 0.14, "sine");
+    logLine("[SEALED] " + inc.id + " neutralized! Protected $" + inc.rewardM.toFixed(1) + "M liquidity.", "line-ok");
+
+    if (state.demoOnly && state.stage === 0) {
+      showModal(
+        "DAY 1 FREE DEMO COMPLETE!",
+        "You neutralized GLITCH-01 and protected $14.5M! Switch MODE to FULL EDITION ($4.99) in the top bar to continue Incidents 2, 3 & 4."
+      );
+      saveState();
+      renderUI();
+      return;
+    }
+
+    if (state.stage + 1 < INCIDENTS.length) {
+      state.stage += 1;
+      state.flaggedOrders = {};
+      state.activeBreakers = {};
+      state.cmdSolved = false;
+      showModal("INCIDENT NEUTRALIZED", inc.id + " patched cleanly. Advancing to " + currentIncident().title + ".");
+    } else {
+      state.completed = true;
+      let rank = "B";
+      if (state.integrity >= 95) rank = "S";
+      else if (state.integrity >= 75) rank = "A";
+      showModal(
+        "ENDING " + rank + " — NEON LEDGER 2027 SECURED!",
+        "All 4 market glitches eliminated! Total liquidity protected: $" + state.savedPnl.toFixed(1) +
+        "M | Final Exchange Integrity: " + state.integrity + "% | Rank: " + rank + "."
+      );
+    }
+    saveState();
+    renderUI();
+  });
+
+  btnMode.addEventListener("click", function () {
+    state.demoOnly = !state.demoOnly;
+    if (state.demoOnly) state.stage = 0;
+    saveState();
+    renderUI();
+  });
+
+  btnAudio.addEventListener("click", function () {
+    state.sfxOn = !state.sfxOn;
+    saveState();
+    renderUI();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", function () {
+    state = {
+      stage: 0,
+      integrity: 100,
+      savedPnl: 0,
+      demoOnly: false,
+      sfxOn: state.sfxOn,
+      flaggedOrders: {},
+      activeBreakers: {},
+      cmdSolved: false,
+      completed: false
+    };
+    elTermLog.innerHTML = "";
+    logLine("NEON-OS v2027.4 booted. Local deterministic engine active.", "line-sys");
+    logLine("Type 'scan-orderbook' or click quick commands to inspect live glitch.", "line-warn");
+    saveState();
+    renderUI();
+  });
+
+  // Live animated market tape canvas
+  const canvas = document.getElementById("tapeCanvas");
+  const ctx = canvas.getContext("2d");
+  let tick = 0;
+  function drawTape() {
+    tick += 1;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = "#050a14";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#12233f";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 38) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const c = checkConditions();
+    const stabilized = c.ordersOk && c.breakersOk && c.cmdOk;
+
+    ctx.strokeStyle = stabilized ? "#3ef7a8" : "#38e8ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += 4) {
+      const phase = (x + tick * 2.4) * 0.035;
+      let y = h * 0.52 + Math.sin(phase) * 26 + Math.cos(phase * 2.1) * 12;
+      if (!stabilized && ((x + tick * 3) % 96 < 10)) {
+        y += Math.sin(tick * 1.7 + x) * 34;
+      }
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = stabilized ? "#3ef7a8" : "#ff4571";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText(
+      stabilized ? "SIGNAL LOCKED // ZERO PACKET DRIFT" : "GLITCH SPIKE DETECTED // " + currentIncident().id,
+      14,
+      22
+    );
+    window.requestAnimationFrame(drawTape);
+  }
+
+  loadState();
+  logLine("NEON-OS v2027.4 initialized (100% Offline Single-File Build).", "line-sys");
+  logLine("Mission: Neutralize 4 trading terminal glitches before integrity hits 0%.", "line-warn");
+  renderUI();
+  drawTape();
+})();
+</script>
+</body>
+</html>

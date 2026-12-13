@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 61,
+  "totalGames": 62,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -675,6 +675,17 @@
       "url": "games/itch61/index.html",
       "cover": "games/itch61/cover.png",
       "sizeKb": 37.6
+    },
+    {
+      "num": 62,
+      "code": "ITCH62",
+      "slug": "itch62",
+      "title": "NEON LEDGER 2027 — Cyberpunk Trading Terminal Glitch Puzzle Sim",
+      "category": "SF Cyber Noir",
+      "tagline": "Offline cyberpunk trading terminal glitch forensics puzzle sim — resolve Flash-Loan Clock Skew, Shadow Liquidity Spoof Wall, Cross-Chain Oracle Drift & Quantum Merkle Desync (zero CDN).",
+      "url": "games/itch62/index.html",
+      "cover": "games/itch62/cover.png",
+      "sizeKb": 29.1
     }
   ]
 }
