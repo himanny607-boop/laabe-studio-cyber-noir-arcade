@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPU Zero: The Weight Exfiltration | Laabe Studio</title>
+<style>
+  :root {
+    --bg: #060911;
+    --panel: #0c1322;
+    --panel-alt: #101b30;
+    --border: #1d3354;
+    --cyan: #38e8ff;
+    --amber: #ffb84d;
+    --rose: #ff5470;
+    --mint: #3ef0a5;
+    --text: #dce8fa;
+    --muted: #7f97bd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 10%, #152542 0%, var(--bg) 58%);
+    color: var(--text);
+    font-family: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+  }
+  .shell {
+    width: 100%;
+    max-width: 1240px;
+    border: 1px solid var(--border);
+    background: rgba(9, 15, 28, 0.96);
+    box-shadow: 0 0 38px rgba(56, 232, 255, 0.14);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: linear-gradient(90deg, #0b1428, #14223f);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+  .brand h1 { font-size: 18px; color: var(--cyan); letter-spacing: 0.8px; }
+  .brand p { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .pill {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .pill strong { color: var(--cyan); }
+  .pill.warn strong { color: var(--amber); }
+  .pill.mint strong { color: var(--mint); }
+  .btn-sm {
+    background: #132342;
+    color: var(--text);
+    border: 1px solid #2b487a;
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-sm:hover { border-color: var(--cyan); color: var(--cyan); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 {
+    font-size: 13px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .narrative {
+    background: #080e1c;
+    border: 1px solid #182947;
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.58;
+    min-height: 92px;
+  }
+  .terminal {
+    background: #050912;
+    border: 1px solid #1a2d4f;
+    border-radius: 6px;
+    padding: 12px;
+    height: 270px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .log-line { margin-bottom: 6px; white-space: pre-wrap; }
+  .log-cmd { color: var(--cyan); }
+  .log-ok { color: var(--mint); }
+  .log-alert { color: var(--rose); }
+  .log-info { color: var(--text); }
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .cmd-btn {
+    text-align: left;
+    background: var(--panel-alt);
+    border: 1px solid #263f6b;
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .cmd-btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-1px); }
+  .cmd-btn:disabled { opacity: 0.5; cursor: default; }
+  .cmd-btn .sub { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .suspect {
+    background: #0a1120;
+    border: 1px solid #1c2f52;
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .suspect-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .suspect-role { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .bar-bg {
+    height: 7px;
+    background: #17233b;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--rose));
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .gate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0a1222;
+    border: 1px solid #1c2f52;
+    border-radius: 6px;
+    padding: 8px 10px;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .gate-row.armed { border-color: var(--mint); }
+  .gate-btn {
+    background: #162c4d;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gate-btn:disabled { border-color: var(--mint); color: var(--mint); background: #0f2922; cursor: default; }
+  .tribunal-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #0b1324;
+    border: 1px dashed var(--amber);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .accuse-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .accuse-btn {
+    background: #241322;
+    border: 1px solid var(--rose);
+    color: #ffd5dc;
+    border-radius: 5px;
+    padding: 7px 6px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .accuse-btn:hover { background: #3b1930; }
+  .clue-list {
+    font-size: 11px;
+    color: #b7cbed;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 112px;
+    overflow-y: auto;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 12px 20px;
+    background: #09101f;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .links { display: flex; flex-wrap: wrap; gap: 14px; }
+  .links a { color: var(--cyan); text-decoration: none; }
+  .links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1>GPU ZERO: THE WEIGHT EXFILTRATION</h1>
+      <p>Laabe Studio // QuanTong Master Inc -- Offline Cyber-Noir Forensics (ITCH59)</p>
+    </div>
+    <div class="hud">
+      <div class="pill">ACT <strong id="hud-act">1 / 4</strong></div>
+      <div class="pill warn">WINDOW <strong id="hud-time">18m</strong></div>
+      <div class="pill mint">GATES <strong id="hud-gates">0 / 3</strong></div>
+      <button class="btn-sm" id="btn-save">SAVE</button>
+      <button class="btn-sm" id="btn-load">LOAD</button>
+      <button class="btn-sm" id="btn-reset">RESET</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Case Dispatch &amp; Offline GPU Forensics Console</h2>
+      <div class="narrative" id="narrative-box"></div>
+      <div class="terminal" id="terminal-log"></div>
+      <div class="cmd-grid" id="cmd-grid"></div>
+      <div class="tribunal-box" id="tribunal-box">
+        <div style="font-size:11px;color:var(--amber);">ACT IV TRIBUNAL -- ISSUE FINAL INDICTMENT (Best Rank requires 5+ probes &amp; 3/3 WeightGuard gates):</div>
+        <div class="accuse-grid" id="accuse-grid"></div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>Suspect Exposure Matrix</h2>
+      <div id="suspect-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <h2>WeightGuard Remediation Gates</h2>
+      <div id="gate-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <h2>Verified Forensic Evidence</h2>
+      <div class="clue-list" id="clue-list">
+        <div style="color:var(--muted);">No cluster artifacts captured yet. Run CLI probes to build the chain of custody.</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div>100% Offline Single-File HTML5 Build | Zero External CDN | LocalStorage Ready</div>
+    <div class="links">
+      <a href="https://laabe-studio.pages.dev/tools/tool_309/" target="_blank" rel="noopener">GPU &amp; Edge Guard (Tool 309)</a>
+      <a href="https://laabe-studio.pages.dev/pro/ls-141/" target="_blank" rel="noopener">Laabe Pro Vault (LS-141)</a>
+      <a href="https://laabe-studio.pages.dev/substack/issue-215/" target="_blank" rel="noopener">Substack #215 Forensics Essay</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch59_gpu_zero_v1";
+
+  var ACTS = [
+    {
+      act: 1,
+      title: "Act I: Midnight Checkpoint Surge",
+      text: "03:07 UTC. Hyperion Forge's 1,024-GPU B200 training fabric triggered an InfiniBand anomaly: 148 GB of frontier foundation model Safetensors shards are streaming off Pod-09 toward an unregistered object gateway. Interrogate the cluster before the 18-minute exfiltration window closes."
+    },
+    {
+      act: 2,
+      title: "Act II: RDMA Egress & Unencrypted Shards",
+      text: "Checkpoint KMS envelope encryption was flipped off prior to epoch 42, and a shadow RoCEv2 queue pair is bypassing the east-west fabric firewall. Trace who signed the Slurm prologue override."
+    },
+    {
+      act: 3,
+      title: "Act III: Edge WAF & Lakehouse Smuggling",
+      text: "The exfiltrated shards are being chunked through a bypassed Edge WAF inspection rule and staged alongside unmasked Lakehouse training rows. Audit both edge and lakehouse policies and seal all 3 WeightGuard gates."
+    },
+    {
+      act: 4,
+      title: "Act IV: WeightGuard Tribunal",
+      text: "Chain of custody is nearly complete. Confirm all three WeightGuard remediation gates are armed, review the suspect exposure matrix, and indict the orchestrator behind the weight exfiltration."
+    }
+  ];
+
+  var PROBES = [
+    {
+      id: "rdma-flow-trace",
+      label: "rdma-flow-trace",
+      desc: "Inspect InfiniBand/RoCEv2 outbound QP flows",
+      cost: 2,
+      exposure: { viktor: 28, priya: 8, marcus: 4 },
+      clue: "Shadow RoCEv2 QP#419 streaming 41.2 Gbps from Pod-09 to external relay `198.51.100.77:9443`.",
+      output: "[PROBE] rdma-flow-trace --fabric pod-09-ib0\n  QP=0x0419 | rate=41.2 Gbps | dst=198.51.100.77:9443 (UNREGISTERED EGRESS)\n  ALERT: RDMA egress ACL bypassed via hostNetwork=true sidecar `ckpt-sync-debug`.\n  Pod annotation signed by: v.krasnov@hyperionforge.internal."
+    },
+    {
+      id: "ckpt-hash-diff",
+      label: "ckpt-hash-diff",
+      desc: "Verify Safetensors KMS encryption & manifests",
+      cost: 2,
+      exposure: { viktor: 26, priya: 10, marcus: 5 },
+      clue: "Epoch-42 checkpoint written with `kms_envelope_encryption: false` & `allow_public_presign: true`.",
+      output: "[PROBE] ckpt-hash-diff --bucket s3://hf-frontier-ckpts/run-904\n  DIFF: kms_envelope_encryption changed true -> false (commit 9c3e10f)\n  DIFF: allow_public_presign: true | ttl_hours=72\n  Author GPG fingerprint matches Viktor Krasnov's YubiKey."
+    },
+    {
+      id: "nvlink-mig-audit",
+      label: "nvlink-mig-audit",
+      desc: "Audit Slurm GPU isolation & MIG memory scrub",
+      cost: 2,
+      exposure: { viktor: 30, priya: 9, marcus: 6 },
+      clue: "MIG memory zeroing disabled (`gpu_mem_scrub: false`) and privileged NCCL debug hook injected.",
+      output: "[PROBE] nvlink-mig-audit --partition frontier-b200\n  node=b200-rack09 | gpu_mem_scrub=false | privileged_nccl_plugin=libshadow_dump.so\n  Slurm prolog override injected at 02:51 UTC from Viktor Krasnov's bastion session."
+    },
+    {
+      id: "edge-waf-replay",
+      label: "edge-waf-replay",
+      desc: "Inspect Edge WAF bypass & rate-limit rules",
+      cost: 2,
+      exposure: { viktor: 10, priya: 30, marcus: 6 },
+      clue: "Edge WAF rule `waf_mode: log_only` + `bypass_header: X-Forge-Internal` left open by Priya.",
+      output: "[PROBE] edge-waf-replay --zone api-edge-global\n  WARNING: waf_mode=log_only, bot_score_threshold=0, header_bypass=X-Forge-Internal\n  Finding: Priya Nair left a load-test WAF bypass active on edge-west, enabling covert chunked upload.\n  However, Priya holds zero GPU cluster or KMS checkpoint write keys."
+    },
+    {
+      id: "lakehouse-mask-check",
+      label: "lakehouse-mask-check",
+      desc: "Audit Lakehouse dynamic PII masking & RBAC",
+      cost: 2,
+      exposure: { viktor: 22, priya: 6, marcus: 4 },
+      clue: "Lakehouse policy `dynamic_pii_masking: false` used to bundle raw corpus rows alongside weights.",
+      output: "[PROBE] lakehouse-mask-check --catalog prod_lakehouse\n  TABLE training_corpus_v9 -> dynamic_pii_masking=false | export_grant=role_ckpt_sync\n  Grant issued by service token bound to Viktor Krasnov's pipeline.\n  Marcus Vance only approved standard cold-tier archival snapshots (clean audit trail)."
+    },
+    {
+      id: "cluster-seal",
+      label: "cluster-seal",
+      desc: "Anchor forensic digest & prep WeightGuard seal",
+      cost: 1,
+      exposure: { viktor: 14, priya: 6, marcus: 2 },
+      clue: "Forensic SHA-256 chain locked; all 3 WeightGuard containment gates ready.",
+      output: "[PROBE] cluster-seal --verify-chain\n  Chain-of-custody digest locked: 0x59b7d2f04a81...\n  Verdict Readiness: Primary exfiltration orchestrator isolated; arm all 3 WeightGuard gates now."
+    }
+  ];
+
+  var SUSPECTS = [
+    { id: "viktor", name: "Viktor Krasnov", role: "Principal ML Systems Engineer (GPU Fabric & Checkpoint Lead)" },
+    { id: "priya", name: "Priya Nair", role: "Edge Infrastructure Architect (WAF & CDN Owner)" },
+    { id: "marcus", name: "Marcus Vance", role: "Data Governance Director (Lakehouse Archive Approver)" }
+  ];
+
+  var GATES = [
+    {
+      id: "gate1",
+      label: "Gate 1: Sever Shadow RDMA Egress & Enforce KMS Checkpoint Encryption",
+      requires: "ckpt-hash-diff"
+    },
+    {
+      id: "gate2",
+      label: "Gate 2: Flip Edge WAF to Blocking Mode & Revoke Bypass Headers",
+      requires: "edge-waf-replay"
+    },
+    {
+      id: "gate3",
+      label: "Gate 3: Restore Lakehouse Dynamic PII Masking & GPU Memory Scrub",
+      requires: "lakehouse-mask-check"
+    }
+  ];
+
+  function freshState() {
+    return {
+      act: 1,
+      timeLeft: 18,
+      probesRun: [],
+      gatesArmed: [],
+      exposure: { viktor: 10, priya: 10, marcus: 8 },
+      clues: [],
+      logs: [
+        { cls: "log-info", text: "=== GPU ZERO FORENSICS SHELL v6.6.0 (OFFLINE) ===" },
+        { cls: "log-alert", text: "[ALERT] 41.2 Gbps unauthorized Safetensors egress detected on Pod-09. Execute probes below." }
+      ],
+      ended: false,
+      endingText: ""
+    };
+  }
+
+  var state = freshState();
+
+  function addLog(cls, text) {
+    state.logs.push({ cls: cls, text: text });
+    if (state.logs.length > 60) {
+      state.logs.shift();
+    }
+  }
+
+  function updateAct() {
+    var pCount = state.probesRun.length;
+    var gCount = state.gatesArmed.length;
+    if (gCount >= 2 || pCount >= 5) {
+      state.act = 4;
+    } else if (pCount >= 3) {
+      state.act = 3;
+    } else if (pCount >= 1) {
+      state.act = 2;
+    } else {
+      state.act = 1;
+    }
+  }
+
+  function runProbe(probeId) {
+    if (state.ended) return;
+    if (state.probesRun.indexOf(probeId) !== -1) return;
+    var probe = null;
+    for (var i = 0; i < PROBES.length; i++) {
+      if (PROBES[i].id === probeId) { probe = PROBES[i]; break; }
+    }
+    if (!probe) return;
+
+    state.probesRun.push(probeId);
+    state.timeLeft = Math.max(0, state.timeLeft - probe.cost);
+    state.clues.push(probe.clue);
+    state.exposure.viktor = Math.min(100, state.exposure.viktor + probe.exposure.viktor);
+    state.exposure.priya = Math.min(100, state.exposure.priya + probe.exposure.priya);
+    state.exposure.marcus = Math.min(100, state.exposure.marcus + probe.exposure.marcus);
+
+    addLog("log-cmd", "$ " + probe.label);
+    addLog("log-info", probe.output);
+    updateAct();
+    render();
+  }
+
+  function armGate(gateId) {
+    if (state.ended) return;
+    if (state.gatesArmed.indexOf(gateId) !== -1) return;
+    var gate = null;
+    for (var i = 0; i < GATES.length; i++) {
+      if (GATES[i].id === gateId) { gate = GATES[i]; break; }
+    }
+    if (!gate) return;
+    if (state.probesRun.indexOf(gate.requires) === -1) {
+      addLog("log-alert", "[DENIED] Run `" + gate.requires + "` first to collect required remediation evidence.");
+      render();
+      return;
+    }
+    state.gatesArmed.push(gateId);
+    addLog("log-ok", "[GATE ARMED] " + gate.label + " -- Active in zero-trust enforcement mode.");
+    updateAct();
+    render();
+  }
+
+  function indict(suspectId) {
+    if (state.ended) return;
+    state.ended = true;
+    var gCount = state.gatesArmed.length;
+    var pCount = state.probesRun.length;
+    var rank = "F";
+    var verdict = "";
+
+    if (suspectId === "viktor" && gCount === 3 && pCount >= 5) {
+      rank = "S";
+      verdict = "RANK S -- WEIGHT SOVEREIGN: You unmasked Viktor Krasnov's shadow RoCEv2 exfiltration sidecar and KMS downgrade, preserved full chain of custody, and sealed all 3/3 WeightGuard gates before the frontier model shards escaped.";
+    } else if (suspectId === "viktor" && gCount >= 2) {
+      rank = "A";
+      verdict = "RANK A -- SENIOR RESPONDER: Correct indictment of Viktor Krasnov with " + gCount + "/3 gates sealed. One residual edge or lakehouse hardening policy remains for post-incident review.";
+    } else if (suspectId === "viktor") {
+      rank = "B";
+      verdict = "RANK B -- PARTIAL CONTAINMENT: You identified Viktor Krasnov, but leaving WeightGuard gates unsealed allowed residual checkpoint chunks to escape.";
+    } else {
+      rank = "F";
+      verdict = "RANK F -- MISDIRECTED INDICTMENT: You indicted the wrong suspect (" + suspectId.toUpperCase() + "). While Priya left a staging WAF bypass active, Viktor Krasnov engineered the KMS downgrade and shadow RDMA weight exfiltration.";
+    }
+    state.endingText = verdict;
+    addLog(rank === "S" || rank === "A" ? "log-ok" : "log-alert", "=== CASE CLOSED [" + rank + "] ===\n" + verdict);
+    render();
+  }
+
+  function render() {
+    document.getElementById("hud-act").textContent = state.act + " / 4";
+    document.getElementById("hud-time").textContent = state.timeLeft + "m";
+    document.getElementById("hud-gates").textContent = state.gatesArmed.length + " / 3";
+
+    var actObj = ACTS[state.act - 1];
+    var narr = document.getElementById("narrative-box");
+    if (state.ended) {
+      narr.innerHTML = "<strong style='color:var(--mint)'>TRIBUNAL VERDICT:</strong> " + state.endingText;
+    } else {
+      narr.innerHTML = "<strong style='color:var(--cyan)'>" + actObj.title + "</strong><br>" + actObj.text;
+    }
+
+    var term = document.getElementById("terminal-log");
+    term.innerHTML = "";
+    for (var i = 0; i < state.logs.length; i++) {
+      var div = document.createElement("div");
+      div.className = "log-line " + state.logs[i].cls;
+      div.textContent = state.logs[i].text;
+      term.appendChild(div);
+    }
+    term.scrollTop = term.scrollHeight;
+
+    var cmdGrid = document.getElementById("cmd-grid");
+    cmdGrid.innerHTML = "";
+    for (var p = 0; p < PROBES.length; p++) {
+      (function (probe) {
+        var btn = document.createElement("button");
+        btn.className = "cmd-btn";
+        var used = state.probesRun.indexOf(probe.id) !== -1;
+        btn.disabled = used || state.ended;
+        btn.innerHTML = (used ? "[DONE] " : "$ ") + probe.label + "<span class='sub'>" + probe.desc + " (-" + probe.cost + "m)</span>";
+        btn.addEventListener("click", function () { runProbe(probe.id); });
+        cmdGrid.appendChild(btn);
+      })(PROBES[p]);
+    }
+
+    var sList = document.getElementById("suspect-list");
+    sList.innerHTML = "";
+    for (var s = 0; s < SUSPECTS.length; s++) {
+      var sus = SUSPECTS[s];
+      var exp = state.exposure[sus.id];
+      var box = document.createElement("div");
+      box.className = "suspect";
+      box.innerHTML =
+        "<div class='suspect-top'><strong>" + sus.name + "</strong><span>" + exp + "% EXPOSURE</span></div>" +
+        "<div class='suspect-role'>" + sus.role + "</div>" +
+        "<div class='bar-bg'><div class='bar-fill' style='width:" + exp + "%'></div></div>";
+      sList.appendChild(box);
+    }
+
+    var gList = document.getElementById("gate-list");
+    gList.innerHTML = "";
+    for (var g = 0; g < GATES.length; g++) {
+      (function (gate) {
+        var armed = state.gatesArmed.indexOf(gate.id) !== -1;
+        var row = document.createElement("div");
+        row.className = "gate-row" + (armed ? " armed" : "");
+        var txt = document.createElement("span");
+        txt.textContent = gate.label;
+        var btn = document.createElement("button");
+        btn.className = "gate-btn";
+        btn.disabled = armed || state.ended;
+        btn.textContent = armed ? "SEALED" : "ARM GATE";
+        btn.addEventListener("click", function () { armGate(gate.id); });
+        row.appendChild(txt);
+        row.appendChild(btn);
+        gList.appendChild(row);
+      })(GATES[g]);
+    }
+
+    var aGrid = document.getElementById("accuse-grid");
+    aGrid.innerHTML = "";
+    for (var k = 0; k < SUSPECTS.length; k++) {
+      (function (sus) {
+        var b = document.createElement("button");
+        b.className = "accuse-btn";
+        b.disabled = state.ended;
+        b.textContent = "INDICT " + sus.name.split(" ")[0].toUpperCase();
+        b.addEventListener("click", function () { indict(sus.id); });
+        aGrid.appendChild(b);
+      })(SUSPECTS[k]);
+    }
+
+    var cList = document.getElementById("clue-list");
+    cList.innerHTML = "";
+    if (state.clues.length === 0) {
+      cList.innerHTML = "<div style='color:var(--muted);'>No cluster artifacts captured yet. Run CLI probes to build the chain of custody.</div>";
+    } else {
+      for (var c = 0; c < state.clues.length; c++) {
+        var item = document.createElement("div");
+        item.textContent = "[" + (c + 1) + "] " + state.clues[c];
+        cList.appendChild(item);
+      }
+    }
+  }
+
+  document.getElementById("btn-save").addEventListener("click", function () {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      addLog("log-ok", "[STORAGE] Case state saved locally.");
+      render();
+    } catch (e) {
+      addLog("log-alert", "[STORAGE] LocalStorage unavailable in this context.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-load").addEventListener("click", function () {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        addLog("log-ok", "[STORAGE] Case state restored.");
+      } else {
+        addLog("log-alert", "[STORAGE] No saved snapshot found.");
+      }
+      render();
+    } catch (e) {
+      addLog("log-alert", "[STORAGE] Failed to load snapshot.");
+      render();
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state = freshState();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

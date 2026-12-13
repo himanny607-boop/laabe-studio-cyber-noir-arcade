@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 58,
+  "totalGames": 59,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -642,6 +642,17 @@
       "url": "games/itch58/index.html",
       "cover": "games/itch58/cover.png",
       "sizeKb": 22.4
+    },
+    {
+      "num": 59,
+      "code": "ITCH59",
+      "slug": "itch59",
+      "title": "GPU Zero: The Weight Exfiltration",
+      "category": "AI & MCP",
+      "tagline": "Offline cyber-noir forensic investigation (AI & MCP) — GPU CLUSTER MODEL WEIGHT EXFILTRATION NOIR GAME.",
+      "url": "games/itch59/index.html",
+      "cover": "games/itch59/cover.png",
+      "sizeKb": 22.5
     }
   ]
 }
