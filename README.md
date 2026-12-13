@@ -1,10 +1,10 @@
-# Laabe Studio — Cyber-Noir Detective Arcade (66 Offline HTML5 Games & Previewers)
+# Laabe Studio — Cyber-Noir Detective Arcade (67 Offline HTML5 Games & Previewers)
 
 [![Play Live on GitHub Pages](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-00e5ff?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/)
 [![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-316%20Free%20Tools%20%26%20141%20Pro%20Checkouts-f5b942?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-site/tools/)
 [![Whop Flagship](https://img.shields.io/badge/Whop-80%2B%20Pro%20Editions-FF6243?style=for-the-badge)](https://whop.com/laabe-studio/)
 
-A curated, **100% offline, zero-CDN** playable archive of **66 interactive cyber-noir forensic mystery, DevSecOps incident investigation & indie game asset previewer apps** (`ITCH01`–`ITCH66`) built by **Laabe Studio**.
+A curated, **100% offline, zero-CDN** playable archive of **67 interactive cyber-noir forensic mystery, DevSecOps incident investigation & indie game asset previewer apps** (`ITCH01`–`ITCH67`) built by **Laabe Studio**.
 
 ## Instant Pro Upgrade & Direct Checkout
 
@@ -21,17 +21,17 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 
 ## Official Ecosystem Portals
 
-- **Play the Live Arcade (66 Offline Apps):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
+- **Play the Live Arcade (67 Offline Apps):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
 - **Laabe Studio Official Portal (316 Free Tools & 141 Live Stripe Checkouts):** https://laabe-studio.pages.dev/
 - **Laabe Studio GitHub Pages Mirror (316 Free Browser Tools Hub):** https://himanny607-boop.github.io/laabe-studio-site/tools/
 
 ## Highlights
 
-- **66 Complete Playable Cases & Interactive Previewers (`ITCH01`–`ITCH66`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, Post-Quantum Cryptography investigations, the **ITCH61 Cyberpunk Terminal UI / Glitch SFX / 20 Sci-Fi Desk Props Interactive Previewer**, **ITCH62 NEON LEDGER 2027**, **ITCH63 EDGE WORKER TYCOON 2027**, **ITCH64 PIPELINE BREACH 2027**, **ITCH65 CACHE STORM 2027**, and the new **ITCH66 TRACE ZERO 2027 — OpenTelemetry Log Forensics & PII Firewall Sim**.
+- **67 Complete Playable Cases & Interactive Previewers (`ITCH01`–`ITCH67`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, Post-Quantum Cryptography investigations, the **ITCH61 Cyberpunk Terminal UI / Glitch SFX / 20 Sci-Fi Desk Props Interactive Previewer**, **ITCH62 NEON LEDGER 2027**, **ITCH63 EDGE WORKER TYCOON 2027**, **ITCH64 PIPELINE BREACH 2027**, **ITCH65 CACHE STORM 2027**, **ITCH66 TRACE ZERO 2027**, and the new **ITCH67 STAMPEDE BREAKER 2027 — Redis Cluster & K8s Autoscaler Defense Sim**.
 - **Zero External Dependencies** — every single title is a self-contained single-file HTML5 bundle with zero CDN calls, zero analytics, and instant offline execution.
-- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#66`), theme filters, and random case launcher.
+- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#67`), theme filters, and random case launcher.
 
-## Complete 66-Title Directory
+## Complete 67-Title Directory
 
 | ID | Case Title (Click to Play Live) | Theme | Bundle Size |
 | :--- | :--- | :--- | ---: |
@@ -101,6 +101,7 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 | `ITCH64` | [PIPELINE BREACH 2027 — DevSecOps CI/CD Incident Response Tactical Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch64/index.html) | SecOps & Supply Chain | `27.5 KB` |
 | `ITCH65` | [CACHE STORM 2027 — Distributed SQLite & Rate-Limit Defense Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch65/index.html) | Data & Protocols | `27.0 KB` |
 | `ITCH66` | [TRACE ZERO 2027 — OpenTelemetry Log Forensics & PII Firewall Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch66/index.html) | SecOps & Supply Chain | `34.3 KB` |
+| `ITCH67` | [STAMPEDE BREAKER 2027 — Redis Cluster & K8s Autoscaler Defense Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch67/index.html) | Cloud & K8s | `34.3 KB` |
 
 ## Running Locally
 

@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STAMPEDE BREAKER 2027 — Redis Cluster &amp; K8s Autoscaler Defense Sim</title>
+<style>
+  :root {
+    --bg: #060b14;
+    --panel: #0c1626;
+    --panel2: #112038;
+    --border: #203a60;
+    --cyan: #48e5ff;
+    --green: #38f2a2;
+    --amber: #ffbe4d;
+    --red: #ff516e;
+    --purple: #a97aff;
+    --text: #e6f2ff;
+    --muted: #84a0c4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #112542 0%, var(--bg) 64%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: rgba(12, 22, 38, 0.96);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    background: linear-gradient(135deg, #0b8a6b, #2364d2);
+    color: #fff;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.04em; color: #f2f8ff; }
+  .hud {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .stat {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .stat span.lbl { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+  .stat strong { color: var(--cyan); font-size: 13px; }
+  .stat.ok strong { color: var(--green); }
+  .stat.warn strong { color: var(--amber); }
+  .stat.danger strong { color: var(--red); }
+  .controls { display: flex; gap: 7px; }
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: #142744;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover:not(:disabled) { border-color: var(--cyan); background: #1a355c; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: linear-gradient(135deg, #109472, #1868c8); border-color: #48e5ff; color: #fff; }
+  button.warn-btn { background: #36220c; border-color: var(--amber); color: var(--amber); }
+  button.danger-btn { background: #3a1220; border-color: var(--red); color: #ff8aa0; }
+  main {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 12px;
+    padding: 12px 16px 16px;
+    flex: 1;
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: rgba(12, 22, 38, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.34);
+  }
+  .card-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 9px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid rgba(32, 58, 96, 0.7);
+  }
+  .card-title { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; color: var(--cyan); text-transform: uppercase; }
+  .wave-banner {
+    background: linear-gradient(90deg, rgba(24, 104, 200, 0.28), rgba(16, 148, 114, 0.18));
+    border: 1px solid #2b548a;
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  canvas#topoCanvas {
+    width: 100%;
+    height: 365px;
+    background: #07101f;
+    border: 1px solid #1b3356;
+    border-radius: 8px;
+    display: block;
+    cursor: pointer;
+  }
+  .toggles {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #0f1d33;
+    border: 1px solid #1e385c;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .toggle-row.active {
+    border-color: var(--green);
+    background: rgba(20, 62, 56, 0.38);
+  }
+  .t-info { display: flex; flex-direction: column; gap: 2px; }
+  .t-name { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #f0f7ff; }
+  .t-desc { font-size: 11px; color: var(--muted); }
+  .t-meta { font-family: var(--mono); font-size: 10px; color: var(--amber); }
+  .t-btn { min-width: 74px; text-align: center; }
+  .t-btn.on { background: #0f5f47; border-color: var(--green); color: #dffef0; }
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 8px 10px;
+    text-align: left;
+  }
+  .action-btn .cd { font-size: 10px; color: var(--muted); }
+  .inspector-box {
+    background: #081222;
+    border: 1px solid #1a3355;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    color: #cde3ff;
+    white-space: pre-wrap;
+    min-height: 112px;
+  }
+  .log-box {
+    background: #070f1d;
+    border: 1px solid #1a3355;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.48;
+    height: 162px;
+    overflow-y: auto;
+  }
+  .log-line { margin-bottom: 3px; }
+  .log-ok { color: var(--green); }
+  .log-warn { color: var(--amber); }
+  .log-err { color: var(--red); }
+  .log-info { color: var(--cyan); }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 9, 18, 0.86);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #0d1a2e;
+    border: 2px solid var(--cyan);
+    border-radius: 12px;
+    max-width: 560px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+  }
+  .modal h2 { font-family: var(--mono); font-size: 22px; margin-bottom: 8px; color: var(--green); }
+  .modal.failed h2 { color: var(--red); }
+  .modal p { font-size: 14px; color: #cfe2ff; line-height: 1.55; margin-bottom: 14px; }
+  .modal-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .m-stat { background: #091323; border: 1px solid #213d66; border-radius: 7px; padding: 8px 10px; }
+  .m-stat span { color: var(--muted); display: block; font-size: 10px; }
+  .m-stat strong { color: var(--cyan); font-size: 15px; }
+  footer {
+    text-align: center;
+    padding: 6px 14px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH67 · OFFLINE SIM</span>
+    <h1>STAMPEDE BREAKER 2027 — Redis Cluster &amp; K8s Autoscaler Defense</h1>
+  </div>
+  <div class="hud">
+    <div class="stat"><span class="lbl">Wave</span><strong id="hudWave">1 / 5</strong></div>
+    <div class="stat ok" id="boxHealth"><span class="lbl">Cluster</span><strong id="hudHealth">100%</strong></div>
+    <div class="stat ok" id="boxHit"><span class="lbl">Hit Ratio</span><strong id="hudHit">96.0%</strong></div>
+    <div class="stat ok" id="boxLat"><span class="lbl">P95 Lat</span><strong id="hudLat">14 ms</strong></div>
+    <div class="stat ok" id="boxDb"><span class="lbl">PG CPU</span><strong id="hudDb">22%</strong></div>
+    <div class="stat"><span class="lbl">FinOps</span><strong id="hudCost">$42/h</strong></div>
+    <div class="stat"><span class="lbl">Score</span><strong id="hudScore">0</strong></div>
+  </div>
+  <div class="controls">
+    <button id="btnStart" class="primary">START SHIFT</button>
+    <button id="btnMute">SFX: ON</button>
+    <button id="btnReset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">Live 6-Node Redis + Kubernetes Cluster Topology (Click Node to Inspect)</span>
+        <span id="waveTimer" style="font-family:var(--mono);font-size:12px;color:var(--amber);">STANDBY</span>
+      </div>
+      <div class="wave-banner">
+        <span id="waveTitle">READY: Press START SHIFT to defend 5 escalating Cache Stampede &amp; Spot Preemption waves.</span>
+        <span id="waveSla" style="color:var(--green);">SLA: P95 &lt;= 45ms · PG CPU &lt; 95%</span>
+      </div>
+      <canvas id="topoCanvas" width="840" height="365"></canvas>
+      <div class="actions-grid">
+        <button class="action-btn primary" id="actPin" disabled>
+          <span>[1] PIN HOT KEY (L1)</span>
+          <span class="cd" id="cdPin">Ready · Drops stampede -45%</span>
+        </button>
+        <button class="action-btn warn-btn" id="actRebalance" disabled>
+          <span>[2] REBALANCE SHARDS</span>
+          <span class="cd" id="cdRebalance">Ready · Clears shard skew</span>
+        </button>
+        <button class="action-btn danger-btn" id="actBurst" disabled>
+          <span>[3] BURST ON-DEMAND</span>
+          <span class="cd" id="cdBurst">Ready · +8 pods (12s)</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">Node Telemetry Inspector (JSON Snapshot)</span>
+        <span id="inspNodeName" style="font-family:var(--mono);font-size:11px;color:var(--green);">redis-shard-01</span>
+      </div>
+      <div class="inspector-box" id="inspectorBox">Click any node in the topology canvas to inspect Redis slot load, HPA replica counts, Spot interruption alerts, and hot-key miss rates.</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">Stampede Defense &amp; K8s FinOps Shields</span>
+        <span id="activeCount" style="font-family:var(--mono);font-size:11px;color:var(--muted);">0 / 5 ACTIVE</span>
+      </div>
+      <div class="toggles" id="togglesWrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">SRE Incident &amp; Autoscaler Event Console</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--muted);">ZERO-CDN · LOCAL ENGINE</span>
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+</main>
+
+<div class="overlay" id="endOverlay">
+  <div class="modal" id="endModal">
+    <h2 id="endTitle">SHIFT COMPLETE</h2>
+    <p id="endMsg">All 5 cache stampede and Spot preemption waves survived.</p>
+    <div class="modal-stats">
+      <div class="m-stat"><span>FINAL SCORE</span><strong id="mScore">0</strong></div>
+      <div class="m-stat"><span>SRE GRADE</span><strong id="mGrade">S</strong></div>
+      <div class="m-stat"><span>AVG HIT RATIO</span><strong id="mHit">95.0%</strong></div>
+      <div class="m-stat"><span>FINOPS SPEND</span><strong id="mCost">$50/h</strong></div>
+    </div>
+    <button class="primary" id="btnReplay" style="width:100%;padding:11px;">PLAY ANOTHER SHIFT</button>
+  </div>
+</div>
+
+<footer>STAMPEDE BREAKER 2027 (ITCH67) · 100% Offline Zero-CDN HTML5 Sim · Laabe Studio / QuanTong Master Inc</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const WAVES = [
+    {
+      id: 1,
+      name: "WAVE 1: Flash-Sale Hot-Key Stampede",
+      desc: "Single SKU key `sku:flash:9042` expired under 18k RPS. Enable SINGLEFLIGHT_COALESCE or pin the hot key!",
+      duration: 24,
+      rps: 18000,
+      stampedeIntensity: 0.72,
+      ttlSyncShock: 0.25,
+      spotPreemption: 0.10,
+      botMissFlood: 0.15,
+      hotkey: "sku:flash:9042"
+    },
+    {
+      id: 2,
+      name: "WAVE 2: Synchronized 00:00 UTC TTL Cliff",
+      desc: "400k catalog keys share identical 3600s TTL! Activate TTL_JITTER_25PCT + PROBABILISTIC_XFETCH.",
+      duration: 26,
+      rps: 24000,
+      stampedeIntensity: 0.55,
+      ttlSyncShock: 0.90,
+      spotPreemption: 0.15,
+      botMissFlood: 0.20,
+      hotkey: "catalog:home:v4"
+    },
+    {
+      id: 3,
+      name: "WAVE 3: AWS/GCP Spot Node Preemption Cascade",
+      desc: "2-minute Spot interruption reclaimed 60% of worker pods! Enable K8S_SPOT_FALLBACK_HPA + BURST ON-DEMAND.",
+      duration: 28,
+      rps: 29000,
+      stampedeIntensity: 0.62,
+      ttlSyncShock: 0.40,
+      spotPreemption: 0.92,
+      botMissFlood: 0.25,
+      hotkey: "session:token:auth"
+    },
+    {
+      id: 4,
+      name: "WAVE 4: Adversarial Cache-Busting Miss Flood",
+      desc: "Botnet sending randomized query params to bypass Redis! Use STALE_WHILE_REVALIDATE + SINGLEFLIGHT.",
+      duration: 28,
+      rps: 36000,
+      stampedeIntensity: 0.80,
+      ttlSyncShock: 0.45,
+      spotPreemption: 0.40,
+      botMissFlood: 0.95,
+      hotkey: "search:rand:?q=*"
+    },
+    {
+      id: 5,
+      name: "WAVE 5: Multi-AZ Failover + Black Friday Stampede",
+      desc: "AZ-b Redis replica promoted + Spot shortage + hot-key surge! Balance P95 <= 45ms and FinOps budget.",
+      duration: 32,
+      rps: 46000,
+      stampedeIntensity: 0.96,
+      ttlSyncShock: 0.85,
+      spotPreemption: 0.85,
+      botMissFlood: 0.72,
+      hotkey: "checkout:cart:global"
+    }
+  ];
+
+  const SHIELDS = [
+    {
+      id: "singleflight",
+      name: "SINGLEFLIGHT_COALESCE",
+      desc: "Collapses concurrent identical misses into 1 DB origin call",
+      latCost: 3.5,
+      costHr: 6,
+      counters: { stampede: 0.52, ttl: 0.15, spot: 0.05, bot: 0.22 }
+    },
+    {
+      id: "xfetch",
+      name: "PROBABILISTIC_XFETCH",
+      desc: "Early beta-weighted refresh before key TTL hits zero",
+      latCost: 2.0,
+      costHr: 8,
+      counters: { stampede: 0.30, ttl: 0.50, spot: 0.0, bot: 0.10 }
+    },
+    {
+      id: "jitter",
+      name: "TTL_JITTER_25PCT",
+      desc: "Adds +/-25% random jitter to break synchronized expiry cliffs",
+      latCost: 0.5,
+      costHr: 2,
+      counters: { stampede: 0.12, ttl: 0.48, spot: 0.0, bot: 0.05 }
+    },
+    {
+      id: "swr",
+      name: "STALE_WHILE_REVALIDATE",
+      desc: "Serves bounded stale payload while refreshing async in background",
+      latCost: -4.0,
+      costHr: 5,
+      counters: { stampede: 0.34, ttl: 0.22, spot: 0.18, bot: 0.52 }
+    },
+    {
+      id: "spot_fallback",
+      name: "K8S_SPOT_FALLBACK_HPA",
+      desc: "Maintains On-Demand baseline & graceful PDB drain on Spot reclaim",
+      latCost: -3.0,
+      costHr: 24,
+      counters: { stampede: 0.05, ttl: 0.05, spot: 0.78, bot: 0.25 }
+    }
+  ];
+
+  const NODES = [
+    { id: "edge-ingress", label: "Edge Ingress", role: "L7 Gateway", x: 110, y: 182, load: 20, status: "OK", pods: 12 },
+    { id: "redis-shard-01", label: "Redis Shard 01", role: "Slots 0-5460", x: 350, y: 74, load: 24, status: "OK", pods: 3 },
+    { id: "redis-shard-02", label: "Redis Shard 02", role: "Slots 5461-10922", x: 350, y: 182, load: 22, status: "OK", pods: 3 },
+    { id: "redis-shard-03", label: "Redis Shard 03", role: "Slots 10923-16383", x: 350, y: 290, load: 20, status: "OK", pods: 3 },
+    { id: "k8s-hpa-pool", label: "K8s HPA Spot Pool", role: "Workers (Spot+OD)", x: 585, y: 118, load: 28, status: "OK", pods: 24 },
+    { id: "postgres-primary", label: "Postgres Primary", role: "Origin DB", x: 725, y: 248, load: 18, status: "OK", pods: 2 }
+  ];
+
+  const EDGES = [
+    [0, 1], [0, 2], [0, 3],
+    [1, 4], [2, 4], [3, 4],
+    [4, 5], [2, 5]
+  ];
+
+  const state = {
+    running: false,
+    muted: false,
+    waveIdx: 0,
+    waveLeft: 0,
+    health: 100,
+    hitRatio: 96.0,
+    p95Lat: 14.0,
+    pgCpu: 22.0,
+    costHr: 42.0,
+    score: 0,
+    selectedNode: 1,
+    activeShields: new Set(),
+    cdPin: 0,
+    pinActive: 0,
+    cdRebalance: 0,
+    rebalanceActive: 0,
+    cdBurst: 0,
+    burstActive: 0,
+    particles: [],
+    samples: 0,
+    sumHit: 0,
+    sumCost: 0,
+    tickAccum: 0,
+    lastTs: 0
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type, vol) {
+    if (state.muted) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol || 0.04, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  const elWave = document.getElementById("hudWave");
+  const elHealth = document.getElementById("hudHealth");
+  const elHit = document.getElementById("hudHit");
+  const elLat = document.getElementById("hudLat");
+  const elDb = document.getElementById("hudDb");
+  const elCost = document.getElementById("hudCost");
+  const elScore = document.getElementById("hudScore");
+  const boxHealth = document.getElementById("boxHealth");
+  const boxHit = document.getElementById("boxHit");
+  const boxLat = document.getElementById("boxLat");
+  const boxDb = document.getElementById("boxDb");
+  const elWaveTitle = document.getElementById("waveTitle");
+  const elWaveTimer = document.getElementById("waveTimer");
+  const elInspector = document.getElementById("inspectorBox");
+  const elInspName = document.getElementById("inspNodeName");
+  const elLog = document.getElementById("logBox");
+  const elActiveCount = document.getElementById("activeCount");
+  const togglesWrap = document.getElementById("togglesWrap");
+  const btnStart = document.getElementById("btnStart");
+  const btnMute = document.getElementById("btnMute");
+  const btnReset = document.getElementById("btnReset");
+  const actPin = document.getElementById("actPin");
+  const actRebalance = document.getElementById("actRebalance");
+  const actBurst = document.getElementById("actBurst");
+  const cdPin = document.getElementById("cdPin");
+  const cdRebalance = document.getElementById("cdRebalance");
+  const cdBurst = document.getElementById("cdBurst");
+  const endOverlay = document.getElementById("endOverlay");
+  const endModal = document.getElementById("endModal");
+  const endTitle = document.getElementById("endTitle");
+  const endMsg = document.getElementById("endMsg");
+  const mScore = document.getElementById("mScore");
+  const mGrade = document.getElementById("mGrade");
+  const mHit = document.getElementById("mHit");
+  const mCost = document.getElementById("mCost");
+  const btnReplay = document.getElementById("btnReplay");
+  const canvas = document.getElementById("topoCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function log(msg, cls) {
+    const d = document.createElement("div");
+    d.className = "log-line " + (cls || "log-info");
+    const ts = new Date().toTimeString().slice(0, 8);
+    d.textContent = "[" + ts + "] " + msg;
+    elLog.prepend(d);
+    while (elLog.children.length > 45) {
+      elLog.removeChild(elLog.lastChild);
+    }
+  }
+
+  function renderToggles() {
+    togglesWrap.innerHTML = "";
+    SHIELDS.forEach(function (s) {
+      const on = state.activeShields.has(s.id);
+      const row = document.createElement("div");
+      row.className = "toggle-row" + (on ? " active" : "");
+      const latSign = s.latCost >= 0 ? "+" + s.latCost + "ms" : s.latCost + "ms";
+      row.innerHTML =
+        '<div class="t-info">' +
+          '<span class="t-name">' + s.name + '</span>' +
+          '<span class="t-desc">' + s.desc + '</span>' +
+          '<span class="t-meta">Latency: ' + latSign + ' | FinOps: +$' + s.costHr + '/hr</span>' +
+        '</div>' +
+        '<button class="t-btn ' + (on ? "on" : "") + '" data-id="' + s.id + '">' + (on ? "ACTIVE" : "OFF") + '</button>';
+      row.querySelector("button").addEventListener("click", function () {
+        if (state.activeShields.has(s.id)) {
+          state.activeShields.delete(s.id);
+          log("Disabled shield " + s.name, "log-warn");
+          beep(260, 0.06, "triangle", 0.03);
+        } else {
+          state.activeShields.add(s.id);
+          log("Activated shield " + s.name, "log-ok");
+          beep(520, 0.08, "sine", 0.04);
+        }
+        renderToggles();
+      });
+      togglesWrap.appendChild(row);
+    });
+    elActiveCount.textContent = state.activeShields.size + " / " + SHIELDS.length + " ACTIVE";
+  }
+
+  function setBoxLevel(box, ok, warn) {
+    box.className = "stat " + (ok ? "ok" : (warn ? "warn" : "danger"));
+  }
+
+  function updateHUD() {
+    elWave.textContent = (state.waveIdx + 1) + " / " + WAVES.length;
+    elHealth.textContent = Math.round(state.health) + "%";
+    elHit.textContent = state.hitRatio.toFixed(1) + "%";
+    elLat.textContent = Math.round(state.p95Lat) + " ms";
+    elDb.textContent = Math.round(state.pgCpu) + "%";
+    elCost.textContent = "$" + Math.round(state.costHr) + "/h";
+    elScore.textContent = Math.round(state.score).toLocaleString();
+
+    setBoxLevel(boxHealth, state.health >= 70, state.health >= 35);
+    setBoxLevel(boxHit, state.hitRatio >= 88, state.hitRatio >= 72);
+    setBoxLevel(boxLat, state.p95Lat <= 45, state.p95Lat <= 68);
+    setBoxLevel(boxDb, state.pgCpu <= 65, state.pgCpu <= 85);
+
+    actPin.disabled = !state.running || state.cdPin > 0;
+    actRebalance.disabled = !state.running || state.cdRebalance > 0;
+    actBurst.disabled = !state.running || state.cdBurst > 0;
+
+    cdPin.textContent = state.pinActive > 0
+      ? "LOCKED (" + Math.ceil(state.pinActive) + "s)"
+      : (state.cdPin > 0 ? "Cooldown " + Math.ceil(state.cdPin) + "s" : "Ready · Drops stampede -45%");
+    cdRebalance.textContent = state.rebalanceActive > 0
+      ? "BALANCING (" + Math.ceil(state.rebalanceActive) + "s)"
+      : (state.cdRebalance > 0 ? "Cooldown " + Math.ceil(state.cdRebalance) + "s" : "Ready · Clears shard skew");
+    cdBurst.textContent = state.burstActive > 0
+      ? "BURSTING +8 PODS (" + Math.ceil(state.burstActive) + "s)"
+      : (state.cdBurst > 0 ? "Cooldown " + Math.ceil(state.cdBurst) + "s" : "Ready · +8 pods (12s)");
+
+    const node = NODES[state.selectedNode];
+    const wave = WAVES[Math.min(state.waveIdx, WAVES.length - 1)];
+    elInspName.textContent = node.id + " [" + node.status + "]";
+    const snap = {
+      node_id: node.id,
+      role: node.role,
+      cpu_load_pct: Number(node.load.toFixed(1)),
+      active_pods: node.pods,
+      wave_hot_key: wave.hotkey,
+      cache_hit_ratio_pct: Number(state.hitRatio.toFixed(2)),
+      p95_latency_ms: Number(state.p95Lat.toFixed(1)),
+      active_shields: Array.from(state.activeShields),
+      status: node.status
+    };
+    elInspector.textContent = JSON.stringify(snap, null, 2);
+  }
+
+  function spawnParticle(edgeIdx, kind) {
+    const e = EDGES[edgeIdx];
+    state.particles.push({
+      from: e[0],
+      to: e[1],
+      t: 0,
+      speed: 0.75 + Math.random() * 0.65,
+      kind: kind
+    });
+  }
+
+  function stepSimulation(dt) {
+    const wave = WAVES[state.waveIdx];
+    state.waveLeft -= dt;
+
+    if (state.cdPin > 0) state.cdPin = Math.max(0, state.cdPin - dt);
+    if (state.pinActive > 0) state.pinActive = Math.max(0, state.pinActive - dt);
+    if (state.cdRebalance > 0) state.cdRebalance = Math.max(0, state.cdRebalance - dt);
+    if (state.rebalanceActive > 0) state.rebalanceActive = Math.max(0, state.rebalanceActive - dt);
+    if (state.cdBurst > 0) state.cdBurst = Math.max(0, state.cdBurst - dt);
+    if (state.burstActive > 0) state.burstActive = Math.max(0, state.burstActive - dt);
+
+    let redStampede = 0, redTtl = 0, redSpot = 0, redBot = 0, shieldLat = 0, shieldCost = 0;
+    SHIELDS.forEach(function (s) {
+      if (state.activeShields.has(s.id)) {
+        redStampede += s.counters.stampede;
+        redTtl += s.counters.ttl;
+        redSpot += s.counters.spot;
+        redBot += s.counters.bot;
+        shieldLat += s.latCost;
+        shieldCost += s.costHr;
+      }
+    });
+
+    if (state.pinActive > 0) redStampede += 0.45;
+    if (state.rebalanceActive > 0) { redTtl += 0.25; redStampede += 0.20; }
+    if (state.burstActive > 0) { redSpot += 0.55; shieldCost += 32; }
+
+    const netStampede = Math.max(0, wave.stampedeIntensity * (1 - Math.min(0.92, redStampede)));
+    const netTtl = Math.max(0, wave.ttlSyncShock * (1 - Math.min(0.92, redTtl)));
+    const netSpot = Math.max(0, wave.spotPreemption * (1 - Math.min(0.92, redSpot)));
+    const netBot = Math.max(0, wave.botMissFlood * (1 - Math.min(0.90, redBot)));
+
+    const totalThreat = netStampede * 0.36 + netTtl * 0.24 + netSpot * 0.22 + netBot * 0.18;
+
+    const targetHit = Math.max(32, Math.min(99.2, 98.4 - (netStampede * 28 + netTtl * 24 + netBot * 22)));
+    const targetPgCpu = Math.max(12, Math.min(100, 18 + (100 - targetHit) * 1.48 + netStampede * 24));
+    const targetLat = Math.max(8, 12 + shieldLat + totalThreat * 72 + Math.max(0, targetPgCpu - 70) * 0.85);
+    const targetCost = 36 + shieldCost + (wave.rps / 1800);
+
+    const alpha = Math.min(1, dt * 2.5);
+    state.hitRatio += (targetHit - state.hitRatio) * alpha;
+    state.pgCpu += (targetPgCpu - state.pgCpu) * alpha;
+    state.p95Lat += (targetLat - state.p95Lat) * alpha;
+    state.costHr += (targetCost - state.costHr) * alpha;
+
+    // Update 6 node loads
+    NODES[0].load = Math.min(99, 24 + wave.rps / 750);
+    NODES[1].load = Math.min(99, 22 + netStampede * 72 + (state.rebalanceActive > 0 ? -15 : 8));
+    NODES[2].load = Math.min(99, 20 + netTtl * 68 + netBot * 20);
+    NODES[3].load = Math.min(99, 18 + netBot * 64 + netStampede * 22);
+    NODES[4].load = Math.min(99, 24 + netSpot * 78 - (state.burstActive > 0 ? 22 : 0));
+    NODES[4].pods = Math.max(4, Math.round(28 - netSpot * 18 + (state.burstActive > 0 ? 8 : 0)));
+    NODES[5].load = state.pgCpu;
+
+    NODES.forEach(function (n) {
+      n.status = n.load >= 85 ? "CRITICAL" : (n.load >= 65 ? "DEGRADED" : "OK");
+    });
+
+    // Health & scoring
+    let dmg = 0;
+    if (state.pgCpu > 85) dmg += (state.pgCpu - 85) * 0.42 * dt;
+    if (state.p95Lat > 45) dmg += (state.p95Lat - 45) * 0.16 * dt;
+    if (state.hitRatio < 75) dmg += (75 - state.hitRatio) * 0.12 * dt;
+    if (dmg > 0) {
+      state.health = Math.max(0, state.health - dmg);
+    } else {
+      state.health = Math.min(100, state.health + 1.4 * dt);
+      const effBonus = Math.max(10, 110 - state.costHr * 0.6);
+      state.score += (effBonus + state.hitRatio * 0.8) * dt;
+    }
+
+    state.samples += 1;
+    state.sumHit += state.hitRatio;
+    state.sumCost += state.costHr;
+
+    // Spawn packets
+    state.tickAccum += dt;
+    if (state.tickAccum >= 0.11) {
+      state.tickAccum = 0;
+      const rEdge = Math.floor(Math.random() * 3);
+      spawnParticle(rEdge, state.hitRatio > 84 ? "hit" : "miss");
+      if (state.hitRatio < 90 || Math.random() < 0.38) {
+        spawnParticle(3 + Math.floor(Math.random() * 3), state.activeShields.has("singleflight") ? "coalesce" : "miss");
+      }
+      if (state.pgCpu > 45 || Math.random() < 0.3) {
+        spawnParticle(6 + Math.floor(Math.random() * 2), state.pgCpu > 78 ? "alert" : "coalesce");
+      }
+    }
+
+    // Advance particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      state.particles[i].t += state.particles[i].speed * dt;
+      if (state.particles[i].t >= 1) state.particles.splice(i, 1);
+    }
+
+    elWaveTimer.textContent = "WAVE " + wave.id + " · " + Math.max(0, Math.ceil(state.waveLeft)) + "s LEFT";
+
+    if (state.health <= 0) {
+      finishGame(false);
+      return;
+    }
+
+    if (state.waveLeft <= 0) {
+      if (state.waveIdx + 1 < WAVES.length) {
+        state.waveIdx += 1;
+        startWave(state.waveIdx);
+      } else {
+        finishGame(true);
+      }
+    }
+  }
+
+  function startWave(idx) {
+    const w = WAVES[idx];
+    state.waveLeft = w.duration;
+    elWaveTitle.textContent = w.name + " — " + w.desc;
+    log("Started " + w.name + " (" + w.rps.toLocaleString() + " RPS, hotkey=" + w.hotkey + ")", "log-warn");
+    beep(440 + idx * 55, 0.14, "sine", 0.05);
+  }
+
+  function finishGame(won) {
+    state.running = false;
+    btnStart.disabled = false;
+    const avgHit = state.samples ? state.sumHit / state.samples : state.hitRatio;
+    const avgCost = state.samples ? state.sumCost / state.samples : state.costHr;
+    const grade = !won ? "F" : (state.score >= 16500 ? "S" : (state.score >= 13000 ? "A" : (state.score >= 9500 ? "B" : "C")));
+    endModal.className = "modal" + (won ? "" : " failed");
+    endTitle.textContent = won ? "CLUSTER DEFENDED — SHIFT PASSED" : "ORIGIN COLLAPSE — STAMPEDE BREACH";
+    endMsg.textContent = won
+      ? "Outstanding SRE execution! You survived all 5 Redis Cache Stampede & K8s Spot Preemption waves while keeping Postgres Primary online."
+      : "Postgres Primary saturated under thundering-herd misses. Combine SINGLEFLIGHT_COALESCE, XFETCH, TTL_JITTER, and K8S_SPOT_FALLBACK_HPA on your next shift.";
+    mScore.textContent = Math.round(state.score).toLocaleString();
+    mGrade.textContent = grade;
+    mHit.textContent = avgHit.toFixed(1) + "%";
+    mCost.textContent = "$" + Math.round(avgCost) + "/h";
+    endOverlay.classList.add("show");
+    beep(won ? 660 : 180, 0.28, won ? "triangle" : "sawtooth", 0.06);
+  }
+
+  function drawTopology() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle grid
+    ctx.strokeStyle = "rgba(38, 72, 118, 0.28)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    // Edges
+    EDGES.forEach(function (e) {
+      const a = NODES[e[0]], b = NODES[e[1]];
+      ctx.strokeStyle = "#264775";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    });
+
+    // Particles
+    state.particles.forEach(function (p) {
+      const a = NODES[p.from], b = NODES[p.to];
+      const px = a.x + (b.x - a.x) * p.t;
+      const py = a.y + (b.y - a.y) * p.t;
+      ctx.fillStyle = p.kind === "hit" ? "#38f2a2" : (p.kind === "coalesce" ? "#48e5ff" : (p.kind === "alert" ? "#ff516e" : "#ffbe4d"));
+      ctx.beginPath();
+      ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Nodes
+    NODES.forEach(function (n, idx) {
+      const isSel = idx === state.selectedNode;
+      const col = n.status === "CRITICAL" ? "#ff516e" : (n.status === "DEGRADED" ? "#ffbe4d" : "#38f2a2");
+      const w = 136, h = 60;
+      const nx = n.x - w / 2, ny = n.y - h / 2;
+
+      ctx.fillStyle = "#0e1d35";
+      ctx.strokeStyle = isSel ? "#48e5ff" : col;
+      ctx.lineWidth = isSel ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(nx, ny, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#eef6ff";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(n.label, nx + 10, ny + 20);
+
+      ctx.fillStyle = "#8aa8cc";
+      ctx.font = "10px monospace";
+      ctx.fillText(n.role, nx + 10, ny + 35);
+
+      // Load bar
+      ctx.fillStyle = "#172a47";
+      ctx.fillRect(nx + 10, ny + 43, w - 20, 8);
+      ctx.fillStyle = col;
+      ctx.fillRect(nx + 10, ny + 43, (w - 20) * Math.min(1, n.load / 100), 8);
+    });
+  }
+
+  function loop(ts) {
+    if (!state.lastTs) state.lastTs = ts;
+    const dt = Math.min(0.1, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+    if (state.running) {
+      stepSimulation(dt);
+    }
+    drawTopology();
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+
+  function resetAll() {
+    state.running = false;
+    state.waveIdx = 0;
+    state.waveLeft = 0;
+    state.health = 100;
+    state.hitRatio = 96.0;
+    state.p95Lat = 14.0;
+    state.pgCpu = 22.0;
+    state.costHr = 42.0;
+    state.score = 0;
+    state.cdPin = 0; state.pinActive = 0;
+    state.cdRebalance = 0; state.rebalanceActive = 0;
+    state.cdBurst = 0; state.burstActive = 0;
+    state.particles = [];
+    state.samples = 0; state.sumHit = 0; state.sumCost = 0;
+    state.activeShields.clear();
+    NODES.forEach(function (n) { n.load = 20; n.status = "OK"; });
+    endOverlay.classList.remove("show");
+    btnStart.disabled = false;
+    elWaveTimer.textContent = "STANDBY";
+    elWaveTitle.textContent = "READY: Press START SHIFT to defend 5 escalating Cache Stampede & Spot Preemption waves.";
+    renderToggles();
+    log("Cluster reset to nominal baseline.", "log-info");
+  }
+
+  btnStart.addEventListener("click", function () {
+    if (state.running) return;
+    resetAll();
+    state.running = true;
+    btnStart.disabled = true;
+    startWave(0);
+  });
+  btnReset.addEventListener("click", resetAll);
+  btnReplay.addEventListener("click", function () {
+    resetAll();
+    state.running = true;
+    btnStart.disabled = true;
+    startWave(0);
+  });
+  btnMute.addEventListener("click", function () {
+    state.muted = !state.muted;
+    btnMute.textContent = state.muted ? "SFX: OFF" : "SFX: ON";
+  });
+
+  actPin.addEventListener("click", function () {
+    if (!state.running || state.cdPin > 0) return;
+    state.pinActive = 10; state.cdPin = 18;
+    log("ACTION: Pinned hot key into L1 Edge Cache (10s duration).", "log-ok");
+    beep(620, 0.1, "sine", 0.05);
+  });
+  actRebalance.addEventListener("click", function () {
+    if (!state.running || state.cdRebalance > 0) return;
+    state.rebalanceActive = 10; state.cdRebalance = 20;
+    log("ACTION: Triggered Redis Cluster hash-slot rebalance across 3 shards.", "log-ok");
+    beep(540, 0.1, "triangle", 0.05);
+  });
+  actBurst.addEventListener("click", function () {
+    if (!state.running || state.cdBurst > 0) return;
+    state.burstActive = 12; state.cdBurst = 22;
+    log("ACTION: Provisioned +8 On-Demand K8s fallback pods to absorb Spot reclaim.", "log-warn");
+    beep(480, 0.12, "square", 0.04);
+  });
+
+  canvas.addEventListener("click", function (ev) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (ev.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (ev.clientY - rect.top) * (canvas.height / rect.height);
+    for (let i = 0; i < NODES.length; i++) {
+      const n = NODES[i];
+      if (Math.abs(mx - n.x) <= 72 && Math.abs(my - n.y) <= 34) {
+        state.selectedNode = i;
+        beep(380, 0.04, "sine", 0.03);
+        break;
+      }
+    }
+  });
+
+  window.addEventListener("keydown", function (ev) {
+    if (ev.key === "1") actPin.click();
+    if (ev.key === "2") actRebalance.click();
+    if (ev.key === "3") actBurst.click();
+  });
+
+  renderToggles();
+  log("STAMPEDE BREAKER 2027 initialized. 100% Offline Zero-CDN Engine.", "log-info");
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

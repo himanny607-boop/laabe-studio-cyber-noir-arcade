@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 66,
+  "totalGames": 67,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -729,6 +729,17 @@
       "tagline": "Offline OpenTelemetry log forensics & PII firewall sim — command a 6-node OTel mesh across 5 escalating 2027 waves, toggle 5 targeted PII redaction processors under a 65 ms collector SLA, inspect live JSON span attributes, quarantine compromised services & scrub escaped leaks (zero CDN).",
       "url": "games/itch66/index.html",
       "cover": "games/itch66/cover.png",
+      "sizeKb": 34.3
+    },
+    {
+      "num": 67,
+      "code": "ITCH67",
+      "slug": "itch67",
+      "title": "STAMPEDE BREAKER 2027 — Redis Cluster & K8s Autoscaler Defense Sim",
+      "category": "Cloud & K8s",
+      "tagline": "Offline Redis Cluster & Kubernetes Spot/HPA autoscaler defense sim — command a 6-node cache and autoscaling mesh across 5 escalating 2027 traffic storms, toggle 5 stampede & FinOps shields (Singleflight, Probabilistic XFetch, TTL Jitter, SWR, Spot Fallback HPA) under a 45 ms P95 latency SLA & trigger L1 hot-key locks, shard rebalances and On-Demand pod bursts (zero CDN).",
+      "url": "games/itch67/index.html",
+      "cover": "games/itch67/cover.png",
       "sizeKb": 34.3
     }
   ]
