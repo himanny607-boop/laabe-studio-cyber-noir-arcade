@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 59,
+  "totalGames": 60,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -653,6 +653,17 @@
       "url": "games/itch59/index.html",
       "cover": "games/itch59/cover.png",
       "sizeKb": 22.5
+    },
+    {
+      "num": 60,
+      "code": "ITCH60",
+      "slug": "itch60",
+      "title": "PROMPT INJECTION NOIR: Case 2027",
+      "category": "AI & MCP",
+      "tagline": "Offline cyber-noir forensic investigation (AI & MCP) — PROMPT INJECTION NOIR CASE 2027 AI DETECTIVE VN.",
+      "url": "games/itch60/index.html",
+      "cover": "games/itch60/cover.png",
+      "sizeKb": 37.2
     }
   ]
 }

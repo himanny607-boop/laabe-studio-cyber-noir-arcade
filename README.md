@@ -1,10 +1,10 @@
-# Laabe Studio — Cyber-Noir Detective Arcade (59 Offline HTML5 Games)
+# Laabe Studio — Cyber-Noir Detective Arcade (60 Offline HTML5 Games)
 
 [![Play Live on GitHub Pages](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-00e5ff?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/)
 [![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-316%20Free%20Tools%20%26%20141%20Pro%20Checkouts-f5b942?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-site/tools/)
 [![Whop Flagship](https://img.shields.io/badge/Whop-80%2B%20Pro%20Editions-FF6243?style=for-the-badge)](https://whop.com/laabe-studio/)
 
-A curated, **100% offline, zero-CDN** playable archive of **59 interactive cyber-noir forensic mystery and DevSecOps incident investigation games** (`ITCH01`–`ITCH59`) built by **Laabe Studio**.
+A curated, **100% offline, zero-CDN** playable archive of **60 interactive cyber-noir forensic mystery and DevSecOps incident investigation games** (`ITCH01`–`ITCH60`) built by **Laabe Studio**.
 
 ## Instant Pro Upgrade & Direct Checkout
 
@@ -21,17 +21,17 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 
 ## Official Ecosystem Portals
 
-- **Play the Live Arcade (59 Games):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
+- **Play the Live Arcade (60 Games):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
 - **Laabe Studio Official Portal (316 Free Tools & 141 Live Stripe Checkouts):** https://laabe-studio.pages.dev/
 - **Laabe Studio GitHub Pages Mirror (316 Free Browser Tools Hub):** https://himanny607-boop.github.io/laabe-studio-site/tools/
 
 ## Highlights
 
-- **59 Complete Playable Cases (`ITCH01`–`ITCH59`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, and Post-Quantum Cryptography investigations.
+- **60 Complete Playable Cases (`ITCH01`–`ITCH60`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, and Post-Quantum Cryptography investigations.
 - **Zero External Dependencies** — every single game is a self-contained single-file HTML5 bundle with zero CDN calls, zero analytics, and instant offline execution.
-- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#59`), theme filters, and random case launcher.
+- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#60`), theme filters, and random case launcher.
 
-## Complete 59-Game Directory
+## Complete 60-Game Directory
 
 | ID | Case Title (Click to Play Live) | Theme | Bundle Size |
 | :--- | :--- | :--- | ---: |
@@ -94,6 +94,7 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 | `ITCH57` | [Trust Domain Zero: The Forged SVID](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch57/index.html) | Crypto & Identity | `30.1 KB` |
 | `ITCH58` | [Telemetry Zero: The Leaked Span](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch58/index.html) | AI & MCP | `22.4 KB` |
 | `ITCH59` | [GPU Zero: The Weight Exfiltration](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch59/index.html) | AI & MCP | `22.5 KB` |
+| `ITCH60` | [PROMPT INJECTION NOIR: Case 2027](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch60/index.html) | AI & MCP | `37.2 KB` |
 
 ## Running Locally
 
