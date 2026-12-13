@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 60,
+  "totalGames": 61,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -664,6 +664,17 @@
       "url": "games/itch60/index.html",
       "cover": "games/itch60/cover.png",
       "sizeKb": 37.2
+    },
+    {
+      "num": 61,
+      "code": "ITCH61",
+      "slug": "itch61",
+      "title": "Cyberpunk Terminal UI, 15 Glitch SFX & 20 Sci-Fi Desk Props — Interactive Asset Previewer",
+      "category": "Game Assets & UI",
+      "tagline": "Offline HTML5 interactive previewer for 20 terminal UI panels/icons, 15 WebAudio glitch SFX previews & 20 3D sci-fi desk props (NoAI 100% procedural).",
+      "url": "games/itch61/index.html",
+      "cover": "games/itch61/cover.png",
+      "sizeKb": 37.6
     }
   ]
 }
