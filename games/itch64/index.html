@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIPELINE BREACH 2027 — DevSecOps CI/CD Incident Response Tactical Sim</title>
+<style>
+:root {
+  --bg: #070b14;
+  --panel: #0e1626;
+  --panel2: #131e33;
+  --border: #223556;
+  --cyan: #38bdf8;
+  --emerald: #34d399;
+  --amber: #fbbf24;
+  --crimson: #f43f5e;
+  --violet: #a78bfa;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(circle at 20% 0%, #10203a 0%, var(--bg) 62%);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: rgba(14, 22, 38, 0.94);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand h1 {
+  font-size: 17px;
+  letter-spacing: 1.5px;
+  color: var(--cyan);
+}
+.brand span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.hud-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.stat {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 6px;
+  min-width: 108px;
+}
+.stat .lbl {
+  font-size: 10px;
+  color: var(--muted);
+  display: block;
+}
+.stat .val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--emerald);
+}
+.stat.warn .val { color: var(--amber); }
+.stat.crit .val { color: var(--crimson); }
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+  padding: 14px 20px 18px;
+  max-width: 1460px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 980px) {
+  main { grid-template-columns: 1fr; }
+}
+.card {
+  background: rgba(14, 22, 38, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--cyan);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+canvas#topo {
+  width: 100%;
+  height: 310px;
+  background: #050912;
+  border: 1px solid #1b2c49;
+  border-radius: 8px;
+  display: block;
+}
+.incident-box {
+  background: #0a1220;
+  border: 1px solid #2b3f66;
+  border-left: 4px solid var(--crimson);
+  border-radius: 8px;
+  padding: 12px;
+}
+.incident-box.safe { border-left-color: var(--emerald); }
+.inc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.inc-code {
+  font-size: 11px;
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.inc-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 6px;
+}
+.inc-desc {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+.ioc-panel {
+  background: #050811;
+  border: 1px solid #1d2e4c;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11px;
+  color: #93c5fd;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+button.act-btn {
+  background: var(--panel2);
+  border: 1px solid #2b446e;
+  color: var(--text);
+  padding: 10px 10px;
+  border-radius: 7px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+}
+button.act-btn:hover:not(:disabled) {
+  border-color: var(--cyan);
+  background: #182742;
+  transform: translateY(-1px);
+}
+button.act-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.act-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cyan);
+  display: flex;
+  justify-content: space-between;
+}
+.act-cost {
+  font-size: 10px;
+  color: var(--amber);
+}
+.act-sub {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.log-feed {
+  flex: 1;
+  min-height: 220px;
+  max-height: 360px;
+  overflow-y: auto;
+  background: #050811;
+  border: 1px solid #1b2d4b;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.log-line { margin-bottom: 5px; }
+.log-line.ok { color: var(--emerald); }
+.log-line.err { color: var(--crimson); }
+.log-line.warn { color: var(--amber); }
+.log-line.info { color: #93c5fd; }
+.controls-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button.primary {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  border: 1px solid #38bdf8;
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 9px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button.secondary {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.progress-track {
+  height: 8px;
+  background: #0b1324;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid #1e3154;
+}
+.progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--emerald), var(--cyan));
+  transition: width 0.2s linear;
+}
+.progress-fill.danger {
+  background: linear-gradient(90deg, var(--crimson), var(--amber));
+}
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 15, 0.86);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+.modal-overlay.show { display: flex; }
+.modal-card {
+  background: #0d1627;
+  border: 1px solid var(--cyan);
+  border-radius: 12px;
+  max-width: 560px;
+  width: 100%;
+  padding: 22px;
+  box-shadow: 0 0 40px rgba(56, 189, 248, 0.18);
+}
+.modal-card h2 { color: var(--cyan); font-size: 20px; margin-bottom: 10px; }
+.modal-card p { font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px; }
+.rank-badge {
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--amber);
+  text-align: center;
+  margin: 8px 0 12px;
+}
+footer {
+  text-align: center;
+  padding: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>PIPELINE BREACH 2027</h1>
+    <span>DevSecOps CI/CD Incident Response Tactical Sim · Offline HTML5 · Laabe Studio</span>
+  </div>
+  <div class="hud-bar">
+    <div class="stat" id="st-wave"><span class="lbl">WAVE</span><span class="val" id="v-wave">0 / 8</span></div>
+    <div class="stat" id="st-integrity"><span class="lbl">PROD INTEGRITY</span><span class="val" id="v-integrity">100%</span></div>
+    <div class="stat" id="st-budget"><span class="lbl">SEC CREDITS</span><span class="val" id="v-budget">120</span></div>
+    <div class="stat" id="st-score"><span class="lbl">SCORE / BEST</span><span class="val" id="v-score">0 / 0</span></div>
+    <div class="stat" id="st-streak"><span class="lbl">STREAK</span><span class="val" id="v-streak">x1</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE SUPPLY-CHAIN PIPELINE TOPOLOGY (ZERO-TRUST TELEMETRY)</span>
+      <span id="v-status" style="color:#34d399;">STANDBY</span>
+    </div>
+    <canvas id="topo" width="840" height="310"></canvas>
+    <div class="progress-track"><div class="progress-fill" id="timer-bar"></div></div>
+
+    <div class="incident-box safe" id="inc-box">
+      <div class="inc-head">
+        <span class="inc-code" id="inc-code">READY FOR SHIFT</span>
+        <span style="font-size:11px;color:#fbbf24;" id="inc-timer">SLA WINDOW: --s</span>
+      </div>
+      <div class="inc-title" id="inc-title">Awaiting CI/CD Incident Telemetry</div>
+      <div class="inc-desc" id="inc-desc">Press START SHIFT to defend a 6-stage cloud-native release pipeline against 8 escalating 2027 supply-chain attack waves. Inspect IOC telemetry carefully and execute the exact countermeasure before breach propagation hits Production.</div>
+      <div class="ioc-panel" id="inc-ioc">[TELEMETRY] Pipeline stages nominal: GIT_REPO -> CI_RUNNER -> REGISTRY -> SBOM_GATE -> K8S_STAGE -> PROD_CLUSTER</div>
+    </div>
+
+    <div class="controls-row">
+      <button class="primary" id="btn-start">START INCIDENT SHIFT</button>
+      <button class="secondary" id="btn-scan">DEEP IOC SCAN (-15 CR)</button>
+      <button class="secondary" id="btn-audio">SFX: ON</button>
+      <button class="secondary" id="btn-reset">RESET SIM</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>DEVSECOPS COUNTERMEASURE CONSOLE</span>
+      <span style="color:#94a3b8;">SELECT EXACT PLAYBOOK</span>
+    </div>
+    <div class="actions-grid" id="actions-grid"></div>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>FORENSIC AUDIT TRAIL</span>
+      <span id="v-mitigated" style="color:#34d399;">0 MITIGATED</span>
+    </div>
+    <div class="log-feed" id="log-feed"></div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="end-modal">
+  <div class="modal-card">
+    <h2 id="m-title">SHIFT COMPLETE</h2>
+    <div class="rank-badge" id="m-rank">S</div>
+    <p id="m-summary"></p>
+    <div class="controls-row" style="justify-content:flex-end;">
+      <button class="primary" id="btn-replay">PLAY ANOTHER SHIFT</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  PIPELINE BREACH 2027 (ITCH64) · 100% Zero-CDN Offline HTML5 · Laabe Studio / QuanTong Master Inc · Non-Exclusive
+</footer>
+
+<script>
+"use strict";
+(function () {
+  const NODES = [
+    { id: "GIT", label: "GIT REPO", x: 80, y: 155 },
+    { id: "RUNNER", label: "CI RUNNER", x: 225, y: 90 },
+    { id: "VAULT", label: "OIDC VAULT", x: 225, y: 225 },
+    { id: "REG", label: "OCI REGISTRY", x: 405, y: 155 },
+    { id: "SBOM", label: "SLSA / SBOM", x: 580, y: 155 },
+    { id: "PROD", label: "K8S PROD", x: 750, y: 155 }
+  ];
+
+  const EDGES = [
+    [0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [4, 5], [2, 5]
+  ];
+
+  const ACTIONS = [
+    {
+      id: "QUARANTINE_RUNNER",
+      name: "QUARANTINE RUNNER",
+      cost: 20,
+      sub: "Kill ephemeral build VM, dump memory & block outbound egress"
+    },
+    {
+      id: "ROTATE_OIDC",
+      name: "ROTATE OIDC KEYS",
+      cost: 25,
+      sub: "Revoke short-lived JWT issuer keys & force federated re-auth"
+    },
+    {
+      id: "PIN_SHA256",
+      name: "PIN SHA256 DIGEST",
+      cost: 15,
+      sub: "Lock third-party Action / dependency tree to immutable commit SHA"
+    },
+    {
+      id: "ROLLBACK_OCI",
+      name: "ROLLBACK ARTIFACT",
+      cost: 20,
+      sub: "Purge poisoned OCI layer cache & revert signed digest tag"
+    },
+    {
+      id: "REVOKE_PAT",
+      name: "REVOKE PAT & DEPLOY",
+      cost: 15,
+      sub: "Kill leaked personal access token & freeze shadow workflows"
+    },
+    {
+      id: "ENFORCE_SLSA",
+      name: "ENFORCE SLSA GATE",
+      cost: 20,
+      sub: "Reject unsigned provenance & re-verify Cosign attestation chain"
+    }
+  ];
+
+  const WAVES = [
+    {
+      code: "INC-2027-01 · SEVERITY HIGH",
+      title: "Mutable GitHub Action Tag Hijack (@v4 -> Backdoored Commit)",
+      nodeIdx: 0,
+      targetIdx: 1,
+      sla: 26,
+      correct: "PIN_SHA256",
+      desc: "An upstream third-party workflow action tag was force-pushed overnight. Build steps are pulling unverified JS payloads during PR checks.",
+      ioc: "workflow: .github/workflows/release.yml\nuses: vendor-tools/cache-helper@v4 (MUTABLE TAG)\ndiff: commit 91a8f3 -> 4e0c7b (unexpected curl exfil hook)",
+      hint: "Lock immutable full-length commit digests to neutralize mutable upstream tag hijacks."
+    },
+    {
+      code: "INC-2027-02 · SEVERITY CRITICAL",
+      title: "Poisoned Self-Hosted CI Runner Egress Exfiltration",
+      nodeIdx: 1,
+      targetIdx: 3,
+      sla: 24,
+      correct: "QUARANTINE_RUNNER",
+      desc: "Self-hosted GPU build runner spawned an unauthorized child process streaming environment variables to an unrecognized ASN.",
+      ioc: "host: ci-runner-linux-09 (persistent VM)\nproc: /tmp/.kworker_sync -> tcp://198.51.100.77:443\nalert: unexpected egress during npm postinstall",
+      hint: "Isolate and terminate the compromised build runner before it pushes tainted artifacts."
+    },
+    {
+      code: "INC-2027-03 · SEVERITY CRITICAL",
+      title: "Forged OIDC Cloud Federation Token Escalation",
+      nodeIdx: 2,
+      targetIdx: 5,
+      sla: 23,
+      correct: "ROTATE_OIDC",
+      desc: "Misconfigured sub-claim wildcard allowed a forked pull request to mint an AWS/GCP OIDC federation JWT targeting production IAM roles.",
+      ioc: "issuer: token.actions.githubusercontent.com\nclaim: repo:org/*:ref:refs/pull/* (WILDCARD MATCH)\nrole: prod-deployer-admin assumed from untrusted fork",
+      hint: "Immediately revoke and rotate OIDC federation signing keys and tighten sub claims."
+    },
+    {
+      code: "INC-2027-04 · SEVERITY HIGH",
+      title: "OCI Container Registry Layer Cache Poisoning",
+      nodeIdx: 3,
+      targetIdx: 4,
+      sla: 22,
+      correct: "ROLLBACK_OCI",
+      desc: "The :latest production base image tag was overwritten with a tampered layer containing a stealth LD_PRELOAD rootkit.",
+      ioc: "image: ghcr.io/quantong/api-core:latest\nlayer[4]: sha256:bad991... (+412KB unexpected /lib/libnet.so)\nprovenance: timestamp mismatch vs last signed release",
+      hint: "Purge the tainted registry cache and roll back to the last verified immutable digest."
+    },
+    {
+      code: "INC-2027-05 · SEVERITY CRITICAL",
+      title: "Forged SBOM & Missing Cosign SLSA Level-3 Attestation",
+      nodeIdx: 4,
+      targetIdx: 5,
+      sla: 21,
+      correct: "ENFORCE_SLSA",
+      desc: "A release candidate bypassed provenance checks with a hand-crafted CycloneDX JSON lacking a valid Fulcio/Rekor transparency signature.",
+      ioc: "gate: admission-controller-slsa\ncosign verify-attestation: NO MATCHING REKOR ENTRY\nsbom: dependency log4x-bridge silently omitted",
+      hint: "Enforce strict SLSA provenance attestation gate to block unsigned artifacts."
+    },
+    {
+      code: "INC-2027-06 · SEVERITY HIGH",
+      title: "Leaked Legacy Classic PAT Triggering Shadow Production Deploy",
+      nodeIdx: 0,
+      targetIdx: 5,
+      sla: 20,
+      correct: "REVOKE_PAT",
+      desc: "A forgotten developer classic Personal Access Token was scraped from a public gist and is triggering workflow_dispatch directly on main.",
+      ioc: "actor: svc-bot-legacy (classic_pat_8841)\nevent: workflow_dispatch -> deploy-prod-canary\nsource_ip: 203.0.113.42 (Tor exit relay)",
+      hint: "Revoke the leaked Personal Access Token and freeze shadow deploy workflows."
+    },
+    {
+      code: "INC-2027-07 · SEVERITY CRITICAL",
+      title: "Transitive Typosquat Wheel Injecting Build-Time Backdoor",
+      nodeIdx: 1,
+      targetIdx: 3,
+      sla: 19,
+      correct: "PIN_SHA256",
+      desc: "An unpinned requirements file resolved a typosquatted Python wheel that patches build metadata during wheel compilation.",
+      ioc: "pkg: reqeusts-telemetry==2.31.1 (HASH UNVERIFIED)\nlockfile: pip --require-hashes NOT ENABLED\ntrace: setup.py mutating dist/artifact.whl",
+      hint: "Enforce SHA256 hash pinning across lockfiles and third-party build steps."
+    },
+    {
+      code: "INC-2027-08 · SEVERITY APEX",
+      title: "Coordinated Multi-Stage Runner + Registry Drift Zero-Day",
+      nodeIdx: 1,
+      targetIdx: 5,
+      sla: 18,
+      correct: "QUARANTINE_RUNNER",
+      desc: "Final Boss Breach: A zero-day in the CI containerd runtime escaped the build sandbox and is attempting to dump live signing memory before Prod rollout.",
+      ioc: "runtime: containerd-shim-runc-v2 ESCAPE DETECTED\nhost: ci-runner-prod-01 -> /proc/1/root access\npriority: IMMEDIATE RUNNER ISOLATION REQUIRED",
+      hint: "Quarantine and destroy the compromised runner immediately to sever sandbox escape."
+    }
+  ];
+
+  const state = {
+    active: false,
+    waveIdx: -1,
+    integrity: 100,
+    credits: 120,
+    score: 0,
+    best: Number(localStorage.getItem("pb2027_best") || 0),
+    streak: 1,
+    mitigated: 0,
+    timeLeft: 0,
+    timeMax: 1,
+    soundOn: true,
+    tickId: null,
+    animPhase: 0,
+    nodeStates: [0, 0, 0, 0, 0, 0] // 0=ok, 1=attacked, 2=target
+  };
+
+  const elWave = document.getElementById("v-wave");
+  const elInt = document.getElementById("v-integrity");
+  const elBud = document.getElementById("v-budget");
+  const elScore = document.getElementById("v-score");
+  const elStreak = document.getElementById("v-streak");
+  const elStatus = document.getElementById("v-status");
+  const elMit = document.getElementById("v-mitigated");
+  const elBox = document.getElementById("inc-box");
+  const elCode = document.getElementById("inc-code");
+  const elTimer = document.getElementById("inc-timer");
+  const elTitle = document.getElementById("inc-title");
+  const elDesc = document.getElementById("inc-desc");
+  const elIoc = document.getElementById("inc-ioc");
+  const elBar = document.getElementById("timer-bar");
+  const elLogs = document.getElementById("log-feed");
+  const elGrid = document.getElementById("actions-grid");
+  const elModal = document.getElementById("end-modal");
+  const canvas = document.getElementById("topo");
+  const ctx = canvas.getContext("2d");
+
+  let audioCtx = null;
+  function beep(freq, dur, type, vol) {
+    if (!state.soundOn) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type || "sine";
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur);
+    } catch (_e) {
+      /* Audio optional */
+    }
+  }
+
+  function addLog(msg, cls) {
+    const div = document.createElement("div");
+    div.className = "log-line " + (cls || "info");
+    const ts = new Date().toISOString().slice(11, 19);
+    div.textContent = "[" + ts + "] " + msg;
+    elLogs.prepend(div);
+  }
+
+  function updateHud() {
+    elWave.textContent = Math.max(0, state.waveIdx + 1) + " / " + WAVES.length;
+    elInt.textContent = state.integrity + "%";
+    elBud.textContent = String(state.credits);
+    elScore.textContent = state.score + " / " + state.best;
+    elStreak.textContent = "x" + state.streak;
+    elMit.textContent = state.mitigated + " MITIGATED";
+
+    const stInt = document.getElementById("st-integrity");
+    stInt.className = "stat" + (state.integrity <= 40 ? " crit" : state.integrity <= 70 ? " warn" : "");
+
+    const btns = elGrid.querySelectorAll("button.act-btn");
+    btns.forEach(function (btn) {
+      const cost = Number(btn.getAttribute("data-cost"));
+      btn.disabled = !state.active || state.credits < cost;
+    });
+  }
+
+  function renderButtons() {
+    elGrid.innerHTML = "";
+    ACTIONS.forEach(function (act) {
+      const b = document.createElement("button");
+      b.className = "act-btn";
+      b.setAttribute("data-id", act.id);
+      b.setAttribute("data-cost", String(act.cost));
+      b.innerHTML =
+        '<div class="act-name"><span>' + act.name + '</span><span class="act-cost">-' + act.cost + ' CR</span></div>' +
+        '<div class="act-sub">' + act.sub + '</div>';
+      b.addEventListener("click", function () {
+        executeAction(act);
+      });
+      elGrid.appendChild(b);
+    });
+  }
+
+  function loadWave(idx) {
+    if (idx >= WAVES.length) {
+      finishShift(true);
+      return;
+    }
+    state.waveIdx = idx;
+    const w = WAVES[idx];
+    state.timeLeft = w.sla;
+    state.timeMax = w.sla;
+    state.nodeStates = [0, 0, 0, 0, 0, 0];
+    state.nodeStates[w.nodeIdx] = 1;
+    state.nodeStates[w.targetIdx] = 2;
+
+    elBox.className = "incident-box";
+    elCode.textContent = w.code;
+    elTitle.textContent = w.title;
+    elDesc.textContent = w.desc;
+    elIoc.textContent = w.ioc;
+    elStatus.textContent = "ACTIVE BREACH";
+    elStatus.style.color = "#f43f5e";
+    addLog("ALERT Wave " + (idx + 1) + ": " + w.title, "warn");
+    beep(520, 0.14, "sawtooth", 0.06);
+    updateHud();
+  }
+
+  function executeAction(act) {
+    if (!state.active) return;
+    if (state.credits < act.cost) {
+      addLog("Insufficient Security Credits for " + act.name, "err");
+      return;
+    }
+    state.credits -= act.cost;
+    const w = WAVES[state.waveIdx];
+    if (act.id === w.correct) {
+      const speedBonus = Math.round(state.timeLeft * 18);
+      const pts = (250 + speedBonus) * state.streak;
+      state.score += pts;
+      state.credits += 30;
+      state.mitigated += 1;
+      state.streak = Math.min(5, state.streak + 1);
+      if (state.score > state.best) {
+        state.best = state.score;
+        localStorage.setItem("pb2027_best", String(state.best));
+      }
+      addLog("MITIGATED [" + act.name + "] +" + pts + " PTS | +30 CR SLA bonus.", "ok");
+      beep(880, 0.12, "triangle", 0.08);
+      setTimeout(function () { beep(1174, 0.14, "triangle", 0.07); }, 90);
+      loadWave(state.waveIdx + 1);
+    } else {
+      state.integrity = Math.max(0, state.integrity - 18);
+      state.streak = 1;
+      addLog("MISDIAGNOSIS [" + act.name + "] did not halt vector! Prod Integrity -18%.", "err");
+      beep(190, 0.22, "sawtooth", 0.09);
+      if (state.integrity <= 0) {
+        finishShift(false);
+      } else {
+        updateHud();
+      }
+    }
+  }
+
+  function finishShift(victory) {
+    state.active = false;
+    if (state.tickId) {
+      clearInterval(state.tickId);
+      state.tickId = null;
+    }
+    state.nodeStates = [0, 0, 0, 0, 0, 0];
+    elStatus.textContent = victory ? "PIPELINE SECURED" : "PROD BREACHED";
+    elStatus.style.color = victory ? "#34d399" : "#f43f5e";
+    elBox.className = "incident-box safe";
+    updateHud();
+
+    let rank = "F";
+    if (victory && state.integrity >= 90 && state.score >= 5500) rank = "S";
+    else if (victory && state.integrity >= 70) rank = "A";
+    else if (victory && state.integrity >= 45) rank = "B";
+    else if (victory) rank = "C";
+
+    document.getElementById("m-title").textContent = victory
+      ? "ALL 8 INCIDENT WAVES CONTAINED"
+      : "PRODUCTION INTEGRITY COLLAPSED";
+    document.getElementById("m-rank").textContent = "RANK " + rank;
+    document.getElementById("m-summary").textContent =
+      "Final Score: " + state.score + " (Best: " + state.best + ") | " +
+      "Mitigated Waves: " + state.mitigated + "/" + WAVES.length + " | " +
+      "Remaining Prod Integrity: " + state.integrity + "%. " +
+      (victory ? "Zero-Trust SLSA supply chain verified intact." : "Review forensic IOC logs and tighten CI/CD controls.");
+    elModal.classList.add("show");
+  }
+
+  function startShift() {
+    elModal.classList.remove("show");
+    state.active = true;
+    state.integrity = 100;
+    state.credits = 120;
+    state.score = 0;
+    state.streak = 1;
+    state.mitigated = 0;
+    elLogs.innerHTML = "";
+    addLog("SHIFT STARTED: 2027 DevSecOps CI/CD Incident Response Active.", "info");
+    if (state.tickId) clearInterval(state.tickId);
+    loadWave(0);
+    state.tickId = setInterval(function () {
+      if (!state.active) return;
+      state.timeLeft = Math.max(0, state.timeLeft - 0.1);
+      elTimer.textContent = "SLA WINDOW: " + state.timeLeft.toFixed(1) + "s";
+      const pct = (state.timeLeft / state.timeMax) * 100;
+      elBar.style.width = pct.toFixed(1) + "%";
+      elBar.className = "progress-fill" + (pct < 32 ? " danger" : "");
+      if (state.timeLeft <= 0) {
+        state.integrity = Math.max(0, state.integrity - 25);
+        state.streak = 1;
+        addLog("SLA BREACHED! Attack propagated to Prod (-25% Integrity).", "err");
+        beep(150, 0.28, "sawtooth", 0.1);
+        if (state.integrity <= 0) {
+          finishShift(false);
+        } else {
+          state.credits += 25;
+          loadWave(state.waveIdx + 1);
+        }
+      }
+    }, 100);
+  }
+
+  function drawTopology() {
+    state.animPhase += 0.04;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle grid
+    ctx.strokeStyle = "rgba(34, 53, 86, 0.35)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    // Draw edges + moving telemetry packets
+    EDGES.forEach(function (e, ei) {
+      const a = NODES[e[0]];
+      const b = NODES[e[1]];
+      const hot = state.active && (state.nodeStates[e[0]] === 1 || state.nodeStates[e[1]] === 2);
+      ctx.strokeStyle = hot ? "rgba(244, 63, 94, 0.72)" : "rgba(56, 189, 248, 0.38)";
+      ctx.lineWidth = hot ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      const t = (state.animPhase * 0.45 + ei * 0.19) % 1;
+      const px = a.x + (b.x - a.x) * t;
+      const py = a.y + (b.y - a.y) * t;
+      ctx.fillStyle = hot ? "#fb7185" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(px, py, hot ? 4 : 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Draw nodes
+    NODES.forEach(function (n, idx) {
+      const st = state.nodeStates[idx];
+      const pulse = 1 + 0.14 * Math.sin(state.animPhase * 3.5);
+      if (st === 1 || st === 2) {
+        ctx.strokeStyle = st === 1 ? "rgba(244,63,94,0.55)" : "rgba(251,191,36,0.55)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 34 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = st === 1 ? "#3b0a17" : st === 2 ? "#332207" : "#0e1d36";
+      ctx.strokeStyle = st === 1 ? "#f43f5e" : st === 2 ? "#fbbf24" : "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(n.id, n.x, n.y + 4);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px monospace";
+      ctx.fillText(n.label, n.x, n.y + 44);
+    });
+
+    requestAnimationFrame(drawTopology);
+  }
+
+  document.getElementById("btn-start").addEventListener("click", startShift);
+  document.getElementById("btn-replay").addEventListener("click", startShift);
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    if (state.tickId) clearInterval(state.tickId);
+    state.active = false;
+    state.waveIdx = -1;
+    state.integrity = 100;
+    state.credits = 120;
+    state.score = 0;
+    state.streak = 1;
+    state.mitigated = 0;
+    state.nodeStates = [0, 0, 0, 0, 0, 0];
+    elModal.classList.remove("show");
+    elStatus.textContent = "STANDBY";
+    elStatus.style.color = "#34d399";
+    elBox.className = "incident-box safe";
+    elCode.textContent = "READY FOR SHIFT";
+    elTimer.textContent = "SLA WINDOW: --s";
+    elTitle.textContent = "Awaiting CI/CD Incident Telemetry";
+    elDesc.textContent = "Press START INCIDENT SHIFT to begin defending the 6-stage release pipeline.";
+    elBar.style.width = "100%";
+    elLogs.innerHTML = "";
+    addLog("Simulation reset. All pipeline nodes nominal.", "info");
+    updateHud();
+  });
+  document.getElementById("btn-scan").addEventListener("click", function () {
+    if (!state.active) return;
+    if (state.credits < 15) {
+      addLog("Need 15 Security Credits for Deep IOC Scan.", "err");
+      return;
+    }
+    state.credits -= 15;
+    const w = WAVES[state.waveIdx];
+    addLog("DEEP IOC INTEL: " + w.hint, "info");
+    beep(660, 0.1, "sine", 0.06);
+    updateHud();
+  });
+  document.getElementById("btn-audio").addEventListener("click", function (ev) {
+    state.soundOn = !state.soundOn;
+    ev.target.textContent = "SFX: " + (state.soundOn ? "ON" : "OFF");
+  });
+
+  renderButtons();
+  updateHud();
+  addLog("Console initialized. Zero-CDN offline telemetry ready.", "info");
+  drawTopology();
+})();
+</script>
+</body>
+</html>
