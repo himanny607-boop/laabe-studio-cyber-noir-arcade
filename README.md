@@ -1,15 +1,29 @@
 # Laabe Studio — Cyber-Noir Detective Arcade (58 Offline HTML5 Games)
 
 [![Play Live on GitHub Pages](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-00e5ff?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/)
-[![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-284%2B%20Free%20Tools%20%26%20129%2B%20Pro%20CLI-f5b942?style=for-the-badge)](https://laabe-studio.pages.dev/)
+[![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-316%20Free%20Tools%20%26%20141%20Pro%20Checkouts-f5b942?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-site/tools/)
+[![Whop Flagship](https://img.shields.io/badge/Whop-80%2B%20Pro%20Editions-FF6243?style=for-the-badge)](https://whop.com/laabe-studio/)
 
 A curated, **100% offline, zero-CDN** playable archive of **58 interactive cyber-noir forensic mystery and DevSecOps incident investigation games** (`ITCH01`–`ITCH58`) built by **Laabe Studio**.
+
+## Instant Pro Upgrade & Direct Checkout
+
+Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **production zero-dependency offline security CLIs** with native SARIF 2.1.0 gates and instant download via **Stripe Direct Checkout** or **Whop**:
+
+| Edition | Scope & Commercial License | Direct Checkout |
+|---|---|---|
+| **Whop Flagship Store** | **80+ Instant-Download Pro Editions** — Complete DevSecOps, FinOps, Cloud & AI Toolkits | [**Browse All 80+ Pro SKUs →**](https://whop.com/laabe-studio/) |
+| **`LS-140` (`$129`)** | **AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** — Schema pinning, sandbox isolation & SARIF 2.1.0 | [**Instant Checkout (`$129`) →**](https://buy.stripe.com/3cIfZjfHp2BR2On6LBfQI2f) |
+| **`LS-137` (`$129`)** | **Zero-Trust SPIFFE/SPIRE & Workload Identity Guard Pro** — X.509/JWT-SVID & trust-domain enforcement | [**Instant Checkout (`$129`) →**](https://buy.stripe.com/8x28wR2UD4JZ60zfi7fQI2c) |
+| **`LS-139` (`$99`)** | **OpenTelemetry & Observability PII Vault Guard Pro** — Span/log PII redaction & OTLP collector hardening | [**Instant Checkout (`$99`) →**](https://buy.stripe.com/00w8wR0Mvdgv88H3zpfQI2e) |
+| **`LS-130` (`$999`)** | **500-Seat Global Enterprise Security Suite** — Sovereign Master Vault, multi-org policies & 500-seat license | [**Enterprise Checkout (`$999`) →**](https://buy.stripe.com/4gM00l9j1gsH74D7PFfQI25) |
+| **Free Tools Hub** | **316 Zero-Backend Offline Browser Tools** — DevSecOps, FinOps, SBOM, MCP, OTel & SaaS calculators | [**Open 316 Free Tools →**](https://himanny607-boop.github.io/laabe-studio-site/tools/) |
 
 ## Official Ecosystem Portals
 
 - **Play the Live Arcade (58 Games):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
-- **Laabe Studio Official Portal (284+ Free Tools & 129+ Pro CLI Suites):** https://laabe-studio.pages.dev/
-- **Laabe Studio GitHub Pages Mirror:** https://himanny607-boop.github.io/laabe-studio-site/
+- **Laabe Studio Official Portal (316 Free Tools & 141 Live Stripe Checkouts):** https://laabe-studio.pages.dev/
+- **Laabe Studio GitHub Pages Mirror (316 Free Browser Tools Hub):** https://himanny607-boop.github.io/laabe-studio-site/tools/
 
 ## Highlights
 
