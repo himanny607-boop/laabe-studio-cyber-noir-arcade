@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 62,
+  "totalGames": 63,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -686,6 +686,17 @@
       "url": "games/itch62/index.html",
       "cover": "games/itch62/cover.png",
       "sizeKb": 29.1
+    },
+    {
+      "num": 63,
+      "code": "ITCH63",
+      "slug": "itch63",
+      "title": "EDGE WORKER TYCOON 2027 — Serverless Cloud Routing Strategy Sim",
+      "category": "Cloud & K8s",
+      "tagline": "Offline serverless edge cloud routing strategy sim — manage 6 Anycast PoP regions, balance P99 latency & cloud margins, mitigate L7 botnet storms, subsea fiber cuts & pgvector AI RAG cold-start cascades (zero CDN).",
+      "url": "games/itch63/index.html",
+      "cover": "games/itch63/cover.png",
+      "sizeKb": 32.6
     }
   ]
 }

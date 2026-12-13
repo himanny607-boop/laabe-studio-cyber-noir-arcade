@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDGE WORKER TYCOON 2027 — Serverless Cloud Routing Strategy Sim</title>
+<style>
+  :root {
+    --bg: #070d19;
+    --panel: #0d172a;
+    --panel2: #12213b;
+    --border: #1e3a5f;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top right, #0f213d 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: rgba(10, 18, 34, 0.94);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    background: linear-gradient(135deg, var(--cyan), #0284c7);
+    color: #06101f;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+  }
+  .brand h1 { font-size: 16px; letter-spacing: 0.8px; color: #f8fafc; }
+  .hud-stats { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .stat-pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .stat-pill span { font-weight: 700; margin-left: 4px; }
+  .ok { color: var(--emerald); }
+  .warn { color: var(--amber); }
+  .bad { color: var(--rose); }
+  .controls-bar { display: flex; gap: 8px; align-items: center; }
+  button {
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    padding: 6px 11px;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--cyan); background: #162b4d; }
+  button.primary { background: #0284c7; border-color: var(--cyan); color: #fff; font-weight: 700; }
+  button.primary:hover { background: #0369a1; }
+  button.active-switch { background: rgba(52, 211, 153, 0.2); border-color: var(--emerald); color: var(--emerald); font-weight: 700; }
+  button.danger { background: rgba(251, 113, 133, 0.18); border-color: var(--rose); color: var(--rose); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 12px;
+    padding: 12px 16px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: rgba(13, 23, 42, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(30, 58, 95, 0.7);
+    padding-bottom: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  #mapCanvas {
+    width: 100%;
+    height: 360px;
+    background: #050a14;
+    border: 1px solid #163052;
+    border-radius: 8px;
+    display: block;
+    cursor: crosshair;
+  }
+  .pop-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .pop-box {
+    background: #0a1426;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .pop-box:hover { border-color: var(--cyan); }
+  .pop-box.selected { border-color: var(--amber); background: #132341; }
+  .pop-title { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+  .bar-track { height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; margin: 4px 0; }
+  .bar-fill { height: 100%; transition: width 0.2s; }
+  .switches {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .switch-btn {
+    text-align: left;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .switch-btn small { color: var(--muted); font-size: 10px; }
+  .incident-box {
+    background: linear-gradient(135deg, rgba(14, 116, 144, 0.16), rgba(15, 23, 42, 0.9));
+    border: 1px solid #0e7490;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .incident-box h3 { color: var(--amber); font-size: 13px; margin-bottom: 4px; }
+  .terminal-out {
+    background: #040811;
+    border: 1px solid #163052;
+    border-radius: 8px;
+    padding: 9px;
+    height: 175px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.48;
+    color: #cbd5e1;
+  }
+  .term-row { display: flex; gap: 6px; }
+  .term-input {
+    flex: 1;
+    background: #040811;
+    border: 1px solid var(--border);
+    color: var(--emerald);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .term-input:focus { outline: none; border-color: var(--cyan); }
+  .quick-cmds { display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick-cmds button { font-size: 11px; padding: 4px 8px; color: var(--cyan); }
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.86);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--cyan);
+    border-radius: 12px;
+    max-width: 560px;
+    width: 100%;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .grade-badge {
+    font-size: 40px;
+    font-weight: 900;
+    color: var(--emerald);
+    text-align: center;
+    padding: 10px;
+    background: #071122;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="badge">ITCH63</div>
+    <h1>EDGE WORKER TYCOON 2027 — Serverless Cloud Routing Strategy Sim</h1>
+  </div>
+  <div class="hud-stats">
+    <div class="stat-pill">INCIDENT <span id="hudInc" class="warn">1 / 4</span></div>
+    <div class="stat-pill">SLA <span id="hudSla" class="ok">99.98%</span></div>
+    <div class="stat-pill">P99 <span id="hudLat" class="ok">28ms</span></div>
+    <div class="stat-pill">PROFIT <span id="hudCash" class="ok">$2,400</span></div>
+    <div class="stat-pill">TIMER <span id="hudTime" class="warn">45s</span></div>
+  </div>
+  <div class="controls-bar">
+    <button id="btnMode">MODE: FULL CAMPAIGN</button>
+    <button id="btnAudio">SFX: ON</button>
+    <button id="btnReset" class="danger">RESTART</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card">
+    <div class="card-header">
+      <span>GLOBAL ANYCAST EDGE TOPOLOGY (CLICK A POP NODE TO OPTIMIZE)</span>
+      <span id="hudRps" style="color:#fbbf24;">42,800 RPS</span>
+    </div>
+    <canvas id="mapCanvas" width="820" height="360"></canvas>
+    <div class="pop-strip" id="popStrip"></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+      <span id="selectedPopInfo" style="font-size:12px; color:#94a3b8;">Selected PoP: US-EAST — Click actions to scale isolates or warm KV cache.</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="btnScalePop" class="primary">+SCALE ISOLATES ($220)</button>
+        <button id="btnCachePop">WARM EDGE KV ($160)</button>
+        <button id="btnScrubPop">SCRUB BOT TRAFFIC ($180)</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <span>INCIDENT BRIEFING & EDGE POLICY SWITCHES</span>
+      <span id="hudBest" style="color:#34d399;">BEST: --</span>
+    </div>
+    <div class="incident-box" id="incidentBox"></div>
+
+    <div class="switches" id="switchGrid">
+      <button class="switch-btn" data-sw="tieredCache">
+        <strong>TIERED EDGE CACHE</strong>
+        <small>-$45/tick | Cuts origin load -42%, boosts KV hit rate</small>
+      </button>
+      <button class="switch-btn" data-sw="wafShield">
+        <strong>WAF L7 BOT SHIELD</strong>
+        <small>-$55/tick | Drops malicious credential-stuffing RPS</small>
+      </button>
+      <button class="switch-btn" data-sw="anycastFailover">
+        <strong>BGP ANYCAST FAILOVER</strong>
+        <small>-$50/tick | Auto-reroutes severed subsea fiber links</small>
+      </button>
+      <button class="switch-btn" data-sw="hyperdrivePool">
+        <strong>HYPERDRIVE PGVECTOR POOL</strong>
+        <small>-$60/tick | Eliminates RAG database cold-start stalls</small>
+      </button>
+    </div>
+
+    <div class="card-header" style="margin-top:2px;">
+      <span>EDGE OPS FORENSIC CLI TERMINAL (OFFLINE)</span>
+      <button id="btnSeal" class="primary" style="padding:4px 9px;">SEAL INCIDENT SLA</button>
+    </div>
+    <div class="terminal-out" id="termOut"></div>
+    <div class="quick-cmds">
+      <button data-cmd="status">status</button>
+      <button data-cmd="inspect-pop">inspect-pop</button>
+      <button data-cmd="enable-cache">enable-cache</button>
+      <button data-cmd="block-botnet">block-botnet</button>
+      <button data-cmd="reroute-bgp">reroute-bgp</button>
+      <button data-cmd="seal-sla">seal-sla</button>
+    </div>
+    <form class="term-row" id="termForm">
+      <input class="term-input" id="termIn" placeholder="Type edge-ops command (e.g. help, status, enable-cache, seal-sla)..." autocomplete="off">
+      <button type="submit" class="primary">RUN</button>
+    </form>
+  </section>
+</main>
+
+<div class="modal-bg" id="resultModal">
+  <div class="modal">
+    <h2 id="modalTitle" style="color:#38bdf8;">SHIFT COMPLETE — EDGE ARCHITECTURE AUDIT</h2>
+    <div class="grade-badge" id="modalGrade">RANK S</div>
+    <div id="modalBody" style="font-size:13px; line-height:1.6; color:#cbd5e1;"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button id="btnModalNext" class="primary">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVE_KEY = "laabe_itch63_edge_worker_tycoon_v1";
+  var INCIDENTS = [
+    {
+      id: 1,
+      name: "INCIDENT 01: VIRAL TIKTOK LAUNCH SURGE",
+      desc: "A creator's 15-second launch reel just spiked US-EAST and US-WEST to 54,000 RPS. Origin database latency is climbing. Activate TIERED EDGE CACHE and warm KV on overloaded PoPs before sealing SLA.",
+      targetLat: 42,
+      targetSla: 99.5,
+      baseRps: 46000,
+      requiredSwitch: "tieredCache",
+      hotPops: [0, 3],
+      botWave: false,
+      fiberCut: false,
+      ragSpike: false,
+      duration: 45
+    },
+    {
+      id: 2,
+      name: "INCIDENT 02: LAYER-7 BOTNET CREDENTIAL STUFFING",
+      desc: "Distributed headless scrapers are hammering EU-WEST and US-EAST login workers with 72,000 RPS. Enable WAF L7 BOT SHIELD and scrub bot traffic on attacked PoPs to protect margin and SLA.",
+      targetLat: 44,
+      targetSla: 99.4,
+      baseRps: 68000,
+      requiredSwitch: "wafShield",
+      hotPops: [0, 1],
+      botWave: true,
+      fiberCut: false,
+      ragSpike: false,
+      duration: 45
+    },
+    {
+      id: 3,
+      name: "INCIDENT 03: SUBSEA FIBER CUT — AP-TOKYO BACKHAUL",
+      desc: "Trans-Pacific cable fault isolated AP-TOKYO! Latency spiked above 140ms. Engage BGP ANYCAST FAILOVER immediately and scale isolates in AP-SINGAPORE and US-WEST to absorb re-routed traffic.",
+      targetLat: 48,
+      targetSla: 99.3,
+      baseRps: 61000,
+      requiredSwitch: "anycastFailover",
+      hotPops: [2, 5],
+      botWave: false,
+      fiberCut: true,
+      ragSpike: false,
+      duration: 45
+    },
+    {
+      id: 4,
+      name: "INCIDENT 04: PGVECTOR AI RAG COLD-START CASCADE",
+      desc: "Enterprise AI tenants triggered concurrent HNSW vector queries across all 6 PoPs. Enable HYPERDRIVE PGVECTOR POOL + TIERED EDGE CACHE to stabilize global P99 under 40ms and clinch Rank S!",
+      targetLat: 40,
+      targetSla: 99.6,
+      baseRps: 78000,
+      requiredSwitch: "hyperdrivePool",
+      hotPops: [0, 1, 2, 4],
+      botWave: true,
+      fiberCut: false,
+      ragSpike: true,
+      duration: 50
+    }
+  ];
+
+  var POP_TEMPLATES = [
+    { code: "US-EAST", city: "Ashburn", x: 0.25, y: 0.38 },
+    { code: "EU-WEST", city: "London", x: 0.48, y: 0.30 },
+    { code: "AP-TOKYO", city: "Tokyo", x: 0.84, y: 0.40 },
+    { code: "US-WEST", city: "San Jose", x: 0.13, y: 0.42 },
+    { code: "EU-CENT", city: "Frankfurt", x: 0.54, y: 0.35 },
+    { code: "AP-SING", city: "Singapore", x: 0.77, y: 0.67 }
+  ];
+
+  var state = {
+    demoOnly: false,
+    audioOn: true,
+    incIdx: 0,
+    timeLeft: 45,
+    sla: 99.95,
+    p99: 28,
+    cash: 2400,
+    score: 0,
+    selectedPop: 0,
+    running: true,
+    switches: {
+      tieredCache: false,
+      wafShield: false,
+      anycastFailover: false,
+      hyperdrivePool: false
+    },
+    pops: [],
+    packets: [],
+    bestRank: "--",
+    bestScore: 0
+  };
+
+  var audioCtx = null;
+  function playTone(freq, dur, type, vol) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+      }
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function loadSave() {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.bestRank) {
+          state.bestRank = parsed.bestRank;
+          state.bestScore = parsed.bestScore || 0;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function writeSave(rank, score) {
+    if (score >= state.bestScore) {
+      state.bestScore = score;
+      state.bestRank = rank;
+      try {
+        window.localStorage.setItem(SAVE_KEY, JSON.stringify({ bestRank: rank, bestScore: score }));
+      } catch (e) {}
+    }
+  }
+
+  var canvas = document.getElementById("mapCanvas");
+  var ctx = canvas.getContext("2d");
+  var termOut = document.getElementById("termOut");
+
+  function logTerm(msg, cls) {
+    var div = document.createElement("div");
+    div.textContent = msg;
+    if (cls === "ok") div.style.color = "#34d399";
+    else if (cls === "warn") div.style.color = "#fbbf24";
+    else if (cls === "bad") div.style.color = "#fb7185";
+    else div.style.color = "#cbd5e1";
+    termOut.appendChild(div);
+    termOut.scrollTop = termOut.scrollHeight;
+  }
+
+  function initPopsForIncident(idx) {
+    var inc = INCIDENTS[idx];
+    state.pops = POP_TEMPLATES.map(function (t, i) {
+      var hot = inc.hotPops.indexOf(i) !== -1;
+      return {
+        code: t.code,
+        city: t.city,
+        x: t.x,
+        y: t.y,
+        load: hot ? 76 : 36,
+        cacheHit: hot ? 44 : 82,
+        botLoad: (hot && inc.botWave) ? 45 : 4,
+        isolates: 4,
+        cut: (inc.fiberCut && i === 2)
+      };
+    });
+    state.timeLeft = inc.duration;
+    state.switches.tieredCache = false;
+    state.switches.wafShield = false;
+    state.switches.anycastFailover = false;
+    state.switches.hyperdrivePool = false;
+    state.selectedPop = inc.hotPops[0] || 0;
+    logTerm("[SYS] Loaded " + inc.name + " | Target P99 <= " + inc.targetLat + "ms, SLA >= " + inc.targetSla + "%", "warn");
+    renderAllUI();
+  }
+
+  function resetGame() {
+    state.incIdx = 0;
+    state.sla = 99.95;
+    state.p99 = 28;
+    state.cash = 2400;
+    state.score = 0;
+    state.running = true;
+    termOut.innerHTML = "";
+    document.getElementById("resultModal").classList.remove("open");
+    logTerm("[BOOT] Edge Worker Tycoon 2027 Serverless Engine v7.0 ready (100% offline).", "ok");
+    initPopsForIncident(0);
+    playTone(520, 0.12, "triangle", 0.05);
+  }
+
+  function computeMetrics() {
+    var inc = INCIDENTS[state.incIdx];
+    var totalLoad = 0;
+    var maxLoad = 0;
+    var rpsTotal = inc.baseRps;
+
+    for (var i = 0; i < state.pops.length; i++) {
+      var p = state.pops[i];
+      var hot = inc.hotPops.indexOf(i) !== -1;
+      var targetLoad = hot ? 84 : 38;
+      if (state.switches.tieredCache) {
+        targetLoad -= 24;
+        p.cacheHit = Math.min(99, p.cacheHit + 4.5);
+      } else {
+        p.cacheHit = Math.max(30, p.cacheHit - (hot ? 1.5 : 0.4));
+      }
+      if (inc.botWave) {
+        if (state.switches.wafShield) {
+          p.botLoad = Math.max(0, p.botLoad - 10);
+        } else if (hot) {
+          p.botLoad = Math.min(60, p.botLoad + 3.2);
+          targetLoad += p.botLoad * 0.6;
+        }
+      }
+      if (p.cut) {
+        if (state.switches.anycastFailover) {
+          targetLoad -= 32;
+        } else {
+          targetLoad += 35;
+        }
+      }
+      if (inc.ragSpike && !state.switches.hyperdrivePool) {
+        targetLoad += 26;
+      }
+      targetLoad -= (p.isolates - 4) * 9;
+      targetLoad -= (p.cacheHit - 50) * 0.25;
+      targetLoad = Math.max(12, Math.min(100, targetLoad));
+      p.load = p.load * 0.65 + targetLoad * 0.35;
+      totalLoad += p.load;
+      if (p.load > maxLoad) maxLoad = p.load;
+    }
+
+    var avgLoad = totalLoad / state.pops.length;
+    var lat = 16 + avgLoad * 0.55 + (maxLoad > 82 ? (maxLoad - 82) * 2.1 : 0);
+    if (inc.fiberCut && !state.switches.anycastFailover) lat += 68;
+    if (inc.ragSpike && !state.switches.hyperdrivePool) lat += 32;
+    state.p99 = Math.round(lat);
+
+    var upkeep = 0;
+    if (state.switches.tieredCache) upkeep += 45;
+    if (state.switches.wafShield) upkeep += 55;
+    if (state.switches.anycastFailover) upkeep += 50;
+    if (state.switches.hyperdrivePool) upkeep += 60;
+
+    var revenue = state.p99 <= inc.targetLat ? 260 : 125;
+    state.cash = Math.max(0, state.cash + revenue - upkeep);
+
+    if (state.p99 > inc.targetLat + 12) {
+      state.sla = Math.max(94.0, state.sla - 0.16);
+    } else if (state.p99 <= inc.targetLat) {
+      state.sla = Math.min(99.99, state.sla + 0.04);
+    }
+
+    document.getElementById("hudRps").textContent = (rpsTotal + Math.round(avgLoad * 180)).toLocaleString() + " RPS";
+  }
+
+  function sealIncident() {
+    if (!state.running) return;
+    var inc = INCIDENTS[state.incIdx];
+    var swOk = !!state.switches[inc.requiredSwitch];
+    var latOk = state.p99 <= inc.targetLat;
+    var slaOk = state.sla >= inc.targetSla;
+
+    if (!swOk || !latOk || !slaOk) {
+      logTerm(
+        "[HOLD] Cannot seal yet! Need " + inc.requiredSwitch + "=ON (" + (swOk ? "OK" : "OFF") +
+        "), P99<=" + inc.targetLat + "ms (now " + state.p99 + "ms), SLA>=" + inc.targetSla + "% (now " + state.sla.toFixed(2) + "%).",
+        "bad"
+      );
+      playTone(190, 0.18, "sawtooth", 0.05);
+      return;
+    }
+
+    var bonus = 600 + state.timeLeft * 15 + Math.round(state.cash * 0.25);
+    state.score += bonus;
+    state.cash += 500;
+    logTerm("[SEALED] " + inc.name + " stabilized! +" + bonus + " pts, +$500 SLA bonus.", "ok");
+    playTone(740, 0.16, "triangle", 0.06);
+
+    var maxInc = state.demoOnly ? 1 : INCIDENTS.length;
+    if (state.incIdx + 1 >= maxInc) {
+      finishCampaign(true);
+    } else {
+      state.incIdx += 1;
+      initPopsForIncident(state.incIdx);
+    }
+  }
+
+  function finishCampaign(cleared) {
+    state.running = false;
+    var rank = "F";
+    if (cleared && state.sla >= 99.7 && state.score >= 3400) rank = "S";
+    else if (cleared && state.sla >= 99.4) rank = "A";
+    else if (cleared) rank = "B";
+    else if (state.incIdx >= 2) rank = "B";
+
+    if (state.demoOnly && cleared) {
+      rank = state.sla >= 99.7 ? "S (DEMO)" : "A (DEMO)";
+    }
+    writeSave(rank, state.score);
+
+    var modal = document.getElementById("resultModal");
+    document.getElementById("modalTitle").textContent = cleared ? "GLOBAL EDGE SLA VERIFIED!" : "SLA BREACH — SHIFT ENDED";
+    var gb = document.getElementById("modalGrade");
+    gb.textContent = "RANK " + rank;
+    gb.style.color = rank.charAt(0) === "S" ? "#34d399" : (rank.charAt(0) === "A" ? "#38bdf8" : (rank.charAt(0) === "B" ? "#fbbf24" : "#fb7185"));
+    document.getElementById("modalBody").innerHTML =
+      "<strong>Final Score:</strong> " + state.score.toLocaleString() + " pts<br>" +
+      "<strong>Global SLA Uptime:</strong> " + state.sla.toFixed(2) + "%<br>" +
+      "<strong>Final P99 Latency:</strong> " + state.p99 + " ms<br>" +
+      "<strong>Operating Profit:</strong> $" + state.cash.toLocaleString() + "<br>" +
+      "<strong>Best Recorded Rank:</strong> " + state.bestRank + " (" + state.bestScore.toLocaleString() + " pts)";
+    modal.classList.add("open");
+    renderAllUI();
+  }
+
+  function renderAllUI() {
+    var inc = INCIDENTS[state.incIdx];
+    var totalInc = state.demoOnly ? 1 : INCIDENTS.length;
+    document.getElementById("hudInc").textContent = (state.incIdx + 1) + " / " + totalInc;
+    var slaEl = document.getElementById("hudSla");
+    slaEl.textContent = state.sla.toFixed(2) + "%";
+    slaEl.className = state.sla >= inc.targetSla ? "ok" : "bad";
+
+    var latEl = document.getElementById("hudLat");
+    latEl.textContent = state.p99 + "ms";
+    latEl.className = state.p99 <= inc.targetLat ? "ok" : (state.p99 <= inc.targetLat + 15 ? "warn" : "bad");
+
+    document.getElementById("hudCash").textContent = "$" + state.cash.toLocaleString();
+    document.getElementById("hudTime").textContent = state.timeLeft + "s";
+    document.getElementById("hudBest").textContent = "BEST: " + state.bestRank;
+    document.getElementById("btnMode").textContent = state.demoOnly ? "MODE: FREE DEMO (INC 1)" : "MODE: FULL CAMPAIGN";
+    document.getElementById("btnAudio").textContent = state.audioOn ? "SFX: ON" : "SFX: OFF";
+
+    document.getElementById("incidentBox").innerHTML =
+      "<h3>" + inc.name + "</h3>" +
+      "<p>" + inc.desc + "</p>" +
+      "<div style='margin-top:6px;color:#38bdf8;'>OBJECTIVE: P99 &lt;= " + inc.targetLat + "ms · SLA &gt;= " + inc.targetSla + "% · Required Policy: <strong>" + inc.requiredSwitch + "</strong></div>";
+
+    var swBtns = document.querySelectorAll(".switch-btn");
+    for (var s = 0; s < swBtns.length; s++) {
+      var key = swBtns[s].getAttribute("data-sw");
+      if (state.switches[key]) swBtns[s].classList.add("active-switch");
+      else swBtns[s].classList.remove("active-switch");
+    }
+
+    var strip = document.getElementById("popStrip");
+    strip.innerHTML = "";
+    for (var i = 0; i < state.pops.length; i++) {
+      var p = state.pops[i];
+      var box = document.createElement("div");
+      box.className = "pop-box" + (i === state.selectedPop ? " selected" : "");
+      var col = p.load > 75 ? "#fb7185" : (p.load > 55 ? "#fbbf24" : "#34d399");
+      box.innerHTML =
+        "<div class='pop-title'><span>" + p.code + "</span><span style='color:" + col + "'>" + Math.round(p.load) + "%</span></div>" +
+        "<div class='bar-track'><div class='bar-fill' style='width:" + Math.round(p.load) + "%;background:" + col + ";'></div></div>" +
+        "<div style='color:#94a3b8;'>KV " + Math.round(p.cacheHit) + "% · Iso x" + p.isolates + (p.botLoad > 12 ? " · BOT!" : "") + (p.cut ? " · CUT!" : "") + "</div>";
+      (function (idxCopy) {
+        box.addEventListener("click", function () {
+          state.selectedPop = idxCopy;
+          playTone(440, 0.05, "sine", 0.04);
+          renderAllUI();
+        });
+      })(i);
+      strip.appendChild(box);
+    }
+
+    var sp = state.pops[state.selectedPop];
+    if (sp) {
+      document.getElementById("selectedPopInfo").textContent =
+        "Selected PoP: " + sp.code + " (" + sp.city + ") | Load " + Math.round(sp.load) + "% | KV Hit " + Math.round(sp.cacheHit) + "% | Isolates x" + sp.isolates;
+    }
+  }
+
+  function handleCommand(raw) {
+    var cmd = (raw || "").trim().toLowerCase();
+    if (!cmd) return;
+    logTerm("> " + cmd, "warn");
+    if (cmd === "help") {
+      logTerm("Commands: status, inspect-pop, enable-cache, block-botnet, reroute-bgp, enable-hyperdrive, scale-isolates, seal-sla", "ok");
+    } else if (cmd === "status") {
+      logTerm("INC=" + (state.incIdx + 1) + " SLA=" + state.sla.toFixed(2) + "% P99=" + state.p99 + "ms CASH=$" + state.cash + " SCORE=" + state.score, "ok");
+    } else if (cmd === "inspect-pop") {
+      var p = state.pops[state.selectedPop];
+      logTerm("PoP " + p.code + " (" + p.city + "): load=" + Math.round(p.load) + "%, kv_hit=" + Math.round(p.cacheHit) + "%, bots=" + Math.round(p.botLoad) + "%, isolates=" + p.isolates, "ok");
+    } else if (cmd === "enable-cache") {
+      state.switches.tieredCache = true;
+      logTerm("TIERED EDGE CACHE activated globally.", "ok");
+      playTone(620, 0.08, "triangle", 0.05);
+    } else if (cmd === "block-botnet") {
+      state.switches.wafShield = true;
+      logTerm("WAF L7 BOT SHIELD deployed across all edge workers.", "ok");
+      playTone(620, 0.08, "triangle", 0.05);
+    } else if (cmd === "reroute-bgp") {
+      state.switches.anycastFailover = true;
+      logTerm("BGP ANYCAST FAILOVER converged; subsea cut bypassed.", "ok");
+      playTone(620, 0.08, "triangle", 0.05);
+    } else if (cmd === "enable-hyperdrive") {
+      state.switches.hyperdrivePool = true;
+      logTerm("HYPERDRIVE PGVECTOR POOL warmed with 64 persistent connections.", "ok");
+      playTone(620, 0.08, "triangle", 0.05);
+    } else if (cmd === "scale-isolates") {
+      scaleSelectedPop();
+    } else if (cmd === "seal-sla") {
+      sealIncident();
+    } else {
+      logTerm("Unknown command. Type 'help' for valid Edge Ops CLI commands.", "bad");
+    }
+    renderAllUI();
+  }
+
+  function scaleSelectedPop() {
+    if (!state.running) return;
+    if (state.cash < 220) { logTerm("[BUDGET] Need $220 to scale isolates.", "bad"); return; }
+    var p = state.pops[state.selectedPop];
+    state.cash -= 220;
+    p.isolates += 2;
+    p.load = Math.max(12, p.load - 16);
+    logTerm("[ACTION] Scaled " + p.code + " V8 isolates to x" + p.isolates + ".", "ok");
+    playTone(580, 0.09, "triangle", 0.05);
+    renderAllUI();
+  }
+
+  function warmCacheSelectedPop() {
+    if (!state.running) return;
+    if (state.cash < 160) { logTerm("[BUDGET] Need $160 to warm KV cache.", "bad"); return; }
+    var p = state.pops[state.selectedPop];
+    state.cash -= 160;
+    p.cacheHit = Math.min(99, p.cacheHit + 24);
+    p.load = Math.max(12, p.load - 12);
+    logTerm("[ACTION] Warmed KV Edge Cache on " + p.code + " -> " + Math.round(p.cacheHit) + "% hit.", "ok");
+    playTone(660, 0.09, "sine", 0.05);
+    renderAllUI();
+  }
+
+  function scrubSelectedPop() {
+    if (!state.running) return;
+    if (state.cash < 180) { logTerm("[BUDGET] Need $180 to scrub botnet.", "bad"); return; }
+    var p = state.pops[state.selectedPop];
+    state.cash -= 180;
+    p.botLoad = 0;
+    p.load = Math.max(12, p.load - 18);
+    logTerm("[ACTION] Scrubbed L7 botnet traffic on " + p.code + ".", "ok");
+    playTone(500, 0.09, "square", 0.04);
+    renderAllUI();
+  }
+
+  /* Bind controls */
+  document.getElementById("btnScalePop").addEventListener("click", scaleSelectedPop);
+  document.getElementById("btnCachePop").addEventListener("click", warmCacheSelectedPop);
+  document.getElementById("btnScrubPop").addEventListener("click", scrubSelectedPop);
+  document.getElementById("btnSeal").addEventListener("click", sealIncident);
+  document.getElementById("btnReset").addEventListener("click", resetGame);
+  document.getElementById("btnModalNext").addEventListener("click", resetGame);
+  document.getElementById("btnMode").addEventListener("click", function () {
+    state.demoOnly = !state.demoOnly;
+    resetGame();
+  });
+  document.getElementById("btnAudio").addEventListener("click", function () {
+    state.audioOn = !state.audioOn;
+    renderAllUI();
+  });
+
+  var swBtns = document.querySelectorAll(".switch-btn");
+  for (var k = 0; k < swBtns.length; k++) {
+    swBtns[k].addEventListener("click", function () {
+      if (!state.running) return;
+      var key = this.getAttribute("data-sw");
+      state.switches[key] = !state.switches[key];
+      logTerm("[POLICY] " + key + " -> " + (state.switches[key] ? "ENABLED" : "DISABLED"), state.switches[key] ? "ok" : "warn");
+      playTone(state.switches[key] ? 640 : 320, 0.08, "triangle", 0.05);
+      renderAllUI();
+    });
+  }
+
+  var qBtns = document.querySelectorAll(".quick-cmds button");
+  for (var q = 0; q < qBtns.length; q++) {
+    qBtns[q].addEventListener("click", function () {
+      handleCommand(this.getAttribute("data-cmd"));
+    });
+  }
+
+  document.getElementById("termForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var inp = document.getElementById("termIn");
+    handleCommand(inp.value);
+    inp.value = "";
+  });
+
+  canvas.addEventListener("click", function (e) {
+    var rect = canvas.getBoundingClientRect();
+    var mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    var my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    for (var i = 0; i < state.pops.length; i++) {
+      var px = state.pops[i].x * canvas.width;
+      var py = state.pops[i].y * canvas.height;
+      if (Math.hypot(mx - px, my - py) < 34) {
+        state.selectedPop = i;
+        playTone(480, 0.05, "sine", 0.04);
+        renderAllUI();
+        break;
+      }
+    }
+  });
+
+  /* Visual topology animation loop */
+  var LINKS = [[0, 1], [0, 3], [1, 4], [4, 2], [2, 5], [3, 2], [4, 5], [0, 4]];
+  for (var pk = 0; pk < 26; pk++) {
+    state.packets.push({ link: pk % LINKS.length, t: (pk * 0.13) % 1.0, spd: 0.008 + (pk % 5) * 0.002 });
+  }
+
+  function drawMap() {
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.fillStyle = "#050a14";
+    ctx.fillRect(0, 0, w, h);
+
+    /* Latitude/Longitude grid */
+    ctx.strokeStyle = "rgba(30, 58, 95, 0.35)";
+    ctx.lineWidth = 1;
+    for (var gx = 40; gx < w; gx += 60) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for (var gy = 40; gy < h; gy += 60) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+
+    /* Stylized continental silhouettes */
+    ctx.fillStyle = "rgba(18, 37, 66, 0.65)";
+    ctx.fillRect(w * 0.08, h * 0.22, w * 0.24, h * 0.36);
+    ctx.fillRect(w * 0.43, h * 0.18, w * 0.18, h * 0.30);
+    ctx.fillRect(w * 0.68, h * 0.24, w * 0.23, h * 0.48);
+
+    /* Backbone fiber links */
+    var inc = INCIDENTS[state.incIdx];
+    for (var l = 0; l < LINKS.length; l++) {
+      var a = state.pops[LINKS[l][0]];
+      var b = state.pops[LINKS[l][1]];
+      if (!a || !b) continue;
+      var severed = inc.fiberCut && (LINKS[l][0] === 2 || LINKS[l][1] === 2) && !state.switches.anycastFailover;
+      ctx.strokeStyle = severed ? "#fb7185" : (state.switches.anycastFailover ? "#34d399" : "#1d4ed8");
+      ctx.lineWidth = severed ? 2.5 : 1.6;
+      ctx.setLineDash(severed ? [6, 6] : []);
+      ctx.beginPath();
+      ctx.moveTo(a.x * w, a.y * h);
+      ctx.lineTo(b.x * w, b.y * h);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    /* Animated traffic packets */
+    for (var pIdx = 0; pIdx < state.packets.length; pIdx++) {
+      var pkt = state.packets[pIdx];
+      pkt.t = (pkt.t + pkt.spd) % 1.0;
+      var lnk = LINKS[pkt.link];
+      var na = state.pops[lnk[0]];
+      var nb = state.pops[lnk[1]];
+      if (!na || !nb) continue;
+      var px = (na.x + (nb.x - na.x) * pkt.t) * w;
+      var py = (na.y + (nb.y - na.y) * pkt.t) * h;
+      ctx.fillStyle = inc.botWave && !state.switches.wafShield && (pIdx % 3 === 0) ? "#fb7185" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* PoP nodes */
+    for (var i = 0; i < state.pops.length; i++) {
+      var pop = state.pops[i];
+      var x = pop.x * w;
+      var y = pop.y * h;
+      var col = pop.load > 75 ? "#fb7185" : (pop.load > 55 ? "#fbbf24" : "#34d399");
+      if (i === state.selectedPop) {
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 24, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(7, 13, 25, 0.92)";
+      ctx.beginPath();
+      ctx.arc(x, y, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(pop.code, x, y - 24);
+      ctx.fillStyle = col;
+      ctx.fillText(Math.round(pop.load) + "%", x, y + 4);
+    }
+    window.requestAnimationFrame(drawMap);
+  }
+
+  /* 1-second simulation tick */
+  window.setInterval(function () {
+    if (!state.running) return;
+    computeMetrics();
+    state.timeLeft -= 1;
+    if (state.timeLeft <= 0) {
+      var inc = INCIDENTS[state.incIdx];
+      if (state.p99 <= inc.targetLat && state.sla >= inc.targetSla && state.switches[inc.requiredSwitch]) {
+        sealIncident();
+      } else {
+        finishCampaign(false);
+      }
+    }
+    renderAllUI();
+  }, 1000);
+
+  loadSave();
+  resetGame();
+  window.requestAnimationFrame(drawMap);
+})();
+</script>
+</body>
+</html>
