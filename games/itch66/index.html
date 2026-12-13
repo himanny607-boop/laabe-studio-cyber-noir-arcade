@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRACE ZERO 2027 — OpenTelemetry Log Forensics &amp; PII Firewall Sim</title>
+<style>
+  :root {
+    --bg: #070d17;
+    --panel: #0d1726;
+    --panel2: #122036;
+    --border: #20395c;
+    --cyan: #4be3ff;
+    --green: #3ef0a5;
+    --amber: #ffbe4f;
+    --red: #ff5470;
+    --text: #e6f1ff;
+    --muted: #8aa4c4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #11223b 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: rgba(13, 23, 38, 0.94);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .badge {
+    background: linear-gradient(135deg, #0b8a6b, #1d64c8);
+    color: #fff;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.08em;
+  }
+  h1 {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    color: #f3f9ff;
+  }
+  .hud {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .stat {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat span.lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  .stat strong { color: var(--cyan); font-size: 14px; }
+  .stat.danger strong { color: var(--red); }
+  .stat.ok strong { color: var(--green); }
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: #142844;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--cyan); background: #1a355b; }
+  button.primary { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+  button.primary:hover { background: #115e59; }
+  button.danger { background: #7f1d2d; border-color: var(--red); color: #fff; }
+  button.active { background: #14532d; border-color: var(--green); color: #d1fae5; }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 310px 1fr 360px;
+    gap: 14px;
+    padding: 14px 18px 18px;
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 1120px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: rgba(13, 23, 38, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .card-hdr {
+    padding: 10px 14px;
+    background: var(--panel2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .card-body {
+    padding: 12px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .meter-wrap {
+    background: #08111e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .meter-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .bar {
+    height: 10px;
+    background: #132238;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar > div {
+    height: 100%;
+    transition: width 0.25s ease;
+  }
+  .rule-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: #0a1424;
+    border: 1px solid #1d3250;
+    gap: 8px;
+  }
+  .rule-item.on {
+    border-color: var(--green);
+    background: rgba(16, 86, 62, 0.26);
+  }
+  .rule-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rule-name { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #f0f8ff; }
+  .rule-desc { font-size: 11px; color: var(--muted); }
+  .topo-box {
+    background: #08101c;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  svg#topoSvg {
+    width: 100%;
+    height: 215px;
+    display: block;
+  }
+  .stream-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 360px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .span-row {
+    display: grid;
+    grid-template-columns: 76px 112px 1fr 74px;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: #0a1423;
+    border: 1px solid #1a2e4a;
+    cursor: pointer;
+    transition: border-color 0.12s;
+  }
+  .span-row:hover { border-color: var(--cyan); }
+  .span-row.selected { border-color: var(--cyan); background: #10243f; }
+  .span-row.leak { border-left: 4px solid var(--red); }
+  .span-row.redacted { border-left: 4px solid var(--green); }
+  .span-row.clean { border-left: 4px solid #3b82f6; }
+  .pill {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .pill.leak { background: rgba(255, 84, 112, 0.2); color: #ff8aa0; }
+  .pill.redacted { background: rgba(62, 240, 165, 0.2); color: #6ef7be; }
+  .pill.clean { background: rgba(75, 227, 255, 0.15); color: #7eeeff; }
+  pre.inspector {
+    background: #060d18;
+    border: 1px solid #1b3150;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #cfe4ff;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .log-box {
+    background: #060d18;
+    border: 1px solid #1b3150;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--muted);
+    max-height: 190px;
+    overflow-y: auto;
+  }
+  .log-entry { margin-bottom: 5px; }
+  .log-entry.good { color: var(--green); }
+  .log-entry.bad { color: var(--red); }
+  .log-entry.warn { color: var(--amber); }
+  .banner {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 9, 18, 0.82);
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+  .banner.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--cyan);
+    border-radius: 14px;
+    max-width: 560px;
+    width: 100%;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h2 { font-family: var(--mono); color: var(--cyan); font-size: 20px; }
+  .modal p { font-size: 14px; color: #cfe2f8; line-height: 1.55; }
+  .grade {
+    font-family: var(--mono);
+    font-size: 38px;
+    font-weight: 800;
+    color: var(--green);
+  }
+  footer {
+    padding: 8px 20px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH66 · TRACE ZERO 2027</span>
+    <h1>OpenTelemetry Log Forensics &amp; PII Firewall Sim</h1>
+  </div>
+  <div class="hud">
+    <div class="stat"><span class="lbl">Wave</span><strong id="hudWave">1 / 5</strong></div>
+    <div class="stat ok"><span class="lbl">Score</span><strong id="hudScore">0</strong></div>
+    <div class="stat"><span class="lbl">Redacted</span><strong id="hudRedacted">0</strong></div>
+    <div class="stat danger"><span class="lbl">Leaks</span><strong id="hudLeaks">0 / 8</strong></div>
+    <div class="stat"><span class="lbl">Latency</span><strong id="hudLatency">18 ms</strong></div>
+  </div>
+  <div class="controls">
+    <button id="btnStart" class="primary">START SHIFT [Space]</button>
+    <button id="btnSound">SFX: ON</button>
+    <button id="btnReset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <!-- Left Column: PII Firewall Rules & Telemetry Budget -->
+  <section class="card">
+    <div class="card-hdr">
+      <span>PII Firewall Processor</span>
+      <span id="ruleCount">1 / 5 ACTIVE</span>
+    </div>
+    <div class="card-body">
+      <div class="meter-wrap">
+        <div class="meter-top">
+          <span>COMPLIANCE SHIELD</span>
+          <span id="shieldPct">100%</span>
+        </div>
+        <div class="bar"><div id="shieldBar" style="width:100%;background:var(--green);"></div></div>
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-top">
+          <span>OTLP COLLECTOR BUDGET (&le; 65 ms)</span>
+          <span id="latPct">18 ms</span>
+        </div>
+        <div class="bar"><div id="latBar" style="width:28%;background:var(--cyan);"></div></div>
+      </div>
+
+      <div id="rulesContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div class="meter-wrap">
+        <div class="meter-top">
+          <span>WAVE OBJECTIVE</span>
+          <span id="waveTimer">30s</span>
+        </div>
+        <div id="waveBrief" style="font-size:12px;color:#b9d4f2;line-height:1.45;">
+          Press START SHIFT to begin OTLP span inspection. Toggle targeted redaction rules without blowing the 65ms latency budget, and flag unmasked PII leaks manually!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Center Column: Service Topology + Live OTel Span Stream -->
+  <section class="card">
+    <div class="card-hdr">
+      <span>Live OpenTelemetry Distributed Trace Mesh</span>
+      <span id="streamStatus">STANDBY</span>
+    </div>
+    <div class="card-body">
+      <div class="topo-box">
+        <svg id="topoSvg" viewBox="0 0 680 215" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted);">
+        <span>CLICK ANY SPAN TO INSPECT ATTRIBUTES · KEY [Q] QUARANTINE · KEY [R] MANUAL REDACT</span>
+        <span id="spanCounter">0 spans</span>
+      </div>
+      <div id="spanStream" class="stream-list"></div>
+    </div>
+  </section>
+
+  <!-- Right Column: Forensic Span Inspector & Incident Actions -->
+  <section class="card">
+    <div class="card-hdr">
+      <span>Forensic Span Inspector</span>
+      <span id="inspTrace">NO SPAN</span>
+    </div>
+    <div class="card-body">
+      <pre id="inspectorPre" class="inspector">{
+  "hint": "Select any incoming OpenTelemetry span from the live stream to audit trace_id, span_id, attributes, and PII payload risk."
+}</pre>
+      <div class="action-grid">
+        <button id="btnManualRedact" class="primary">MANUAL REDACT [R]</button>
+        <button id="btnQuarantine" class="danger">QUARANTINE NODE [Q]</button>
+        <button id="btnVerifyClean">MARK CLEAN [C]</button>
+        <button id="btnFlushCache">FLUSH COLLECTOR [F]</button>
+      </div>
+      <div class="card-hdr" style="border-radius:8px;border:1px solid var(--border);">
+        <span>Incident Audit Log</span>
+        <span id="gradeLive">RANK: A</span>
+      </div>
+      <div id="auditLog" class="log-box"></div>
+    </div>
+  </section>
+</main>
+
+<div id="modalWrap" class="banner">
+  <div class="modal">
+    <h2 id="modalTitle">SHIFT COMPLETE</h2>
+    <div id="modalGrade" class="grade">S</div>
+    <p id="modalBody"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button id="btnModalNext" class="primary">NEXT WAVE / PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>TRACE ZERO 2027 · 100% Offline Zero-CDN HTML5 Build · Laabe Studio / QuanTong Master Inc</span>
+  <span>Hotkeys: [Space] Pause/Start · [1-5] Toggle PII Rules · [R] Redact · [Q] Quarantine · [C] Verify Clean · [F] Flush</span>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  const SERVICES = [
+    { id: "edge-gw", label: "edge-gateway", x: 78, y: 108 },
+    { id: "auth-svc", label: "auth-service", x: 218, y: 48 },
+    { id: "llm-router", label: "llm-router", x: 218, y: 168 },
+    { id: "rag-idx", label: "rag-retriever", x: 382, y: 168 },
+    { id: "billing", label: "billing-core", x: 382, y: 48 },
+    { id: "otel-col", label: "otel-collector", x: 566, y: 108 }
+  ];
+
+  const EDGES = [
+    ["edge-gw", "auth-svc"],
+    ["edge-gw", "llm-router"],
+    ["auth-svc", "billing"],
+    ["llm-router", "rag-idx"],
+    ["billing", "otel-col"],
+    ["rag-idx", "otel-col"]
+  ];
+
+  const RULES = [
+    { id: "email", name: "REGEX_EMAIL_MASK", desc: "Scrubs RFC-5322 email addresses", costMs: 7, active: true },
+    { id: "apikey", name: "ENTROPY_APIKEY_VAULT", desc: "Masks sk-/pk_ API secrets & Bearer tokens", costMs: 11, active: false },
+    { id: "card", name: "LUHN_PAN_FIREWALL", desc: "Blocks 16-digit PAN & CVV card numbers", costMs: 12, active: false },
+    { id: "ssn", name: "GOV_ID_SSN_SHIELD", desc: "Redacts SSN / National Tax ID patterns", costMs: 10, active: false },
+    { id: "prompt", name: "LLM_PII_PROMPT_GUARD", desc: "Strips PII leaked inside llm.prompt_body", costMs: 15, active: false }
+  ];
+
+  const WAVES = [
+    { num: 1, title: "Wave 1: Shadow Debug Logging", duration: 28, intervalMs: 1550, leakChance: 0.42, types: ["email", "apikey"], brief: "Developers left debug attributes enabled on auth-service. Watch for raw emails & API keys." },
+    { num: 2, title: "Wave 2: Checkout Telemetry Leak", duration: 30, intervalMs: 1380, leakChance: 0.48, types: ["email", "card", "apikey"], brief: "billing-core is logging unmasked PAN payloads during retries. Balance firewall rules under 65ms." },
+    { num: 3, title: "Wave 3: LLM Prompt Exfiltration", duration: 32, intervalMs: 1260, leakChance: 0.54, types: ["prompt", "email", "ssn"], brief: "llm-router & rag-retriever are echoing customer prompts with SSNs directly into OTLP spans." },
+    { num: 4, title: "Wave 4: Multi-Vector Retry Storm", duration: 34, intervalMs: 1120, leakChance: 0.58, types: ["email", "apikey", "card", "ssn", "prompt"], brief: "All 5 PII vectors are active! Do NOT enable all 5 rules simultaneously or latency exceeds 65ms — triage manually!" },
+    { num: 5, title: "Wave 5: Zero-Day OTLP Surge", duration: 36, intervalMs: 980, leakChance: 0.62, types: ["email", "apikey", "card", "ssn", "prompt"], brief: "Peak traffic surge. Quarantine compromised nodes and manually redact escaped spans for S-Rank." }
+  ];
+
+  const state = {
+    running: false,
+    soundOn: true,
+    waveIdx: 0,
+    timeLeft: 28,
+    score: 0,
+    redacted: 0,
+    leaks: 0,
+    maxLeaks: 8,
+    baseLatency: 14,
+    spans: [],
+    selectedId: null,
+    quarantined: {},
+    nodeHeat: {},
+    spanSeq: 0,
+    tickTimer: null,
+    spawnTimer: null,
+    audioCtx: null
+  };
+
+  const el = (id) => document.getElementById(id);
+
+  function playTone(freq, dur, type) {
+    if (!state.soundOn) return;
+    try {
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        state.audioCtx = new AC();
+      }
+      const ctx = state.audioCtx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch (_e) {
+      /* ignore audio autoplay blocks */
+    }
+  }
+
+  function hexId(len) {
+    const chars = "0123456789abcdef";
+    let out = "";
+    for (let i = 0; i < len; i++) {
+      out += chars[Math.floor(Math.random() * 16)];
+    }
+    return out;
+  }
+
+  function currentLatency() {
+    let ms = state.baseLatency;
+    for (const r of RULES) {
+      if (r.active) ms += r.costMs;
+    }
+    const qCount = Object.keys(state.quarantined).length;
+    ms += qCount * 4;
+    return ms;
+  }
+
+  function logAudit(msg, cls) {
+    const box = el("auditLog");
+    const div = document.createElement("div");
+    div.className = "log-entry " + (cls || "");
+    const ts = new Date().toISOString().slice(11, 19);
+    div.textContent = "[" + ts + "] " + msg;
+    box.prepend(div);
+    while (box.children.length > 45) box.removeChild(box.lastChild);
+  }
+
+  function buildPiiPayload(type) {
+    if (type === "email") {
+      return { key: "user.email", raw: "claire.vance92@acme-fin.example", masked: "[REDACTED:EMAIL]" };
+    }
+    if (type === "apikey") {
+      return { key: "http.auth_header", raw: "Bearer sk_live_98f2a7c14e9b2027", masked: "[REDACTED:API_KEY]" };
+    }
+    if (type === "card") {
+      return { key: "billing.card_pan", raw: "4532-8910-4421-9087", masked: "[REDACTED:PAN]" };
+    }
+    if (type === "ssn") {
+      return { key: "kyc.tax_id", raw: "842-19-6044", masked: "[REDACTED:GOV_ID]" };
+    }
+    return { key: "llm.prompt_body", raw: "Summarize tax return for Jordan Blake SSN 842-19-6044", masked: "[REDACTED:LLM_PROMPT_PII]" };
+  }
+
+  function renderRules() {
+    const wrap = el("rulesContainer");
+    wrap.innerHTML = "";
+    let activeCount = 0;
+    RULES.forEach((rule, idx) => {
+      if (rule.active) activeCount++;
+      const row = document.createElement("div");
+      row.className = "rule-item" + (rule.active ? " on" : "");
+      const meta = document.createElement("div");
+      meta.className = "rule-meta";
+      const nm = document.createElement("div");
+      nm.className = "rule-name";
+      nm.textContent = "[" + (idx + 1) + "] " + rule.name;
+      const ds = document.createElement("div");
+      ds.className = "rule-desc";
+      ds.textContent = rule.desc + " (+" + rule.costMs + "ms)";
+      meta.appendChild(nm);
+      meta.appendChild(ds);
+      const btn = document.createElement("button");
+      btn.textContent = rule.active ? "ACTIVE" : "ENABLE";
+      btn.className = rule.active ? "active" : "";
+      btn.addEventListener("click", () => toggleRule(idx));
+      row.appendChild(meta);
+      row.appendChild(btn);
+      wrap.appendChild(row);
+    });
+    el("ruleCount").textContent = activeCount + " / " + RULES.length + " ACTIVE";
+    updateHud();
+  }
+
+  function toggleRule(idx) {
+    RULES[idx].active = !RULES[idx].active;
+    const lat = currentLatency();
+    if (lat > 65) {
+      logAudit("WARNING: OTLP collector latency " + lat + "ms exceeds 65ms SLA! Penalty active.", "warn");
+      playTone(220, 0.14, "sawtooth");
+    } else {
+      logAudit("Firewall rule " + RULES[idx].name + " -> " + (RULES[idx].active ? "ENABLED" : "DISABLED"), "good");
+      playTone(RULES[idx].active ? 640 : 420, 0.08, "triangle");
+    }
+    renderRules();
+  }
+
+  function renderTopo() {
+    const svg = el("topoSvg");
+    const ns = "http://www.w3.org/2000/svg";
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    const byId = {};
+    SERVICES.forEach((s) => { byId[s.id] = s; });
+
+    for (const [a, b] of EDGES) {
+      const sa = byId[a];
+      const sb = byId[b];
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", String(sa.x));
+      line.setAttribute("y1", String(sa.y));
+      line.setAttribute("x2", String(sb.x));
+      line.setAttribute("y2", String(sb.y));
+      line.setAttribute("stroke", "#25456e");
+      line.setAttribute("stroke-width", "2.5");
+      line.setAttribute("stroke-dasharray", "6 4");
+      svg.appendChild(line);
+    }
+
+    for (const s of SERVICES) {
+      const g = document.createElementNS(ns, "g");
+      const isQ = Boolean(state.quarantined[s.id]);
+      const heat = state.nodeHeat[s.id] || 0;
+      const stroke = isQ ? "#ffbe4f" : (heat > 0 ? "#ff5470" : "#4be3ff");
+      const fill = isQ ? "#33240d" : (heat > 0 ? "#381220" : "#0f223b");
+
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", String(s.x - 56));
+      rect.setAttribute("y", String(s.y - 24));
+      rect.setAttribute("width", "112");
+      rect.setAttribute("height", "48");
+      rect.setAttribute("rx", "9");
+      rect.setAttribute("fill", fill);
+      rect.setAttribute("stroke", stroke);
+      rect.setAttribute("stroke-width", "2");
+      g.appendChild(rect);
+
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", String(s.x));
+      txt.setAttribute("y", String(s.y - 2));
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("fill", "#eef6ff");
+      txt.setAttribute("font-family", "ui-monospace, Menlo, monospace");
+      txt.setAttribute("font-size", "11");
+      txt.setAttribute("font-weight", "700");
+      txt.textContent = s.label;
+      g.appendChild(txt);
+
+      const sub = document.createElementNS(ns, "text");
+      sub.setAttribute("x", String(s.x));
+      sub.setAttribute("y", String(s.y + 15));
+      sub.setAttribute("text-anchor", "middle");
+      sub.setAttribute("fill", isQ ? "#ffbe4f" : (heat > 0 ? "#ff8aa0" : "#3ef0a5"));
+      sub.setAttribute("font-family", "ui-monospace, Menlo, monospace");
+      sub.setAttribute("font-size", "9.5");
+      sub.textContent = isQ ? "QUARANTINED" : (heat > 0 ? "PII ALERT" : "NOMINAL");
+      g.appendChild(sub);
+
+      svg.appendChild(g);
+    }
+  }
+
+  function renderStream() {
+    const box = el("spanStream");
+    box.innerHTML = "";
+    el("spanCounter").textContent = state.spans.length + " spans";
+    for (const sp of state.spans) {
+      const row = document.createElement("div");
+      row.className = "span-row " + sp.status + (state.selectedId === sp.id ? " selected" : "");
+      row.addEventListener("click", () => selectSpan(sp.id));
+
+      const c1 = document.createElement("span");
+      c1.textContent = sp.traceId.slice(0, 8);
+      c1.style.color = "#8ab4e8";
+
+      const c2 = document.createElement("span");
+      c2.textContent = sp.service;
+      c2.style.color = "#e6f1ff";
+
+      const c3 = document.createElement("span");
+      c3.textContent = sp.summary;
+      c3.style.overflow = "hidden";
+      c3.style.textOverflow = "ellipsis";
+      c3.style.whiteSpace = "nowrap";
+
+      const c4 = document.createElement("span");
+      const pill = document.createElement("span");
+      pill.className = "pill " + sp.status;
+      pill.textContent = sp.status.toUpperCase();
+      c4.appendChild(pill);
+
+      row.appendChild(c1);
+      row.appendChild(c2);
+      row.appendChild(c3);
+      row.appendChild(c4);
+      box.appendChild(row);
+    }
+  }
+
+  function selectSpan(id) {
+    state.selectedId = id;
+    const sp = state.spans.find((s) => s.id === id);
+    if (!sp) return;
+    el("inspTrace").textContent = "TRACE " + sp.traceId.slice(0, 10);
+    const payload = {
+      trace_id: sp.traceId,
+      span_id: sp.spanId,
+      service_name: sp.service,
+      operation: sp.op,
+      duration_ms: sp.durationMs,
+      status: sp.status.toUpperCase(),
+      pii_vector: sp.piiType || "NONE",
+      attributes: sp.attributes
+    };
+    el("inspectorPre").textContent = JSON.stringify(payload, null, 2);
+    renderStream();
+  }
+
+  function spawnSpan() {
+    if (!state.running) return;
+    const wave = WAVES[state.waveIdx];
+    const svc = SERVICES[Math.floor(Math.random() * (SERVICES.length - 1))];
+    const isQ = Boolean(state.quarantined[svc.id]);
+    const hasPii = !isQ && Math.random() < wave.leakChance;
+    const piiType = hasPii ? wave.types[Math.floor(Math.random() * wave.types.length)] : null;
+    const lat = currentLatency();
+    const ops = ["POST /v1/chat/eval", "GET /v1/session", "POST /v1/checkout", "RPC /vector.query", "OTLP /v1/traces"];
+    const op = ops[Math.floor(Math.random() * ops.length)];
+
+    let status = "clean";
+    let attrs = {
+      "http.method": op.split(" ")[0],
+      "net.region": "us-west-2",
+      "otel.collector_ms": lat
+    };
+    let summary = op + " · clean telemetry";
+
+    if (hasPii) {
+      const p = buildPiiPayload(piiType);
+      const rule = RULES.find((r) => r.id === piiType);
+      if (rule && rule.active && lat <= 65) {
+        status = "redacted";
+        attrs[p.key] = p.masked;
+        summary = "AUTO-MASKED " + piiType.toUpperCase() + " (" + p.key + ")";
+        state.redacted += 1;
+        state.score += 120;
+        playTone(760, 0.06, "sine");
+      } else {
+        status = "leak";
+        attrs[p.key] = p.raw;
+        summary = "EXPOSED " + piiType.toUpperCase() + ": " + p.raw.slice(0, 26);
+        state.nodeHeat[svc.id] = 3;
+        playTone(190, 0.14, "sawtooth");
+        if (lat > 65) {
+          logAudit("Collector bottleneck (" + lat + "ms > 65ms) dropped redaction on " + svc.label + "!", "bad");
+        }
+      }
+    }
+
+    state.spanSeq += 1;
+    const sp = {
+      id: state.spanSeq,
+      traceId: hexId(16),
+      spanId: hexId(8),
+      serviceId: svc.id,
+      service: svc.label,
+      op,
+      durationMs: lat + Math.floor(Math.random() * 14),
+      status,
+      piiType,
+      attributes: attrs,
+      summary,
+      ttl: status === "leak" ? 6 : 999,
+      resolved: status !== "leak"
+    };
+    state.spans.unshift(sp);
+    if (state.spans.length > 26) state.spans.pop();
+    if (!state.selectedId || sp.status === "leak") {
+      selectSpan(sp.id);
+    } else {
+      renderStream();
+    }
+    renderTopo();
+    updateHud();
+  }
+
+  function manualRedact() {
+    const sp = state.spans.find((s) => s.id === state.selectedId);
+    if (!sp) return;
+    if (sp.status === "leak") {
+      const p = buildPiiPayload(sp.piiType);
+      sp.status = "redacted";
+      sp.resolved = true;
+      sp.attributes[p.key] = p.masked;
+      sp.summary = "MANUAL-REDACTED " + sp.piiType.toUpperCase();
+      state.redacted += 1;
+      state.score += 220;
+      state.nodeHeat[sp.serviceId] = 0;
+      logAudit("Manually scrubbed " + sp.piiType.toUpperCase() + " on trace " + sp.traceId.slice(0, 8) + " (+220)", "good");
+      playTone(880, 0.09, "triangle");
+      selectSpan(sp.id);
+      renderTopo();
+      updateHud();
+    } else {
+      state.score = Math.max(0, state.score - 25);
+      logAudit("False positive redaction on clean/already-masked span (-25).", "warn");
+      updateHud();
+    }
+  }
+
+  function verifyClean() {
+    const sp = state.spans.find((s) => s.id === state.selectedId);
+    if (!sp) return;
+    if (sp.status === "clean" && !sp.verified) {
+      sp.verified = true;
+      state.score += 45;
+      logAudit("Verified clean trace " + sp.traceId.slice(0, 8) + " (+45).", "good");
+      playTone(540, 0.06, "sine");
+      updateHud();
+    }
+  }
+
+  function quarantineNode() {
+    const sp = state.spans.find((s) => s.id === state.selectedId);
+    if (!sp) return;
+    const sid = sp.serviceId;
+    if (state.quarantined[sid]) return;
+    state.quarantined[sid] = 7;
+    state.nodeHeat[sid] = 0;
+    logAudit("Quarantined " + sp.service + " for 7s (PII emission halted, +4ms routing overhead).", "warn");
+    playTone(320, 0.12, "square");
+    renderTopo();
+    updateHud();
+  }
+
+  function flushCollector() {
+    let scrubbed = 0;
+    for (const sp of state.spans) {
+      if (sp.status === "leak") {
+        const p = buildPiiPayload(sp.piiType);
+        sp.status = "redacted";
+        sp.resolved = true;
+        sp.attributes[p.key] = p.masked;
+        sp.summary = "FLUSH-SCRUBBED " + sp.piiType.toUpperCase();
+        scrubbed++;
+      }
+    }
+    if (scrubbed > 0) {
+      state.redacted += scrubbed;
+      state.score += scrubbed * 90;
+      logAudit("Emergency collector flush scrubbed " + scrubbed + " active leak(s)!", "good");
+      playTone(700, 0.12, "triangle");
+      renderStream();
+      updateHud();
+    } else {
+      logAudit("Collector buffer clean — 0 pending leaks.", "");
+    }
+  }
+
+  function computeGrade() {
+    if (state.leaks === 0 && state.score >= 1200) return "S";
+    if (state.leaks <= 2 && state.score >= 700) return "A";
+    if (state.leaks <= 4) return "B";
+    return "C";
+  }
+
+  function updateHud() {
+    const wave = WAVES[state.waveIdx];
+    const lat = currentLatency();
+    const shield = Math.max(0, Math.round(((state.maxLeaks - state.leaks) / state.maxLeaks) * 100));
+    el("hudWave").textContent = wave.num + " / " + WAVES.length;
+    el("hudScore").textContent = String(state.score);
+    el("hudRedacted").textContent = String(state.redacted);
+    el("hudLeaks").textContent = state.leaks + " / " + state.maxLeaks;
+    el("hudLatency").textContent = lat + " ms";
+    el("hudLatency").style.color = lat > 65 ? "var(--red)" : "var(--cyan)";
+    el("shieldPct").textContent = shield + "%";
+    el("shieldBar").style.width = shield + "%";
+    el("shieldBar").style.background = shield > 60 ? "var(--green)" : (shield > 30 ? "var(--amber)" : "var(--red)");
+    el("latPct").textContent = lat + " ms";
+    el("latBar").style.width = Math.min(100, Math.round((lat / 80) * 100)) + "%";
+    el("latBar").style.background = lat > 65 ? "var(--red)" : (lat > 52 ? "var(--amber)" : "var(--cyan)");
+    el("waveTimer").textContent = state.timeLeft + "s";
+    el("waveBrief").textContent = wave.title + " — " + wave.brief;
+    el("gradeLive").textContent = "RANK: " + computeGrade();
+    el("streamStatus").textContent = state.running ? "INGESTING OTLP" : "STANDBY";
+  }
+
+  function stopLoops() {
+    if (state.tickTimer) { clearInterval(state.tickTimer); state.tickTimer = null; }
+    if (state.spawnTimer) { clearInterval(state.spawnTimer); state.spawnTimer = null; }
+  }
+
+  function showModal(title, grade, body, btnText) {
+    el("modalTitle").textContent = title;
+    el("modalGrade").textContent = grade;
+    el("modalBody").textContent = body;
+    el("btnModalNext").textContent = btnText;
+    el("modalWrap").classList.add("show");
+  }
+
+  function secondTick() {
+    if (!state.running) return;
+    state.timeLeft -= 1;
+
+    for (const k of Object.keys(state.quarantined)) {
+      state.quarantined[k] -= 1;
+      if (state.quarantined[k] <= 0) delete state.quarantined[k];
+    }
+    for (const k of Object.keys(state.nodeHeat)) {
+      if (state.nodeHeat[k] > 0) state.nodeHeat[k] -= 1;
+    }
+
+    for (const sp of state.spans) {
+      if (sp.status === "leak" && !sp.resolved) {
+        sp.ttl -= 1;
+        if (sp.ttl <= 0) {
+          sp.resolved = true;
+          state.leaks += 1;
+          sp.summary = "EXFILTRATED " + sp.piiType.toUpperCase() + " (BREACH)";
+          logAudit("BREACH: Unredacted " + sp.piiType.toUpperCase() + " escaped OTLP pipeline!", "bad");
+          playTone(130, 0.22, "sawtooth");
+        }
+      }
+    }
+
+    if (state.leaks >= state.maxLeaks) {
+      state.running = false;
+      stopLoops();
+      showModal(
+        "COMPLIANCE BREACH — PIPELINE HALTED",
+        "FAIL",
+        "8 unmasked PII spans escaped into external log storage. Final Score: " + state.score + " | Redacted: " + state.redacted + ". Tune your firewall rules to stay under 65ms and manually scrub escaped traces!",
+        "RESTART SHIFT"
+      );
+      return;
+    }
+
+    if (state.timeLeft <= 0) {
+      state.running = false;
+      stopLoops();
+      const g = computeGrade();
+      if (state.waveIdx < WAVES.length - 1) {
+        showModal(
+          "WAVE " + (state.waveIdx + 1) + " CLEARED",
+          g,
+          "Zero-PII audit checkpoint passed! Score: " + state.score + " | Redacted: " + state.redacted + " | Leaks: " + state.leaks + "/" + state.maxLeaks + ".",
+          "LAUNCH WAVE " + (state.waveIdx + 2)
+        );
+      } else {
+        showModal(
+          "ALL 5 WAVES DEFENDED — ZERO-PII MASTER",
+          g,
+          "You hardened the 2027 OpenTelemetry observability mesh across all 5 incident waves! Final Score: " + state.score + " | Total Redacted: " + state.redacted + " | Leaks: " + state.leaks + "/" + state.maxLeaks + ".",
+          "PLAY NEW SHIFT"
+        );
+      }
+    }
+
+    renderTopo();
+    renderStream();
+    updateHud();
+  }
+
+  function startShift() {
+    el("modalWrap").classList.remove("show");
+    if (state.running) {
+      state.running = false;
+      stopLoops();
+      el("btnStart").textContent = "RESUME [Space]";
+      updateHud();
+      return;
+    }
+    state.running = true;
+    el("btnStart").textContent = "PAUSE [Space]";
+    const wave = WAVES[state.waveIdx];
+    stopLoops();
+    state.tickTimer = setInterval(secondTick, 1000);
+    state.spawnTimer = setInterval(spawnSpan, wave.intervalMs);
+    logAudit("Started " + wave.title, "good");
+    spawnSpan();
+    updateHud();
+  }
+
+  function resetGame(nextWave) {
+    stopLoops();
+    state.running = false;
+    el("modalWrap").classList.remove("show");
+    if (nextWave && state.leaks < state.maxLeaks && state.waveIdx < WAVES.length - 1) {
+      state.waveIdx += 1;
+      state.timeLeft = WAVES[state.waveIdx].duration;
+    } else {
+      state.waveIdx = 0;
+      state.timeLeft = WAVES[0].duration;
+      state.score = 0;
+      state.redacted = 0;
+      state.leaks = 0;
+      state.spans = [];
+      state.selectedId = null;
+      state.quarantined = {};
+      state.nodeHeat = {};
+      RULES.forEach((r, i) => { r.active = (i === 0); });
+    }
+    el("btnStart").textContent = "START SHIFT [Space]";
+    renderRules();
+    renderTopo();
+    renderStream();
+    updateHud();
+  }
+
+  el("btnStart").addEventListener("click", startShift);
+  el("btnReset").addEventListener("click", () => resetGame(false));
+  el("btnSound").addEventListener("click", () => {
+    state.soundOn = !state.soundOn;
+    el("btnSound").textContent = state.soundOn ? "SFX: ON" : "SFX: OFF";
+  });
+  el("btnManualRedact").addEventListener("click", manualRedact);
+  el("btnQuarantine").addEventListener("click", quarantineNode);
+  el("btnVerifyClean").addEventListener("click", verifyClean);
+  el("btnFlushCache").addEventListener("click", flushCollector);
+  el("btnModalNext").addEventListener("click", () => {
+    const advance = state.leaks < state.maxLeaks && state.waveIdx < WAVES.length - 1 && state.timeLeft <= 0;
+    resetGame(advance);
+    startShift();
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    if (ev.code === "Space") { ev.preventDefault(); startShift(); }
+    else if (ev.key >= "1" && ev.key <= "5") { toggleRule(Number(ev.key) - 1); }
+    else if (ev.key === "r" || ev.key === "R") { manualRedact(); }
+    else if (ev.key === "q" || ev.key === "Q") { quarantineNode(); }
+    else if (ev.key === "c" || ev.key === "C") { verifyClean(); }
+    else if (ev.key === "f" || ev.key === "F") { flushCollector(); }
+  });
+
+  renderRules();
+  renderTopo();
+  updateHud();
+  logAudit("TRACE ZERO 2027 initialized. 100% offline zero-CDN engine ready.", "good");
+})();
+</script>
+</body>
+</html>

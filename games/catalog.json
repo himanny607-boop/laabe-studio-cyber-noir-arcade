@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 65,
+  "totalGames": 66,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -719,6 +719,17 @@
       "url": "games/itch65/index.html",
       "cover": "games/itch65/cover.png",
       "sizeKb": 27.0
+    },
+    {
+      "num": 66,
+      "code": "ITCH66",
+      "slug": "itch66",
+      "title": "TRACE ZERO 2027 — OpenTelemetry Log Forensics & PII Firewall Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "Offline OpenTelemetry log forensics & PII firewall sim — command a 6-node OTel mesh across 5 escalating 2027 waves, toggle 5 targeted PII redaction processors under a 65 ms collector SLA, inspect live JSON span attributes, quarantine compromised services & scrub escaped leaks (zero CDN).",
+      "url": "games/itch66/index.html",
+      "cover": "games/itch66/cover.png",
+      "sizeKb": 34.3
     }
   ]
 }
