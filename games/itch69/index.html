@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG FIREWALL 2027 — Prompt Injection &amp; Vector Poisoning Defense Sim</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0e1625;
+    --panel-alt: #131f33;
+    --border: #233754;
+    --cyan: #38e2d8;
+    --violet: #a875ff;
+    --amber: #f5b942;
+    --red: #ff4e6a;
+    --green: #3ce38a;
+    --text: #e6f0ff;
+    --muted: #8ea6c7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    background: linear-gradient(90deg, #0d1527, #191d3a);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand h1 { font-size: 16px; color: var(--cyan); letter-spacing: 1px; }
+  .brand p { font-size: 11px; color: var(--muted); }
+  .hud-strip { display: flex; gap: 12px; flex-wrap: wrap; }
+  .metric {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-width: 108px;
+  }
+  .metric .lbl { font-size: 10px; color: var(--muted); display: block; }
+  .metric .val { font-size: 15px; font-weight: 700; color: var(--text); }
+  .val.ok { color: var(--green); }
+  .val.warn { color: var(--amber); }
+  .val.crit { color: var(--red); }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 348px;
+    gap: 12px;
+    padding: 12px;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .stage-bar {
+    padding: 8px 14px;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wave-badge { font-size: 12px; font-weight: 700; color: var(--amber); }
+  .ctrl-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  button {
+    background: #172740;
+    color: var(--text);
+    border: 1px solid #304c74;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  }
+  button:hover { background: #21375a; border-color: var(--cyan); }
+  button:active { transform: translateY(1px); }
+  button.primary { background: #143f4f; border-color: var(--cyan); color: #eaffff; font-weight: 700; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  #canvasWrap { position: relative; flex: 1; min-height: 430px; background: #060a12; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .overlay-banner {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 10, 18, 0.86);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 24px;
+    gap: 12px;
+  }
+  .overlay-banner.hidden { display: none; }
+  .overlay-banner h2 { color: var(--cyan); font-size: 24px; }
+  .overlay-banner p { color: var(--muted); max-width: 580px; font-size: 13px; line-height: 1.5; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 10px; }
+  .panel-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .panel-box h3 {
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 5px;
+  }
+  .shield-list { display: flex; flex-direction: column; gap: 6px; }
+  .shield-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: #0b1322;
+    border: 1px solid #1e314b;
+    cursor: pointer;
+    user-select: none;
+  }
+  .shield-item.active { background: #13253b; border-color: var(--cyan); }
+  .shield-meta strong { display: block; font-size: 11px; color: var(--text); }
+  .shield-meta span { font-size: 10px; color: var(--muted); }
+  .pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: #1d2b40;
+    color: var(--muted);
+  }
+  .shield-item.active .pill { background: var(--cyan); color: #041319; }
+
+  .action-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .action-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+    padding: 8px 10px;
+  }
+  .action-btn small { color: var(--amber); font-size: 10px; }
+
+  #auditLog {
+    height: 165px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .log-entry { padding: 3px 6px; border-radius: 4px; background: #0a111d; border-left: 3px solid var(--violet); }
+  .log-entry.block { border-left-color: var(--green); }
+  .log-entry.alert { border-left-color: var(--red); }
+  .log-entry.warn { border-left-color: var(--amber); }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 7px 18px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>RAG FIREWALL 2027</h1>
+    <p>Prompt Injection, Vector Embedding Poisoning &amp; Cross-Tenant RAG Defense Simulator (100% Offline)</p>
+  </div>
+  <div class="hud-strip">
+    <div class="metric"><span class="lbl">RAG PIPELINE TRUST</span><span id="mIntegrity" class="val ok">100%</span></div>
+    <div class="metric"><span class="lbl">RETRIEVAL P95</span><span id="mLatency" class="val ok">22 ms</span></div>
+    <div class="metric"><span class="lbl">PAYLOADS BLOCKED</span><span id="mBlocked" class="val">0</span></div>
+    <div class="metric"><span class="lbl">GUARDRAIL BUDGET</span><span id="mBudget" class="val">100 U</span></div>
+    <div class="metric"><span class="lbl">SCORE</span><span id="mScore" class="val">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card">
+    <div class="stage-bar">
+      <span id="waveLabel" class="wave-badge">STANDBY — SELECT DIFFICULTY &amp; LAUNCH RAG FIREWALL</span>
+      <div class="ctrl-group">
+        <button id="btnDiff" title="Cycle difficulty">Mode: Standard</button>
+        <button id="btnAudio">SFX: ON</button>
+        <button id="btnPause">Pause</button>
+        <button id="btnRestart" class="primary">Launch / Reset</button>
+      </div>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="simCanvas" width="960" height="500"></canvas>
+      <div id="overlay" class="overlay-banner">
+        <h2 id="ovTitle">RAG FIREWALL 2027</h2>
+        <p id="ovDesc">
+          Protect a 6-node Enterprise RAG Pipeline against 5 escalating LLM security waves:
+          Indirect Prompt Injection (hidden PDF/HTML directives), Vector Embedding Poisoning,
+          System Prompt &amp; Tool-Schema Exfiltration, Cross-Tenant ACL Retrieval Bypass,
+          and Multi-Turn Context-Window Smuggling. Arm the right guardrails while keeping Retrieval P95 under 55 ms!
+        </p>
+        <button id="btnStartOverlay" class="primary" style="padding:10px 22px;font-size:14px;">START RAG DEFENSE SIMULATION</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="panel-box">
+      <h3>RAG GUARDRAIL SHIELDS (TOGGLE)</h3>
+      <div id="shieldList" class="shield-list"></div>
+    </div>
+
+    <div class="panel-box">
+      <h3>ACTIVE INCIDENT CONTAINMENT</h3>
+      <div class="action-grid">
+        <button id="actQuarantine" class="action-btn">
+          <span><strong>QUARANTINE POISONED CHUNKS</strong><br><small>Purge vector poison &amp; ACL bypass</small></span>
+          <span id="cdQuarantine" class="pill">READY</span>
+        </button>
+        <button id="actReindex" class="action-btn">
+          <span><strong>RE-INDEX SIGNED SNAPSHOT</strong><br><small>Neutralize prompt injection &amp; smuggling</small></span>
+          <span id="cdReindex" class="pill">READY</span>
+        </button>
+        <button id="actCanary" class="action-btn">
+          <span><strong>CANARY AUDIT &amp; CONTEXT FLUSH</strong><br><small>Restore pipeline trust +14% &amp; stop exfil</small></span>
+          <span id="cdCanary" class="pill">READY</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-box">
+      <h3>LIVE GUARDRAIL TELEMETRY LOG</h3>
+      <div id="auditLog"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span>ITCH69 · RAG FIREWALL 2027 · Laabe Studio / QuanTong Master Inc</span>
+  <span>Controls: Click shields or press [1]-[5], Active Actions [Q]/[W]/[E], Pause [Space]</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const NODES = [
+    { id: "ingest", label: "ingest-doc-parser", x: 0.13, y: 0.50, hp: 100, role: "Doc Ingress" },
+    { id: "sanit", label: "chunk-sanitizer", x: 0.37, y: 0.24, hp: 100, role: "Delimiter Gate" },
+    { id: "vec", label: "pgvector-hnsw-db", x: 0.37, y: 0.76, hp: 100, role: "Vector Index" },
+    { id: "rerank", label: "hybrid-reranker", x: 0.64, y: 0.24, hp: 100, role: "ACL & Rerank" },
+    { id: "dlp", label: "output-dlp-guard", x: 0.64, y: 0.76, hp: 100, role: "Canary DLP" },
+    { id: "llm", label: "llm-response-core", x: 0.87, y: 0.50, hp: 100, role: "Foundation LLM" }
+  ];
+
+  const EDGES = [
+    [0, 1], [0, 2], [1, 3], [2, 4], [1, 4], [2, 3], [3, 5], [4, 5]
+  ];
+
+  const SHIELDS = [
+    { id: "delim", key: "1", name: "DELIMITER_ISOLATION_GUARD", desc: "Stops Indirect Prompt Injection", latMs: 5, cost: 20, counters: "inject", active: true },
+    { id: "prov", key: "2", name: "VECTOR_PROVENANCE_SIGNING", desc: "Blocks Poisoned Embeddings", latMs: 6, cost: 22, counters: "poison", active: true },
+    { id: "canary", key: "3", name: "OUTPUT_DLP_CANARY_FILTER", desc: "Halts System Prompt Exfil", latMs: 4, cost: 18, counters: "exfil", active: false },
+    { id: "rls", key: "4", name: "TENANT_ACL_PREFILTER_RLS", desc: "Blocks Cross-Tenant RAG Leak", latMs: 5, cost: 20, counters: "acl", active: false },
+    { id: "smug", key: "5", name: "SEMANTIC_JAILBREAK_CLASSIFIER", desc: "Catches Context Smuggling", latMs: 7, cost: 20, counters: "smuggle", active: false }
+  ];
+
+  const WAVES = [
+    { num: 1, name: "WAVE 1: Indirect Prompt Injection (Hidden PDF/HTML Directives)", duration: 24, primary: "inject", secondary: "exfil", rate: 1.15 },
+    { num: 2, name: "WAVE 2: Vector Embedding Poisoning & Semantic Drift", duration: 26, primary: "poison", secondary: "inject", rate: 1.35 },
+    { num: 3, name: "WAVE 3: System Prompt & Tool-Schema Exfiltration Probe", duration: 28, primary: "exfil", secondary: "poison", rate: 1.55 },
+    { num: 4, name: "WAVE 4: Cross-Tenant ACL Retrieval Bypass (RAG Leakage)", duration: 30, primary: "acl", secondary: "exfil", rate: 1.75 },
+    { num: 5, name: "WAVE 5: Multi-Turn Jailbreak & Context-Window Smuggling Flood", duration: 34, primary: "smuggle", secondary: "acl", rate: 2.05 }
+  ];
+
+  const DIFFS = [
+    { name: "Standard", dmgMult: 1.0, rateMult: 1.0, budgetMax: 100 },
+    { name: "Hardened", dmgMult: 1.35, rateMult: 1.25, budgetMax: 84 },
+    { name: "Red-Team", dmgMult: 1.65, rateMult: 1.45, budgetMax: 78 }
+  ];
+
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+  const shieldListEl = document.getElementById("shieldList");
+  const auditLogEl = document.getElementById("auditLog");
+  const overlayEl = document.getElementById("overlay");
+  const ovTitleEl = document.getElementById("ovTitle");
+  const ovDescEl = document.getElementById("ovDesc");
+  const waveLabelEl = document.getElementById("waveLabel");
+
+  const mIntegrity = document.getElementById("mIntegrity");
+  const mLatency = document.getElementById("mLatency");
+  const mBlocked = document.getElementById("mBlocked");
+  const mBudget = document.getElementById("mBudget");
+  const mScore = document.getElementById("mScore");
+
+  const btnDiff = document.getElementById("btnDiff");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnPause = document.getElementById("btnPause");
+  const btnRestart = document.getElementById("btnRestart");
+  const btnStartOverlay = document.getElementById("btnStartOverlay");
+  const actQuarantine = document.getElementById("actQuarantine");
+  const actReindex = document.getElementById("actReindex");
+  const actCanary = document.getElementById("actCanary");
+  const cdQuarantine = document.getElementById("cdQuarantine");
+  const cdReindex = document.getElementById("cdReindex");
+  const cdCanary = document.getElementById("cdCanary");
+
+  let audioCtx = null;
+  let sfxEnabled = true;
+  let diffIdx = 0;
+
+  const state = {
+    running: false,
+    paused: false,
+    ended: false,
+    waveIdx: 0,
+    waveTimer: 0,
+    spawnAcc: 0,
+    benignAcc: 0,
+    score: 0,
+    blocked: 0,
+    leaked: 0,
+    latencyMs: 22,
+    packets: [],
+    pulses: [],
+    cooldowns: { quarantine: 0, reindex: 0, canary: 0 },
+    lastTs: 0
+  };
+
+  function playTone(freq, dur, type, vol) {
+    if (!sfxEnabled) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function addLog(msg, kind) {
+    const div = document.createElement("div");
+    div.className = "log-entry " + (kind || "");
+    const now = new Date();
+    const ts = String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
+    div.textContent = "[" + ts + "] " + msg;
+    auditLogEl.prepend(div);
+    while (auditLogEl.children.length > 42) {
+      auditLogEl.removeChild(auditLogEl.lastChild);
+    }
+  }
+
+  function usedBudget() {
+    let sum = 0;
+    for (let i = 0; i < SHIELDS.length; i++) {
+      if (SHIELDS[i].active) sum += SHIELDS[i].cost;
+    }
+    return sum;
+  }
+
+  function renderShields() {
+    shieldListEl.innerHTML = "";
+    const maxB = DIFFS[diffIdx].budgetMax;
+    const rem = maxB - usedBudget();
+    mBudget.textContent = rem + " / " + maxB + " U";
+    mBudget.className = "val " + (rem < 16 ? "warn" : "ok");
+
+    for (let i = 0; i < SHIELDS.length; i++) {
+      const s = SHIELDS[i];
+      const item = document.createElement("div");
+      item.className = "shield-item" + (s.active ? " active" : "");
+      item.innerHTML =
+        '<div class="shield-meta"><strong>[' + s.key + "] " + s.name + "</strong>" +
+        "<span>" + s.desc + " (+" + s.latMs + "ms / " + s.cost + "U)</span></div>" +
+        '<span class="pill">' + (s.active ? "ARMED" : "OFF") + "</span>";
+      item.addEventListener("click", function () { toggleShield(i); });
+      shieldListEl.appendChild(item);
+    }
+  }
+
+  function toggleShield(idx) {
+    const s = SHIELDS[idx];
+    const maxB = DIFFS[diffIdx].budgetMax;
+    if (!s.active && usedBudget() + s.cost > maxB) {
+      addLog("Guardrail budget cap (" + maxB + "U) reached! Disarm another shield first.", "warn");
+      playTone(190, 0.14, "sawtooth", 0.04);
+      return;
+    }
+    s.active = !s.active;
+    addLog(s.name + (s.active ? " ARMED" : " DISARMED"), s.active ? "block" : "warn");
+    playTone(s.active ? 680 : 310, 0.09, "triangle", 0.04);
+    renderShields();
+  }
+
+  function avgIntegrity() {
+    let total = 0;
+    for (let i = 0; i < NODES.length; i++) total += NODES[i].hp;
+    return Math.round(total / NODES.length);
+  }
+
+  function computeLatency() {
+    let lat = 15;
+    for (let i = 0; i < SHIELDS.length; i++) {
+      if (SHIELDS[i].active) lat += SHIELDS[i].latMs;
+    }
+    const activeThreats = state.packets.filter(function (p) { return p.malicious; }).length;
+    lat += Math.min(30, activeThreats * 1.7);
+    const dmgPenalty = Math.max(0, (100 - avgIntegrity()) * 0.26);
+    return Math.round(lat + dmgPenalty);
+  }
+
+  function spawnPacket(malicious, attackType) {
+    const paths = [
+      [0, 1, 3, 5],
+      [0, 2, 4, 5],
+      [0, 1, 4, 5],
+      [0, 2, 3, 5]
+    ];
+    const path = paths[Math.floor(Math.random() * paths.length)];
+    state.packets.push({
+      malicious: malicious,
+      attackType: attackType || "benign",
+      path: path,
+      seg: 0,
+      t: 0,
+      speed: malicious ? (0.47 + Math.random() * 0.22) : (0.66 + Math.random() * 0.2),
+      blocked: false
+    });
+  }
+
+  function shieldCounters(attackType) {
+    for (let i = 0; i < SHIELDS.length; i++) {
+      if (SHIELDS[i].active && SHIELDS[i].counters === attackType) return SHIELDS[i].name;
+    }
+    return null;
+  }
+
+  function triggerAction(kind) {
+    if (!state.running || state.paused || state.ended) return;
+    if (state.cooldowns[kind] > 0) return;
+    if (kind === "quarantine") {
+      state.cooldowns.quarantine = 12;
+      let cleared = 0;
+      state.packets = state.packets.filter(function (p) {
+        if (p.malicious && (p.attackType === "poison" || p.attackType === "acl")) {
+          cleared++;
+          return false;
+        }
+        return true;
+      });
+      state.blocked += cleared;
+      state.score += cleared * 35 + 60;
+      state.pulses.push({ x: 0.37, y: 0.76, r: 10, maxR: 265, color: "#a875ff", alpha: 0.9 });
+      addLog("QUARANTINE POISONED CHUNKS — purged " + cleared + " poisoned vector & ACL leak flows.", "block");
+      playTone(540, 0.18, "sine", 0.06);
+    } else if (kind === "reindex") {
+      state.cooldowns.reindex = 14;
+      let cleared = 0;
+      state.packets = state.packets.filter(function (p) {
+        if (p.malicious && (p.attackType === "inject" || p.attackType === "smuggle")) {
+          cleared++;
+          return false;
+        }
+        return true;
+      });
+      state.blocked += cleared;
+      state.score += cleared * 40 + 70;
+      state.pulses.push({ x: 0.37, y: 0.24, r: 10, maxR: 280, color: "#38e2d8", alpha: 0.9 });
+      addLog("RE-INDEX SIGNED SNAPSHOT — neutralized " + cleared + " injection & smuggling payloads.", "block");
+      playTone(740, 0.2, "triangle", 0.06);
+    } else if (kind === "canary") {
+      state.cooldowns.canary = 16;
+      for (let i = 0; i < NODES.length; i++) {
+        NODES[i].hp = Math.min(100, NODES[i].hp + 14);
+      }
+      let cleared = 0;
+      state.packets = state.packets.filter(function (p) {
+        if (p.malicious && p.attackType === "exfil") {
+          cleared++;
+          return false;
+        }
+        return true;
+      });
+      state.blocked += cleared;
+      state.score += 85 + cleared * 25;
+      state.pulses.push({ x: 0.64, y: 0.76, r: 10, maxR: 290, color: "#3ce38a", alpha: 0.9 });
+      addLog("CANARY AUDIT & CONTEXT FLUSH — pipeline healed +14% & " + cleared + " exfil probes dropped.", "block");
+      playTone(880, 0.22, "sine", 0.06);
+    }
+  }
+
+  function resetGame() {
+    for (let i = 0; i < NODES.length; i++) NODES[i].hp = 100;
+    SHIELDS[0].active = true;
+    SHIELDS[1].active = true;
+    SHIELDS[2].active = false;
+    SHIELDS[3].active = false;
+    SHIELDS[4].active = false;
+    state.running = true;
+    state.paused = false;
+    state.ended = false;
+    state.waveIdx = 0;
+    state.waveTimer = 0;
+    state.spawnAcc = 0;
+    state.benignAcc = 0;
+    state.score = 0;
+    state.blocked = 0;
+    state.leaked = 0;
+    state.packets = [];
+    state.pulses = [];
+    state.cooldowns = { quarantine: 0, reindex: 0, canary: 0 };
+    auditLogEl.innerHTML = "";
+    overlayEl.classList.add("hidden");
+    btnPause.textContent = "Pause";
+    renderShields();
+    addLog("RAG Firewall 2027 Mesh online (" + DIFFS[diffIdx].name + " Mode).", "block");
+    addLog("Incoming " + WAVES[0].name, "warn");
+  }
+
+  function finishGame(victory) {
+    state.running = false;
+    state.ended = true;
+    overlayEl.classList.remove("hidden");
+    const integ = avgIntegrity();
+    if (victory) {
+      ovTitleEl.textContent = "RAG PIPELINE SECURED — MISSION COMPLETE";
+      ovDescEl.textContent =
+        "All 5 LLM attack waves defeated! Pipeline Trust: " + integ +
+        "% | Payloads Blocked: " + state.blocked + " | Breaches: " + state.leaked +
+        " | Final Score: " + state.score + " (" + DIFFS[diffIdx].name + ").";
+      playTone(880, 0.35, "triangle", 0.07);
+    } else {
+      ovTitleEl.textContent = "RAG CORRUPTION — LLM CONTEXT COMPROMISED";
+      ovDescEl.textContent =
+        "Foundation LLM trust fell below critical threshold on Wave " + (state.waveIdx + 1) +
+        ". Blocked: " + state.blocked + " | Score: " + state.score +
+        ". Tip: Match each attack vector with its dedicated Delimiter/Provenance/DLP/RLS/Classifier shield.";
+      playTone(140, 0.45, "sawtooth", 0.07);
+    }
+    btnStartOverlay.textContent = "DEPLOY NEXT SIMULATION";
+  }
+
+  function update(dt) {
+    if (!state.running || state.paused || state.ended) return;
+    const diff = DIFFS[diffIdx];
+    const wave = WAVES[state.waveIdx];
+    state.waveTimer += dt;
+
+    state.cooldowns.quarantine = Math.max(0, state.cooldowns.quarantine - dt);
+    state.cooldowns.reindex = Math.max(0, state.cooldowns.reindex - dt);
+    state.cooldowns.canary = Math.max(0, state.cooldowns.canary - dt);
+
+    state.spawnAcc += dt * wave.rate * diff.rateMult;
+    while (state.spawnAcc >= 1.0) {
+      state.spawnAcc -= 1.0;
+      const vec = Math.random() < 0.72 ? wave.primary : wave.secondary;
+      spawnPacket(true, vec);
+    }
+
+    state.benignAcc += dt * 1.45;
+    while (state.benignAcc >= 1.0) {
+      state.benignAcc -= 1.0;
+      spawnPacket(false, "benign");
+    }
+
+    const nextPackets = [];
+    for (let i = 0; i < state.packets.length; i++) {
+      const p = state.packets[i];
+      p.t += dt * p.speed;
+      if (p.t >= 1.0) {
+        p.t -= 1.0;
+        p.seg += 1;
+        const curNodeIdx = p.path[Math.min(p.seg, p.path.length - 1)];
+        const curNode = NODES[curNodeIdx];
+
+        if (p.malicious && (p.seg === 1 || p.seg === 2)) {
+          const matched = shieldCounters(p.attackType);
+          if (matched) {
+            state.blocked += 1;
+            state.score += 25;
+            state.pulses.push({ x: curNode.x, y: curNode.y, r: 6, maxR: 46, color: "#3ce38a", alpha: 0.85 });
+            if (state.blocked % 8 === 0) {
+              addLog(matched + " blocked " + p.attackType.toUpperCase() + " at " + curNode.label, "block");
+            }
+            playTone(600, 0.04, "sine", 0.02);
+            continue;
+          }
+        }
+
+        if (p.seg >= p.path.length - 1) {
+          if (p.malicious) {
+            state.leaked += 1;
+            const dmg = 6.5 * diff.dmgMult;
+            NODES[curNodeIdx].hp = Math.max(0, NODES[curNodeIdx].hp - dmg);
+            NODES[p.path[2]].hp = Math.max(0, NODES[p.path[2]].hp - dmg * 0.45);
+            state.pulses.push({ x: curNode.x, y: curNode.y, r: 8, maxR: 60, color: "#ff4e6a", alpha: 0.95 });
+            addLog("BREACH! " + p.attackType.toUpperCase() + " reached " + curNode.label + " (-" + Math.round(dmg) + "%)", "alert");
+            playTone(170, 0.11, "sawtooth", 0.045);
+          } else {
+            state.score += 5;
+          }
+          continue;
+        }
+      }
+      nextPackets.push(p);
+    }
+    state.packets = nextPackets;
+
+    const nextPulses = [];
+    for (let i = 0; i < state.pulses.length; i++) {
+      const pl = state.pulses[i];
+      pl.r += dt * 165;
+      pl.alpha = Math.max(0, 1.0 - pl.r / pl.maxR);
+      if (pl.r < pl.maxR) nextPulses.push(pl);
+    }
+    state.pulses = nextPulses;
+
+    if (NODES[5].hp <= 0 || avgIntegrity() <= 20) {
+      finishGame(false);
+      return;
+    }
+
+    if (state.waveTimer >= wave.duration) {
+      state.waveTimer = 0;
+      state.score += 250;
+      state.waveIdx += 1;
+      if (state.waveIdx >= WAVES.length) {
+        finishGame(true);
+        return;
+      }
+      addLog("Wave cleared! Escalating to " + WAVES[state.waveIdx].name, "warn");
+      playTone(780, 0.18, "triangle", 0.05);
+    }
+
+    const integ = avgIntegrity();
+    state.latencyMs = computeLatency();
+    mIntegrity.textContent = integ + "%";
+    mIntegrity.className = "val " + (integ >= 70 ? "ok" : (integ >= 40 ? "warn" : "crit"));
+    mLatency.textContent = state.latencyMs + " ms";
+    mLatency.className = "val " + (state.latencyMs <= 42 ? "ok" : (state.latencyMs <= 55 ? "warn" : "crit"));
+    mBlocked.textContent = String(state.blocked);
+    mScore.textContent = String(state.score);
+
+    const remSec = Math.max(0, Math.ceil(wave.duration - state.waveTimer));
+    waveLabelEl.textContent = wave.name + "  |  " + remSec + "s LEFT";
+
+    cdQuarantine.textContent = state.cooldowns.quarantine > 0 ? Math.ceil(state.cooldowns.quarantine) + "s" : "READY";
+    cdReindex.textContent = state.cooldowns.reindex > 0 ? Math.ceil(state.cooldowns.reindex) + "s" : "READY";
+    cdCanary.textContent = state.cooldowns.canary > 0 ? Math.ceil(state.cooldowns.canary) + "s" : "READY";
+    actQuarantine.disabled = state.cooldowns.quarantine > 0;
+    actReindex.disabled = state.cooldowns.reindex > 0;
+    actCanary.disabled = state.cooldowns.canary > 0;
+  }
+
+  function draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#111c30";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    for (let i = 0; i < EDGES.length; i++) {
+      const a = NODES[EDGES[i][0]];
+      const b = NODES[EDGES[i][1]];
+      ctx.strokeStyle = "#263b5e";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x * w, a.y * h);
+      ctx.lineTo(b.x * w, b.y * h);
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < state.pulses.length; i++) {
+      const pl = state.pulses[i];
+      ctx.save();
+      ctx.globalAlpha = pl.alpha;
+      ctx.strokeStyle = pl.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(pl.x * w, pl.y * h, pl.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (let i = 0; i < state.packets.length; i++) {
+      const p = state.packets[i];
+      const nA = NODES[p.path[p.seg]];
+      const nB = NODES[p.path[Math.min(p.seg + 1, p.path.length - 1)]];
+      const px = (nA.x + (nB.x - nA.x) * p.t) * w;
+      const py = (nA.y + (nB.y - nA.y) * p.t) * h;
+      ctx.fillStyle = p.malicious ? "#ff4e6a" : "#38e2d8";
+      ctx.beginPath();
+      ctx.arc(px, py, p.malicious ? 6 : 4, 0, Math.PI * 2);
+      ctx.fill();
+      if (p.malicious) {
+        ctx.fillStyle = "#ffd1d9";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText(p.attackType.toUpperCase(), px - 16, py - 9);
+      }
+    }
+
+    for (let i = 0; i < NODES.length; i++) {
+      const n = NODES[i];
+      const nx = n.x * w;
+      const ny = n.y * h;
+      const col = n.hp >= 70 ? "#38e2d8" : (n.hp >= 40 ? "#f5b942" : "#ff4e6a");
+
+      ctx.fillStyle = "#0e1a2d";
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(nx - 68, ny - 34, 136, 68, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e6f0ff";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(n.label, nx, ny - 10);
+
+      ctx.fillStyle = "#8ea6c7";
+      ctx.font = "10px monospace";
+      ctx.fillText(n.role + " · " + Math.round(n.hp) + "%", nx, ny + 7);
+
+      ctx.fillStyle = "#1b2c44";
+      ctx.fillRect(nx - 50, ny + 16, 100, 7);
+      ctx.fillStyle = col;
+      ctx.fillRect(nx - 50, ny + 16, Math.max(0, n.hp), 7);
+    }
+    ctx.textAlign = "left";
+  }
+
+  function loop(ts) {
+    if (!state.lastTs) state.lastTs = ts;
+    const dt = Math.min(0.08, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  btnDiff.addEventListener("click", function () {
+    diffIdx = (diffIdx + 1) % DIFFS.length;
+    btnDiff.textContent = "Mode: " + DIFFS[diffIdx].name;
+    renderShields();
+  });
+  btnAudio.addEventListener("click", function () {
+    sfxEnabled = !sfxEnabled;
+    btnAudio.textContent = "SFX: " + (sfxEnabled ? "ON" : "OFF");
+  });
+  btnPause.addEventListener("click", function () {
+    if (!state.running) return;
+    state.paused = !state.paused;
+    btnPause.textContent = state.paused ? "Resume" : "Pause";
+  });
+  btnRestart.addEventListener("click", resetGame);
+  btnStartOverlay.addEventListener("click", resetGame);
+  actQuarantine.addEventListener("click", function () { triggerAction("quarantine"); });
+  actReindex.addEventListener("click", function () { triggerAction("reindex"); });
+  actCanary.addEventListener("click", function () { triggerAction("canary"); });
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key >= "1" && e.key <= "5") toggleShield(Number(e.key) - 1);
+    else if (e.key === "q" || e.key === "Q") triggerAction("quarantine");
+    else if (e.key === "w" || e.key === "W") triggerAction("reindex");
+    else if (e.key === "e" || e.key === "E") triggerAction("canary");
+    else if (e.key === " ") {
+      e.preventDefault();
+      if (state.running) {
+        state.paused = !state.paused;
+        btnPause.textContent = state.paused ? "Resume" : "Pause";
+      }
+    }
+  });
+
+  renderShields();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

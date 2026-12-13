@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 68,
+  "totalGames": 69,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -752,6 +752,17 @@
       "url": "games/itch68/index.html",
       "cover": "games/itch68/cover.png",
       "sizeKb": 29.7
+    },
+    {
+      "num": 69,
+      "code": "ITCH69",
+      "slug": "itch69",
+      "title": "RAG FIREWALL 2027 — Prompt Injection & Vector Poisoning Defense Sim",
+      "category": "AI & MCP",
+      "tagline": "Offline enterprise RAG security & prompt-injection defense sim — command a 6-node RAG pipeline across 5 escalating 2027 AI attack waves (indirect prompt injection, vector embedding poisoning, system-prompt & tool-schema exfiltration, cross-tenant ACL retrieval bypass & multi-turn context smuggling), toggle 5 defense guardrails (Delimiter Isolation, Vector Provenance Signing, Output DLP Canary, Tenant ACL Prefilter RLS, Semantic Jailbreak Classifier) under a 55 ms P95 retrieval SLA & trigger chunk quarantines, signed snapshot re-indexing and context flushes (zero CDN).",
+      "url": "games/itch69/index.html",
+      "cover": "games/itch69/cover.png",
+      "sizeKb": 29.4
     }
   ]
 }
