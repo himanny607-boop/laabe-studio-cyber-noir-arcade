@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 70,
+  "totalGames": 71,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -774,6 +774,17 @@
       "url": "games/itch70/index.html",
       "cover": "games/itch70/cover.png",
       "sizeKb": 27.5
+    },
+    {
+      "num": 71,
+      "code": "ITCH71",
+      "slug": "itch71",
+      "title": "IAM DRIFT ZERO 2027 — Cloud Privilege Escalation Defense Sim",
+      "category": "Cloud & K8s",
+      "tagline": "Offline multi-cloud IAM privilege-escalation defense sim — monitor an 8-node 2027 identity topology (AWS STS, GCP Workload Identity, Azure Entra, K8s IRSA, Terraform CI/CD OIDC, FinOps Billing Root & Prod KMS), inspect live effective JSON IAM policies across 5 waves + Endless SOC Mode & neutralize wildcard iam:PassRole, 412-day stale static keys, missing SCP boundaries and rogue Tor sessions with 15m JIT token rotations and quarantines (zero CDN).",
+      "url": "games/itch71/index.html",
+      "cover": "games/itch71/cover.png",
+      "sizeKb": 30.4
     }
   ]
 }

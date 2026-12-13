@@ -1,10 +1,10 @@
-# Laabe Studio — Cyber-Noir Detective Arcade (70 Offline HTML5 Games & Previewers)
+# Laabe Studio — Cyber-Noir Detective Arcade (71 Offline HTML5 Games & Previewers)
 
 [![Play Live on GitHub Pages](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-00e5ff?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/)
 [![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-316%20Free%20Tools%20%26%20141%20Pro%20Checkouts-f5b942?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-site/tools/)
 [![Whop Flagship](https://img.shields.io/badge/Whop-80%2B%20Pro%20Editions-FF6243?style=for-the-badge)](https://whop.com/laabe-studio/)
 
-A curated, **100% offline, zero-CDN** playable archive of **70 interactive cyber-noir forensic mystery, DevSecOps incident investigation & indie game asset previewer apps** (`ITCH01`–`ITCH70` — 70th Dark-Gold Milestone!) built by **Laabe Studio**.
+A curated, **100% offline, zero-CDN** playable archive of **71 interactive cyber-noir forensic mystery, DevSecOps incident investigation & indie game asset previewer apps** (`ITCH01`–`ITCH71`) built by **Laabe Studio**.
 
 ## Instant Pro Upgrade & Direct Checkout
 
@@ -21,17 +21,17 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 
 ## Official Ecosystem Portals
 
-- **Play the Live Arcade (70 Offline Apps):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
+- **Play the Live Arcade (71 Offline Apps):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
 - **Laabe Studio Official Portal (316 Free Tools & 141 Live Stripe Checkouts):** https://laabe-studio.pages.dev/
 - **Laabe Studio GitHub Pages Mirror (316 Free Browser Tools Hub):** https://himanny607-boop.github.io/laabe-studio-site/tools/
 
 ## Highlights
 
-- **70 Complete Playable Cases & Interactive Previewers (`ITCH01`–`ITCH70`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, Post-Quantum Cryptography investigations, the **ITCH61 Cyberpunk Terminal UI / Glitch SFX / 20 Sci-Fi Desk Props Interactive Previewer**, **ITCH62 NEON LEDGER 2027**, **ITCH63 EDGE WORKER TYCOON 2027**, **ITCH64 PIPELINE BREACH 2027**, **ITCH65 CACHE STORM 2027**, **ITCH66 TRACE ZERO 2027**, **ITCH67 STAMPEDE BREAKER 2027**, **ITCH68 PASSKEY FORTRESS 2027**, **ITCH69 RAG FIREWALL 2027**, and the new **70th Dark-Gold Milestone ITCH70 MCP POISON BREAKER 2027 — Agent Tool Firewall Sim**.
+- **71 Complete Playable Cases & Interactive Previewers (`ITCH01`–`ITCH71`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, Post-Quantum Cryptography investigations, the **ITCH61 Cyberpunk Terminal UI / Glitch SFX / 20 Sci-Fi Desk Props Interactive Previewer**, **ITCH62 NEON LEDGER 2027**, **ITCH63 EDGE WORKER TYCOON 2027**, **ITCH64 PIPELINE BREACH 2027**, **ITCH65 CACHE STORM 2027**, **ITCH66 TRACE ZERO 2027**, **ITCH67 STAMPEDE BREAKER 2027**, **ITCH68 PASSKEY FORTRESS 2027**, **ITCH69 RAG FIREWALL 2027**, **ITCH70 MCP POISON BREAKER 2027 — 70th Edition Agent Tool Firewall Sim**, and the new **ITCH71 IAM DRIFT ZERO 2027 — Cloud Privilege Escalation Defense Sim**.
 - **Zero External Dependencies** — every single title is a self-contained single-file HTML5 bundle with zero CDN calls, zero analytics, and instant offline execution.
-- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#70`), theme filters, and random case launcher.
+- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#71`), theme filters, and random case launcher.
 
-## Complete 70-Title Directory
+## Complete 71-Title Directory
 
 | ID | Case Title (Click to Play Live) | Theme | Bundle Size |
 | :--- | :--- | :--- | ---: |
@@ -105,6 +105,7 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 | `ITCH68` | [PASSKEY FORTRESS 2027 — Zero-Trust Auth & Session Hijack Defense Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch68/index.html) | Crypto & Identity | `29.7 KB` |
 | `ITCH69` | [RAG FIREWALL 2027 — Prompt Injection & Vector Poisoning Defense Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch69/index.html) | AI & MCP | `29.4 KB` |
 | `ITCH70` | [MCP POISON BREAKER 2027 — 70th Edition Agent Tool Firewall Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch70/index.html) | AI & MCP | `27.5 KB` |
+| `ITCH71` | [IAM DRIFT ZERO 2027 — Cloud Privilege Escalation Defense Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch71/index.html) | Cloud & K8s | `30.4 KB` |
 
 ## Running Locally
 
