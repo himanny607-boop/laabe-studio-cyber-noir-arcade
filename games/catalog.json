@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 67,
+  "totalGames": 68,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -741,6 +741,17 @@
       "url": "games/itch67/index.html",
       "cover": "games/itch67/cover.png",
       "sizeKb": 34.3
+    },
+    {
+      "num": 68,
+      "code": "ITCH68",
+      "slug": "itch68",
+      "title": "PASSKEY FORTRESS 2027 — Zero-Trust Auth & Session Hijack Defense Sim",
+      "category": "Crypto & Identity",
+      "tagline": "Offline Zero-Trust authentication & session hijack defense sim — command a 6-node identity mesh across 5 escalating 2027 attack waves (AiTM Evilginx phishing, cookie replay, OAuth 2.1 refresh token reuse, MFA fatigue & signing-key probes), toggle 5 cryptographic shields (WebAuthn Origin Lock, RFC 9449 DPoP, Refresh Rotation, Device Attestation TLS, Geo-Velocity Breaker) under a 45 ms P95 auth SLA & trigger session family revocations and JWKS key rotations (zero CDN).",
+      "url": "games/itch68/index.html",
+      "cover": "games/itch68/cover.png",
+      "sizeKb": 29.7
     }
   ]
 }
