@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 107,
+  "totalGames": 108,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1180,6 +1180,17 @@
       "tagline": "RAG-SHIELD 2027: Enterprise Vector-DB Hallucination & Warehouse FinOps Defense Sim",
       "url": "games/itch107/index.html",
       "cover": "games/itch107/cover.png",
+      "sizeKb": 3.8
+    },
+    {
+      "num": 108,
+      "code": "ITCH108",
+      "slug": "itch108",
+      "title": "EGRESS-ZERO 2027: Multi-Cloud NAT Egress & GDPR DSAR Compliance Defense Sim",
+      "category": "Cloud & K8s",
+      "tagline": "EGRESS-ZERO 2027: Multi-Cloud NAT Egress & GDPR DSAR Compliance Defense Sim",
+      "url": "games/itch108/index.html",
+      "cover": "games/itch108/cover.png",
       "sizeKb": 3.8
     }
   ]
