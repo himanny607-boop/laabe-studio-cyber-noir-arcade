@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 82,
+  "totalGames": 83,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -906,6 +906,17 @@
       "url": "games/itch82/index.html",
       "cover": "games/itch82/cover.png",
       "sizeKb": 30.2
+    },
+    {
+      "num": 83,
+      "code": "ITCH83",
+      "slug": "itch83",
+      "title": "SBOM DEPENDENCY POISON 2027 — Supply-Chain & API Rate-Limit Firewall Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "Offline Software Supply-Chain SBOM/VEX, Immutable SHA-256 Dependency Pinning & Distributed API Rate-Limit Firewall sim — defend a 4-stage Production Release & Edge API Pipeline (CycloneDX SBOM Gate, VEX Exploit Triage, SHA-256 Lockfile Pin & API Rate-Limit Shield) across 5 escalating waves to stop unsigned SBOM builds, typosquat dependency confusion, install-hook exploits & GraphQL alias-batch floods (zero CDN).",
+      "url": "games/itch83/index.html",
+      "cover": "games/itch83/cover.png",
+      "sizeKb": 30.4
     }
   ]
 }

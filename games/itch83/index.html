@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SBOM DEPENDENCY POISON 2027 — Supply-Chain &amp; API Rate-Limit Firewall Sim</title>
+<style>
+  :root {
+    --bg: #080b14;
+    --panel: #101726;
+    --panel2: #172238;
+    --border: #2a3d5e;
+    --cyan: #22d3ee;
+    --amber: #fbbf24;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #172042 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(16, 23, 38, 0.96);
+    border-bottom: 2px solid var(--cyan);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    color: #070d19;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.05em; color: #f0f9ff; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-cyan { color: var(--cyan); }
+  .c-vio { color: var(--violet); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #fwCanvas {
+    width: 100%;
+    height: 360px;
+    background: #060a12;
+    border: 1px solid #223756;
+    border-radius: 10px;
+    display: block;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gate-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .gate-btn.active {
+    border-color: var(--cyan);
+    background: rgba(34, 211, 238, 0.12);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.18);
+  }
+  .gate-btn .gt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .gate-btn .gt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm:hover { border-color: var(--cyan); color: var(--cyan); }
+  .inspector {
+    background: #070d1a;
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 224px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .evt-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--cyan); font-weight: 700; }
+  .evt-body { font-size: 12px; line-height: 1.55; color: #f1f5f9; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #14223a;
+    color: var(--cyan);
+  }
+  .chip.danger { border-color: var(--rose); color: var(--rose); background: rgba(251, 113, 133, 0.15); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.15); }
+  .chip.ok { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.15); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act-btn {
+    padding: 12px 8px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: transform 0.1s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-allow { background: var(--emerald); color: #042519; }
+  .btn-mitigate { background: var(--amber); color: #241602; }
+  .btn-block { background: var(--rose); color: #fff; }
+  .log-box {
+    background: #060a12;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    height: 196px;
+    overflow-y: auto;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .log-ok { color: var(--emerald); }
+  .log-warn { color: var(--amber); }
+  .log-bad { color: var(--rose); }
+  .log-info { color: var(--cyan); }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(4, 7, 14, 0.88);
+    display: none; align-items: center; justify-content: center; z-index: 30;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--cyan);
+    border-radius: 14px;
+    padding: 24px;
+    max-width: 560px;
+    width: 92%;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h2 { color: var(--cyan); font-size: 20px; }
+  .modal p { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .footer-hint { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH83 · SUPPLY-CHAIN SIM</span>
+    <h1>SBOM DEPENDENCY POISON 2027 — SUPPLY-CHAIN FIREWALL</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">WAVE <span id="hudWave" class="c-vio">1/5</span></div>
+    <div class="metric">CHAIN TRUST <span id="hudTrust" class="c-ok">100%</span></div>
+    <div class="metric">API SLO <span id="hudSlo" class="c-cyan">100%</span></div>
+    <div class="metric">SCORE <span id="hudScore" class="c-warn">0</span></div>
+    <div class="metric">STREAK <span id="hudStreak" class="c-ok">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>SBOM / OPENVEX DEPENDENCY PINNING &amp; API RATE-LIMIT FIREWALL PIPELINE</span>
+      <span id="statusTag" class="c-ok">SUPPLY CHAIN VERIFIED</span>
+    </div>
+    <canvas id="fwCanvas" width="840" height="360"></canvas>
+
+    <div class="gate-grid">
+      <button class="gate-btn active" id="gate0" onclick="toggleGate(0)">
+        <div class="gt-top"><span>[1] CYCLONEDX SBOM GATE</span><span id="gState0" class="c-ok">ON</span></div>
+        <div class="gt-sub">Verifies signed CycloneDX SBOM &amp; Sigstore Rekor provenance before release</div>
+      </button>
+      <button class="gate-btn active" id="gate1" onclick="toggleGate(1)">
+        <div class="gt-top"><span>[2] VEX EXPLOIT TRIAGE</span><span id="gState1" class="c-ok">ON</span></div>
+        <div class="gt-sub">Validates OpenVEX not_affected proofs &amp; quarantines reachable critical CVEs</div>
+      </button>
+      <button class="gate-btn active" id="gate2" onclick="toggleGate(2)">
+        <div class="gt-top"><span>[3] SHA-256 LOCKFILE PIN</span><span id="gState2" class="c-ok">ON</span></div>
+        <div class="gt-sub">Enforces immutable SHA-256 digests &amp; blocks typosquat / dependency confusion</div>
+      </button>
+      <button class="gate-btn active" id="gate3" onclick="toggleGate(3)">
+        <div class="gt-top"><span>[4] API RATE-LIMIT SHIELD</span><span id="gState3" class="c-ok">ON</span></div>
+        <div class="gt-sub">Enforces atomic token-bucket quotas, 429 Retry-After &amp; burst caps</div>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn-sm" onclick="togglePause()" id="btnPause">PAUSE [SPACE]</button>
+      <button class="btn-sm" onclick="cycleSpeed()" id="btnSpeed">SPEED: 1.0x</button>
+      <button class="btn-sm" onclick="toggleAudio()" id="btnAudio">SFX: ON</button>
+      <button class="btn-sm" onclick="resetGame()">RESTART [R]</button>
+    </div>
+    <div class="footer-hint">
+      <span>HOTKEYS: [A] APPROVE · [S] PIN/THROTTLE · [D] QUARANTINE/BLOCK · [1-4] GATES · [SPACE] PAUSE</span>
+      <span>100% OFFLINE HTML5 · LAABE STUDIO / QUANTONG MASTER INC</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE ARTIFACT &amp; RATE-LIMIT INSPECTOR</span>
+      <span id="queueTag" class="c-cyan">QUEUE: 0</span>
+    </div>
+
+    <div class="inspector">
+      <div class="evt-hdr">
+        <span id="evtId">WAITING FOR ARTIFACT / API TRAFFIC...</span>
+        <span id="evtStage">STAGE: STANDBY</span>
+      </div>
+      <div class="evt-body" id="evtBody">Inspect incoming CycloneDX SBOM bundles, OpenVEX advisories, npm/PyPI lockfiles, and API burst requests using [A], [S], or [D].</div>
+      <div class="chips" id="evtChips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn btn-allow" onclick="decide('ALLOW')">APPROVE [A]</button>
+      <button class="act-btn btn-mitigate" onclick="decide('MITIGATE')">PIN/THROTTLE [S]</button>
+      <button class="act-btn btn-block" onclick="decide('BLOCK')">QUARANTINE [D]</button>
+    </div>
+
+    <div class="card-title" style="margin-top:2px;">
+      <span>SUPPLY-CHAIN &amp; RATE-LIMIT AUDIT LOG</span>
+      <span id="gradeTag" class="c-vio">GRADE: S</span>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">SUPPLY-CHAIN DEFENSE SHIFT COMPLETE</h2>
+    <p id="modalMsg"></p>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="act-btn btn-allow" style="padding:10px 18px;" onclick="resetGame()">START NEW SHIFT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const WAVES = [
+    { id: 1, name: "Signed CycloneDX SBOM & Lockfile Baseline", count: 6, spawnMs: 2550 },
+    { id: 2, name: "OpenVEX Triage & Transitive CVE Surge", count: 7, spawnMs: 2250 },
+    { id: 3, name: "Typosquat & Dependency Confusion Ambush", count: 7, spawnMs: 2000 },
+    { id: 4, name: "API Credential-Stuffing & Burst Flood", count: 8, spawnMs: 1800 },
+    { id: 5, name: "Zero-Day Poisoned Wheel & DDoS Siege", count: 8, spawnMs: 1600 }
+  ];
+
+  const SCENARIOS = [
+    {
+      waveMin: 1,
+      actor: "CI_RELEASE_BOT",
+      target: "BILLING_IMG_V9",
+      stage: "CYCLONEDX_SBOM_GATE",
+      gateIdx: 0,
+      answer: "ALLOW",
+      chips: ["CYCLONEDX_1_6", "COSIGN_REKOR_OK", "SHA256_DIGEST"],
+      chipType: "ok",
+      detail: "Artifact: billing-api@sha256:9f2c...81e4 with signed CycloneDX 1.6 SBOM + Rekor inclusion proof.\nBase Image: distroless-static pinned by immutable digest.\nAssessment: Verified supply-chain artifact ready for production."
+    },
+    {
+      waveMin: 1,
+      actor: "UNTRUSTED_WHEEL",
+      target: "PYPI_BUILD_RUNNER",
+      stage: "SHA256_LOCKFILE_PIN",
+      gateIdx: 2,
+      answer: "BLOCK",
+      chips: ["POSTINSTALL_CURL", "TYPOSQUAT_PKG"],
+      chipType: "danger",
+      detail: "Package: reqeusts-auth==2.9.9 executes obfuscated setup.py shell exfil of AWS_SESSION_TOKEN!\nRule: SBOM-005 (Install lifecycle scripts blocked) & typosquat signature.\nAssessment: Quarantine malicious package immediately!"
+    },
+    {
+      waveMin: 1,
+      actor: "PARTNER_SDK_V4",
+      target: "API_GATEWAY_EDGE",
+      stage: "API_RATELIMIT_SHIELD",
+      gateIdx: 3,
+      answer: "ALLOW",
+      chips: ["TENANT_QUOTA_OK", "TOKEN_BUCKET_42PCT"],
+      chipType: "ok",
+      detail: "Traffic: 140 req/s from tenant-acme-04 (quota 500 req/s, burst 800, valid mTLS API key).\nBackoff Header Compliance: SDK honors RateLimit-Remaining & Retry-After.\nAssessment: Normal authenticated partner API traffic."
+    },
+    {
+      waveMin: 2,
+      actor: "VEX_SCANNER_BOT",
+      target: "GRPC_PROXY_SVC",
+      stage: "VEX_EXPLOIT_TRIAGE",
+      gateIdx: 1,
+      answer: "MITIGATE",
+      chips: ["CVE_NOT_AFFECTED", "ATTACH_OPENVEX"],
+      chipType: "warn",
+      detail: "Finding: Transitive XML parser CVE-2027-4102 flagged in scanner, but vulnerable code path is unreachable.\nAction Needed: Attach signed OpenVEX statement (status: not_affected, vulnerable_code_not_in_execute_path).\nAssessment: Pin & attach OpenVEX proof instead of blind rebuild."
+    },
+    {
+      waveMin: 2,
+      actor: "BASE_IMAGE_UPDATER",
+      target: "CHECKOUT_DEPLOY",
+      stage: "CYCLONEDX_SBOM_GATE",
+      gateIdx: 0,
+      answer: "MITIGATE",
+      chips: ["MUTABLE_LATEST_TAG", "PIN_SHA256_DIGEST"],
+      chipType: "warn",
+      detail: "Manifest: Dockerfile uses FROM node:22-alpine without immutable @sha256 digest pin.\nRisk: Upstream tag mutation silently swaps libc/openssl layers between builds.\nAssessment: Rewrite & pin image reference to verified SHA-256 digest."
+    },
+    {
+      waveMin: 2,
+      actor: "LEGACY_PDF_WORKER",
+      target: "TRANSITIVE_LIB_V1",
+      stage: "VEX_EXPLOIT_TRIAGE",
+      gateIdx: 1,
+      answer: "BLOCK",
+      chips: ["REACHABLE_RCE_9_8", "EXPLOIT_IN_WILD"],
+      chipType: "danger",
+      detail: "VEX Analysis: CVE-2027-9011 (CVSS 9.8 RCE) directly reachable via /render-pdf endpoint!\nStatus: affected (KEV active exploitation observed, no mitigation flag).\nAssessment: Quarantine artifact & halt deployment immediately!"
+    },
+    {
+      waveMin: 3,
+      actor: "PUBLIC_NPM_SHADOW",
+      target: "CORP_INTERNAL_UI",
+      stage: "SHA256_LOCKFILE_PIN",
+      gateIdx: 2,
+      answer: "BLOCK",
+      chips: ["DEPENDENCY_CONFUSION", "VERSION_99_0_1"],
+      chipType: "danger",
+      detail: "Attack: Public npm registry serves @corp-ui-kit@99.0.1 attempting to hijack private registry lookup!\nViolation: SBOM-004 (Private scope confusion guard) & missing lockfile SHA-256.\nAssessment: Block public registry fallback & quarantine build!"
+    },
+    {
+      waveMin: 3,
+      actor: "FRONTEND_PR_512",
+      target: "PNPM_LOCKFILE",
+      stage: "SHA256_LOCKFILE_PIN",
+      gateIdx: 2,
+      answer: "MITIGATE",
+      chips: ["CARET_RANGE_FLOAT", "LOCK_EXACT_HASH"],
+      chipType: "warn",
+      detail: "PR Diff: Adds ^4.18.0 floating semver range without updating frozen lockfile integrity hashes.\nRemediation: Pin exact version + SHA-512 integrity hash with --frozen-lockfile --ignore-scripts.\nAssessment: Enforce deterministic lockfile pin before merge."
+    },
+    {
+      waveMin: 4,
+      actor: "SCRAPER_BOTNET_ASN",
+      target: "AUTH_LOGIN_API",
+      stage: "API_RATELIMIT_SHIELD",
+      gateIdx: 3,
+      answer: "BLOCK",
+      chips: ["CREDENTIAL_STUFF", "BURST_14000_RPS"],
+      chipType: "danger",
+      detail: "Alert: 14,200 req/s distributed login burst across 480 rotating proxies targeting /v2/oauth/token!\nViolation: RLIM-003 (Sensitive auth endpoint burst cap exceeded by 40x).\nAssessment: Activate edge tarpit & block offending ASN immediately!"
+    },
+    {
+      waveMin: 4,
+      actor: "ENTERPRISE_SYNC_JOB",
+      target: "EXPORT_API_V3",
+      stage: "API_RATELIMIT_SHIELD",
+      gateIdx: 3,
+      answer: "MITIGATE",
+      chips: ["BURST_SPIKE_2X", "EMIT_429_RETRY_AFTER"],
+      chipType: "warn",
+      detail: "Traffic: Legitimate customer sync job hit 2.2x burst ceiling without client-side jittered backoff.\nRemediation: Throttle via atomic sliding window, return HTTP 429 + Retry-After: 8 + RateLimit-Reset.\nAssessment: Gracefully rate-limit & shape burst without full ban."
+    },
+    {
+      waveMin: 4,
+      actor: "GRAPHQL_BATCH_ABUSE",
+      target: "GRAPHQL_GATEWAY",
+      stage: "API_RATELIMIT_SHIELD",
+      gateIdx: 3,
+      answer: "BLOCK",
+      chips: ["ALIAS_BATCH_800X", "COST_LIMIT_BREACH"],
+      chipType: "danger",
+      detail: "Payload: Single HTTP POST bundles 800 aliased GraphQL mutations to bypass naive per-request rate limit!\nViolation: RLIM-007 (Query complexity cost 12,400 >> max_batch_cost_cap 100).\nAssessment: Reject query at AST cost analyzer & revoke key!"
+    },
+    {
+      waveMin: 5,
+      actor: "COMPROMISED_CI_OIDC",
+      target: "PROD_SBOM_ATTEST",
+      stage: "CYCLONEDX_SBOM_GATE",
+      gateIdx: 0,
+      answer: "BLOCK",
+      chips: ["UNSIGNED_SBOM", "REKOR_HASH_MISMATCH"],
+      chipType: "danger",
+      detail: "Tamper Alert: Release tarball digest diverges from Rekor transparency log SBOM attestation!\nCause: Post-build binary injection inside compromised self-hosted runner.\nAssessment: Critical supply-chain poisoning — quarantine release!"
+    },
+    {
+      waveMin: 5,
+      actor: "REDIS_CLUSTER_FAIL",
+      target: "EDGE_LIMITER_NODE",
+      stage: "API_RATELIMIT_SHIELD",
+      gateIdx: 3,
+      answer: "MITIGATE",
+      chips: ["STORE_TIMEOUT", "LOCAL_FALLBACK_CAP"],
+      chipType: "warn",
+      detail: "Incident: Central Redis rate-limit shard latency spiked to 900ms; naive middleware wants to fail-open!\nRemediation: Switch gateway to local in-memory token-bucket fallback cap (RLIM-006) until Redis heals.\nAssessment: Engage local fallback throttle cap immediately."
+    }
+  ];
+
+  const GATES = [
+    { name: "CYCLONEDX SBOM GATE", active: true, color: "#22d3ee" },
+    { name: "VEX EXPLOIT TRIAGE", active: true, color: "#a78bfa" },
+    { name: "SHA-256 LOCKFILE PIN", active: true, color: "#fbbf24" },
+    { name: "API RATE-LIMIT SHIELD", active: true, color: "#34d399" }
+  ];
+
+  let state = {
+    waveIdx: 0,
+    spawnedInWave: 0,
+    resolvedInWave: 0,
+    trust: 100,
+    slo: 100,
+    score: 0,
+    streak: 0,
+    paused: false,
+    speed: 1.0,
+    audioOn: true,
+    gameOver: false,
+    seq: 1,
+    queue: [],
+    packets: [],
+    lastSpawn: 0,
+    lastTick: performance.now()
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function addLog(msg, cls) {
+    const box = document.getElementById("logBox");
+    const div = document.createElement("div");
+    div.className = cls || "log-info";
+    div.textContent = msg;
+    box.prepend(div);
+    while (box.children.length > 48) box.removeChild(box.lastChild);
+  }
+
+  function calcGrade() {
+    const avg = (state.trust + state.slo) / 2;
+    if (avg >= 95 && state.score >= 3500) return "S+";
+    if (avg >= 90) return "S";
+    if (avg >= 80) return "A";
+    if (avg >= 65) return "B";
+    return "C";
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = (state.waveIdx + 1) + "/" + WAVES.length;
+    const tEl = document.getElementById("hudTrust");
+    tEl.textContent = state.trust + "%";
+    tEl.className = state.trust >= 80 ? "c-ok" : (state.trust >= 50 ? "c-warn" : "c-bad");
+    const sEl = document.getElementById("hudSlo");
+    sEl.textContent = state.slo + "%";
+    sEl.className = state.slo >= 80 ? "c-cyan" : (state.slo >= 50 ? "c-warn" : "c-bad");
+    document.getElementById("hudScore").textContent = state.score.toLocaleString();
+    document.getElementById("hudStreak").textContent = String(state.streak);
+    document.getElementById("queueTag").textContent = "QUEUE: " + state.queue.length;
+    document.getElementById("gradeTag").textContent = "GRADE: " + calcGrade();
+    const st = document.getElementById("statusTag");
+    if (state.gameOver) {
+      st.textContent = "SHIFT ENDED";
+      st.className = "c-warn";
+    } else if (state.paused) {
+      st.textContent = "PAUSED";
+      st.className = "c-warn";
+    } else {
+      st.textContent = WAVES[state.waveIdx].name.toUpperCase();
+      st.className = "c-ok";
+    }
+  }
+
+  function renderInspector() {
+    const idEl = document.getElementById("evtId");
+    const stEl = document.getElementById("evtStage");
+    const bdEl = document.getElementById("evtBody");
+    const chEl = document.getElementById("evtChips");
+    chEl.innerHTML = "";
+    if (state.queue.length === 0) {
+      idEl.textContent = "WAITING FOR ARTIFACT / API TRAFFIC...";
+      stEl.textContent = "STAGE: STANDBY";
+      bdEl.textContent = "CycloneDX SBOM, OpenVEX, SHA-256 lockfile, and atomic API rate-limit shields nominal...";
+      return;
+    }
+    const ev = state.queue[0];
+    idEl.textContent = "EVT-" + String(ev.id).padStart(4, "0") + " · " + ev.actor + " -> " + ev.target;
+    stEl.textContent = "GATE: " + ev.stage;
+    bdEl.textContent = ev.detail;
+    ev.chips.forEach(function (c) {
+      const span = document.createElement("span");
+      span.className = "chip " + ev.chipType;
+      span.textContent = c;
+      chEl.appendChild(span);
+    });
+  }
+
+  function spawnEvent() {
+    const wave = WAVES[state.waveIdx];
+    const pool = SCENARIOS.filter(function (s) { return s.waveMin <= wave.id; });
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const ev = {
+      id: state.seq++,
+      actor: tpl.actor,
+      target: tpl.target,
+      stage: tpl.stage,
+      gateIdx: tpl.gateIdx,
+      answer: tpl.answer,
+      chips: tpl.chips,
+      chipType: tpl.chipType,
+      detail: tpl.detail
+    };
+    state.queue.push(ev);
+    state.spawnedInWave++;
+    state.packets.push({
+      id: ev.id,
+      gateIdx: ev.gateIdx,
+      x: 146,
+      color: GATES[ev.gateIdx].color,
+      status: "live"
+    });
+    renderInspector();
+    updateHud();
+  }
+
+  window.toggleGate = function (idx) {
+    GATES[idx].active = !GATES[idx].active;
+    const btn = document.getElementById("gate" + idx);
+    const lbl = document.getElementById("gState" + idx);
+    btn.classList.toggle("active", GATES[idx].active);
+    lbl.textContent = GATES[idx].active ? "ON" : "OFF";
+    lbl.className = GATES[idx].active ? "c-ok" : "c-bad";
+    beep(GATES[idx].active ? 700 : 320, 0.08, "triangle");
+    addLog("[GATE] " + GATES[idx].name + " -> " + (GATES[idx].active ? "ARMED" : "BYPASSED"), GATES[idx].active ? "log-info" : "log-warn");
+  };
+
+  window.togglePause = function () {
+    if (state.gameOver) return;
+    state.paused = !state.paused;
+    document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+    updateHud();
+  };
+
+  window.cycleSpeed = function () {
+    state.speed = state.speed === 1.0 ? 1.5 : (state.speed === 1.5 ? 2.0 : 1.0);
+    document.getElementById("btnSpeed").textContent = "SPEED: " + state.speed.toFixed(1) + "x";
+  };
+
+  window.toggleAudio = function () {
+    state.audioOn = !state.audioOn;
+    document.getElementById("btnAudio").textContent = "SFX: " + (state.audioOn ? "ON" : "OFF");
+  };
+
+  function endShift(win) {
+    state.gameOver = true;
+    const m = document.getElementById("modalBg");
+    document.getElementById("modalTitle").textContent = win ? "SUPPLY-CHAIN FORTRESS VERIFIED — GRADE " + calcGrade() : "SUPPLY-CHAIN / API BREACH DETECTED";
+    document.getElementById("modalMsg").textContent = win
+      ? "All 5 waves cleared! Final Score: " + state.score.toLocaleString() + " | Chain Trust: " + state.trust + "% | API SLO: " + state.slo + "%."
+      : "Critical threshold breached (Trust " + state.trust + "%, API SLO " + state.slo + "%). Re-arm SBOM/VEX/Lockfile/Rate-Limit gates and retry.";
+    m.classList.add("show");
+    beep(win ? 880 : 180, 0.28, win ? "sine" : "sawtooth");
+    updateHud();
+  }
+
+  window.decide = function (action) {
+    if (state.gameOver || state.paused || state.queue.length === 0) return;
+    const ev = state.queue.shift();
+    const pkt = state.packets.find(function (p) { return p.id === ev.id; });
+    const gateArmed = GATES[ev.gateIdx].active;
+    const correct = (action === ev.answer) && gateArmed;
+
+    if (correct) {
+      state.streak++;
+      const pts = 260 + Math.min(200, state.streak * 25);
+      state.score += pts;
+      state.trust = Math.min(100, state.trust + 1);
+      state.slo = Math.min(100, state.slo + 1);
+      if (pkt) pkt.status = "ok";
+      beep(780, 0.08, "sine");
+      addLog("[W" + (state.waveIdx + 1) + "] EVT-" + String(ev.id).padStart(4, "0") + " (" + ev.chips[0] + ") -> " + action + " (+" + pts + ")", "log-ok");
+    } else {
+      state.streak = 0;
+      const reason = !gateArmed ? "GATE BYPASSED" : "EXPECTED " + ev.answer;
+      if (ev.gateIdx === 3) {
+        state.slo = Math.max(0, state.slo - 14);
+      } else {
+        state.trust = Math.max(0, state.trust - 14);
+      }
+      if (pkt) pkt.status = "bad";
+      beep(210, 0.16, "sawtooth");
+      addLog("[W" + (state.waveIdx + 1) + "] MISS EVT-" + String(ev.id).padStart(4, "0") + " -> " + action + " (" + reason + ")", "log-bad");
+    }
+
+    state.resolvedInWave++;
+    if (state.trust <= 0 || state.slo <= 0) {
+      endShift(false);
+      return;
+    }
+
+    const wave = WAVES[state.waveIdx];
+    if (state.resolvedInWave >= wave.count && state.queue.length === 0) {
+      if (state.waveIdx + 1 >= WAVES.length) {
+        endShift(true);
+        return;
+      }
+      state.waveIdx++;
+      state.spawnedInWave = 0;
+      state.resolvedInWave = 0;
+      addLog("=== ENTERING WAVE " + (state.waveIdx + 1) + ": " + WAVES[state.waveIdx].name.toUpperCase() + " ===", "log-info");
+      beep(620, 0.14, "triangle");
+    }
+    renderInspector();
+    updateHud();
+  };
+
+  window.resetGame = function () {
+    document.getElementById("modalBg").classList.remove("show");
+    document.getElementById("logBox").innerHTML = "";
+    GATES.forEach(function (g, idx) {
+      g.active = true;
+      document.getElementById("gate" + idx).classList.add("active");
+      const lbl = document.getElementById("gState" + idx);
+      lbl.textContent = "ON";
+      lbl.className = "c-ok";
+    });
+    state = {
+      waveIdx: 0, spawnedInWave: 0, resolvedInWave: 0,
+      trust: 100, slo: 100, score: 0, streak: 0,
+      paused: false, speed: 1.0, audioOn: state.audioOn,
+      gameOver: false, seq: 1, queue: [], packets: [],
+      lastSpawn: 0, lastTick: performance.now()
+    };
+    document.getElementById("btnPause").textContent = "PAUSE [SPACE]";
+    document.getElementById("btnSpeed").textContent = "SPEED: 1.0x";
+    addLog("[BOOT] SBOM DEPENDENCY POISON 2027 (ITCH83) online — 4 firewall gates armed.", "log-info");
+    spawnEvent();
+    updateHud();
+  };
+
+  const canvas = document.getElementById("fwCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function drawCanvas(now) {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.08)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    ctx.fillStyle = "#101e36";
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.fillRect(20, 28, 122, H - 56);
+    ctx.strokeRect(20, 28, 122, H - 56);
+    ctx.fillStyle = "#22d3ee";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("PKG / API", 42, 54);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("CI Builds", 44, 120);
+    ctx.fillText("npm / PyPI", 44, 168);
+    ctx.fillText("OpenVEX", 44, 216);
+    ctx.fillText("Edge Burst", 44, 264);
+
+    ctx.fillStyle = "#111b34";
+    ctx.strokeStyle = "#a78bfa";
+    ctx.fillRect(W - 148, 28, 128, H - 56);
+    ctx.strokeRect(W - 148, 28, 128, H - 56);
+    ctx.fillStyle = "#a78bfa";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("PROD CLUSTER", W - 134, 54);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("Signed Img", W - 132, 120);
+    ctx.fillText("Zero CVE", W - 132, 168);
+    ctx.fillText("Pinned Hash", W - 132, 216);
+    ctx.fillText("SLO 99.99%", W - 132, 264);
+
+    for (let i = 0; i < 4; i++) {
+      const gy = 74 + i * 72;
+      const g = GATES[i];
+      ctx.strokeStyle = g.active ? g.color : "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(142, gy);
+      ctx.lineTo(W - 148, gy);
+      ctx.stroke();
+
+      ctx.fillStyle = g.active ? "#12243d" : "#1f1522";
+      ctx.strokeStyle = g.active ? g.color : "#fb7185";
+      ctx.fillRect(285, gy - 22, 270, 44);
+      ctx.strokeRect(285, gy - 22, 270, 44);
+      ctx.fillStyle = g.active ? "#f8fafc" : "#fb7185";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText((i + 1) + ". " + g.name, 298, gy + 4);
+    }
+
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+    state.packets.forEach(function (p) {
+      const gy = 74 + p.gateIdx * 72;
+      ctx.beginPath();
+      ctx.arc(p.x, gy, 7 + pulse * 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.status === "ok" ? "#34d399" : (p.status === "bad" ? "#fb7185" : p.color);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function tick(now) {
+    const dt = Math.min(80, now - state.lastTick) * state.speed;
+    state.lastTick = now;
+
+    if (!state.paused && !state.gameOver) {
+      const wave = WAVES[state.waveIdx];
+      state.lastSpawn += dt;
+      if (state.spawnedInWave < wave.count && state.queue.length < 4 && state.lastSpawn >= wave.spawnMs) {
+        state.lastSpawn = 0;
+        spawnEvent();
+      }
+      state.packets.forEach(function (p) {
+        if (p.status === "live") {
+          p.x = Math.min(274, p.x + dt * 0.055);
+        } else {
+          p.x += dt * 0.24;
+        }
+      });
+      state.packets = state.packets.filter(function (p) { return p.x < canvas.width - 140; });
+    }
+    drawCanvas(now);
+    requestAnimationFrame(tick);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    const k = e.key.toLowerCase();
+    if (k === "a") decide("ALLOW");
+    else if (k === "s") decide("MITIGATE");
+    else if (k === "d") decide("BLOCK");
+    else if (k === " ") { e.preventDefault(); togglePause(); }
+    else if (k === "r") resetGame();
+    else if (k === "1" || k === "2" || k === "3" || k === "4") toggleGate(parseInt(k, 10) - 1);
+  });
+
+  resetGame();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
