@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 75,
+  "totalGames": 76,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -829,6 +829,17 @@
       "url": "games/itch75/index.html",
       "cover": "games/itch75/cover.png",
       "sizeKb": 29.8
+    },
+    {
+      "num": 76,
+      "code": "ITCH76",
+      "slug": "itch76",
+      "title": "JAILBREAK SHIELD 2027 — LLM Guardrail & Prompt-Injection Firewall Sim",
+      "category": "AI & MCP",
+      "tagline": "Offline zero-trust LLM guardrail & prompt-injection firewall sim — command a 4-layer defense pipeline (L1 Unicode & Base64 Normalizer, L2 PII Redactor & Canary Vault, L3 Semantic Jailbreak Classifier & L4 Agentic MCP Tool Sandbox) across 5 escalating red-team waves to intercept homoglyph smuggling, SSN/PCI/API-key leaks, DAN overrides, indirect RAG poisoning & unauthorized MCP shell/SQL egress (zero CDN).",
+      "url": "games/itch76/index.html",
+      "cover": "games/itch76/cover.png",
+      "sizeKb": 34.2
     }
   ]
 }
