@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 84,
+  "totalGames": 85,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -928,6 +928,17 @@
       "url": "games/itch84/index.html",
       "cover": "games/itch84/cover.png",
       "sizeKb": 27.1
+    },
+    {
+      "num": 85,
+      "code": "ITCH85",
+      "slug": "itch85",
+      "title": "TOKEN COST SENTINEL 2027 — AI FinOps, Prompt-Cache & Model-Tier Router Sim",
+      "category": "AI & MCP",
+      "tagline": "Offline AI Agent Token FinOps, Prompt-Cache Hit Gate, Model-Tier Router & SOC2/GDPR Compliance Guard sim — operate an enterprise AI Gateway across 5 escalating traffic waves to preserve >=80% KV-prefix cache hits, route simple calls to Flash/Mini tiers, trip runaway agent loop breakers & enforce pre-egress PII DLP + EU residency (zero CDN).",
+      "url": "games/itch85/index.html",
+      "cover": "games/itch85/cover.png",
+      "sizeKb": 27.6
     }
   ]
 }

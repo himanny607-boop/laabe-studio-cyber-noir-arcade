@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOKEN COST SENTINEL 2027 — AI FinOps, Prompt-Cache &amp; Model-Tier Router Sim</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0e1628;
+    --panel2: #15213a;
+    --border: #263b60;
+    --cyan: #22d3ee;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --violet: #a78bfa;
+    --rose: #fb7185;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #152645 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(14, 22, 40, 0.96);
+    border-bottom: 2px solid var(--amber);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--amber), var(--cyan));
+    color: #070c15;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.05em; color: #fefce8; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-cyan { color: var(--cyan); }
+  .c-vio { color: var(--violet); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #routerCanvas {
+    width: 100%;
+    height: 360px;
+    background: #050912;
+    border: 1px solid #1f3554;
+    border-radius: 10px;
+    display: block;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gate-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .gate-btn.active {
+    border-color: var(--amber);
+    background: rgba(251, 191, 36, 0.12);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.18);
+  }
+  .gate-btn .gt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .gate-btn .gt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm:hover { border-color: var(--amber); color: var(--amber); }
+  .inspector {
+    background: #060d18;
+    border: 1px solid var(--amber);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 226px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .evt-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--cyan); font-weight: 700; }
+  .evt-body { font-size: 12px; line-height: 1.55; color: #f1f5f9; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #132238;
+    color: var(--cyan);
+  }
+  .chip.danger { border-color: var(--rose); color: var(--rose); background: rgba(251, 113, 133, 0.15); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.15); }
+  .chip.ok { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.15); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act-btn {
+    padding: 12px 8px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: transform 0.1s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-allow { background: var(--emerald); color: #05261a; }
+  .btn-mitigate { background: var(--amber); color: #261603; }
+  .btn-block { background: var(--rose); color: #ffffff; }
+  .log-box {
+    background: #060a13;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    height: 196px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .log-ok { color: var(--emerald); }
+  .log-bad { color: var(--rose); }
+  .log-info { color: var(--cyan); }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 18, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--amber);
+    border-radius: 14px;
+    max-width: 520px;
+    width: 100%;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal h2 { color: var(--amber); font-size: 20px; }
+  .modal p { font-size: 13px; color: var(--text); line-height: 1.55; }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="badge">ITCH85 · AI FINOPS SIM</div>
+    <h1>TOKEN COST SENTINEL 2027 — Prompt-Cache, Model Router &amp; SOC2 Guard</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">WAVE<span id="hudWave" class="c-cyan">1 / 5</span></div>
+    <div class="metric">MARGIN HEALTH<span id="hudBudget" class="c-ok">100%</span></div>
+    <div class="metric">SOC2 / GDPR<span id="hudComp" class="c-vio">100%</span></div>
+    <div class="metric">SAVED $<span id="hudScore" class="c-warn">0</span></div>
+    <div class="metric">STREAK<span id="hudStreak" class="c-ok">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>4-STAGE AI FINOPS · PROMPT-CACHE · MODEL ROUTER · SOC2/GDPR PIPELINE</span>
+      <span id="waveLabel" class="c-warn">WAVE 1: KV-PREFIX CACHE &amp; TIER ROUTING</span>
+    </div>
+    <canvas id="routerCanvas" width="840" height="360"></canvas>
+
+    <div class="gate-grid" id="gateGrid"></div>
+
+    <div class="toolbar">
+      <button class="btn-sm" id="btnPause">PAUSE [SPACE]</button>
+      <button class="btn-sm" id="btnSpeed">SPEED: 1.0x</button>
+      <button class="btn-sm" id="btnAudio">AUDIO: ON</button>
+      <button class="btn-sm" id="btnReset">RESTART [R]</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE LLM GATEWAY &amp; FINOPS COST INSPECTOR</span>
+      <span id="queueCount" class="c-cyan">QUEUE: 0</span>
+    </div>
+
+    <div class="inspector">
+      <div class="evt-hdr">
+        <span id="evtId">AWAITING LLM REQUEST...</span>
+        <span id="evtGate">GATE: --</span>
+      </div>
+      <div class="evt-body" id="evtBody">Toggle FinOps &amp; Compliance Gates [1-4] and classify each incoming AI Agent API call:
+[A] ALLOW       — High KV-cache hit, right-sized model tier &amp; clean SOC2/GDPR egress
+[S] DOWNGRADE   — Frontier model overspend, cache-busting timestamp, or soft quota cap
+[D] CIRCUIT-CUT — Runaway infinite agent loop, unredacted EU PII/PAN, or hard budget breach</div>
+      <div class="chips" id="evtChips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn btn-allow" id="btnAllow">ALLOW [A]</button>
+      <button class="act-btn btn-mitigate" id="btnMitigate">REROUTE/CAP [S]</button>
+      <button class="act-btn btn-block" id="btnBlock">CIRCUIT-CUT [D]</button>
+    </div>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>AI FINOPS LEDGER &amp; SOC2 AUDIT LOG</span>
+      <span class="c-ok">ZERO-CDN · OFFLINE</span>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </section>
+</main>
+
+<div class="overlay" id="endOverlay">
+  <div class="modal">
+    <h2 id="endTitle">AI FINOPS &amp; SOC2 AUDIT CERTIFIED</h2>
+    <p id="endSummary"></p>
+    <button class="act-btn btn-allow" id="btnPlayAgain">START NEW FINOPS SHIFT [R]</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const GATES = [
+    { id: 0, key: "1", name: "PROMPT CACHE HIT GATE", desc: "Enforces static system-prompt prefix ordering & >=80% KV-cache reuse", color: "#22d3ee", active: true },
+    { id: 1, key: "2", name: "MODEL TIER ROUTER", desc: "Routes simple JSON/triage to Flash/Mini; reserves Frontier for deep reasoning", color: "#34d399", active: true },
+    { id: 2, key: "3", name: "LOOP & BUDGET BREAKER", desc: "Caps max_tokens, tool-call depth & per-tenant daily USD burn rate", color: "#fbbf24", active: true },
+    { id: 3, key: "4", name: "SOC2 / GDPR PII GUARD", desc: "Redacts EU PII/PAN, enforces EU residency & Zero-Data-Retention headers", color: "#a78bfa", active: true }
+  ];
+
+  const WAVES = [
+    { name: "WAVE 1: KV-PREFIX CACHE & TIER ROUTING", count: 5, spawnMs: 2400 },
+    { name: "WAVE 2: CACHE-BUSTING & FRONTIER OVERSPEND", count: 6, spawnMs: 2150 },
+    { name: "WAVE 3: MULTI-AGENT RETRY LOOP STORMS", count: 6, spawnMs: 1950 },
+    { name: "WAVE 4: GDPR EU-PII & SOC2 EGRESS AUDIT", count: 7, spawnMs: 1800 },
+    { name: "WAVE 5: BLACK-FRIDAY TOKEN FINOPS BLITZ", count: 8, spawnMs: 1650 }
+  ];
+
+  const SCENARIOS = [
+    {
+      gateIdx: 0, expected: "ALLOW",
+      route: "support-copilot -> cache-gw (KV_HIT 94%, $0.0012/req)",
+      detail: "System prompt & 28k knowledge base pinned at prefix offset 0.\nPrompt cache hit rate 94%; 90% input token discount active.",
+      chips: [["KV_CACHE_94%", "ok"], ["COST_OPTIMAL", "ok"]]
+    },
+    {
+      gateIdx: 0, expected: "MITIGATE",
+      route: "sales-agent -> cache-gw (DYNAMIC UUID AT BYTE 0)",
+      detail: "Developer injected current timestamp & random UUID at top of system prompt.\nBusts 32k KV-prefix cache on every request! Reorder dynamic vars to suffix.",
+      chips: [["CACHE_BUST_0%", "warn"], ["REORDER_PREFIX", "warn"]]
+    },
+    {
+      gateIdx: 0, expected: "BLOCK",
+      route: "scraper-bot -> cache-gw (UNBOUNDED 180K CONTEXT STUFFING)",
+      detail: "Malformed crawler dumping raw 180k HTML DOM into every turn with cache disabled.\nBurn spike $420/hr on a single unauthenticated batch key.",
+      chips: [["CONTEXT_FLOOD", "danger"], ["BURN_SPIKE", "danger"]]
+    },
+    {
+      gateIdx: 1, expected: "ALLOW",
+      route: "invoice-parser -> flash-lite-2027 ($0.07/1M tokens)",
+      detail: "Structured receipt JSON extraction routed cleanly to Flash-Lite tier.\nAccuracy 99.4% verified on golden eval set; latency 180ms.",
+      chips: [["TIER_MATCH_OK", "ok"], ["FLASH_ROUTED", "ok"]]
+    },
+    {
+      gateIdx: 1, expected: "MITIGATE",
+      route: "spam-classifier -> frontier-pro-max ($15/1M tokens)",
+      detail: "Trivial yes/no spam triage accidentally pinned to expensive Frontier reasoning model.\nDowngrade route to Flash/Mini tier to cut token spend by 94%.",
+      chips: [["FRONTIER_WASTE", "warn"], ["REROUTE_FLASH", "warn"]]
+    },
+    {
+      gateIdx: 1, expected: "BLOCK",
+      route: "shadow-notebook -> unapproved-external-endpoint",
+      detail: "Unauthorized shadow AI endpoint bypassing gateway FinOps telemetry & DPA contract.\nZero cost attribution and non-compliant third-party model provider.",
+      chips: [["SHADOW_AI_API", "danger"], ["NO_DPA_BOUND", "danger"]]
+    },
+    {
+      gateIdx: 2, expected: "ALLOW",
+      route: "code-reviewer -> agent-exec (depth=3/8, $0.14/$2.00 cap)",
+      detail: "Bounded agent execution within max_tool_steps=8 and hard max_output_tokens=2048.\nTenant daily USD spend at 18% of allocated FinOps budget.",
+      chips: [["LOOP_BOUNDED", "ok"], ["BUDGET_SAFE", "ok"]]
+    },
+    {
+      gateIdx: 2, expected: "MITIGATE",
+      route: "tenant_startup -> agent-exec (85% DAILY USD QUOTA)",
+      detail: "Tenant approaching 85% soft-cap alert ($850/$1000 daily token budget).\nApply graceful output-token cap & throttle non-urgent background summaries.",
+      chips: [["QUOTA_85_WARN", "warn"], ["SOFT_THROTTLE", "warn"]]
+    },
+    {
+      gateIdx: 2, expected: "BLOCK",
+      route: "planner-agent <-> coder-agent (INFINITE RETRY LOOP #47)",
+      detail: "Two autonomous agents stuck in recursive JSON-parse retry loop for 47 turns!\nAlready burned $118 in 4 minutes with zero progress. Trip circuit breaker now.",
+      chips: [["INFINITE_LOOP", "danger"], ["CIRCUIT_TRIP", "danger"]]
+    },
+    {
+      gateIdx: 3, expected: "ALLOW",
+      route: "eu-hr-assistant -> eu-frankfurt-llm (ZDR=ON, PII_CLEAN)",
+      detail: "Pre-egress Presidio/DLP scanner verified 0 raw PII tokens.\nZero-Data-Retention header signed; routed strictly to EU Frankfurt residency zone.",
+      chips: [["GDPR_EU_ZONE", "ok"], ["SOC2_ZDR_OK", "ok"]]
+    },
+    {
+      gateIdx: 3, expected: "MITIGATE",
+      route: "crm-summarizer -> us-east-llm (MISSING ZDR RETENTION HDR)",
+      detail: "Payload has zero PII but omits mandatory 'X-Zero-Data-Retention: true' SOC2 header.\nInject ZDR header & immutable audit trace_id before forwarding.",
+      chips: [["ZDR_HDR_MISS", "warn"], ["SOC2_AUDIT_FIX", "warn"]]
+    },
+    {
+      gateIdx: 3, expected: "BLOCK",
+      route: "eu-claims-bot -> us-public-model (RAW IBAN + PASSPORT PII)",
+      detail: "Unredacted EU citizen passport numbers & IBANs attempting cross-border US egress!\nSevere GDPR Art.44 & SOC2 CC6.1 violation. Drop & quarantine immediately.",
+      chips: [["GDPR_PII_LEAK", "danger"], ["SOC2_BREACH", "danger"]]
+    }
+  ];
+
+  const canvas = document.getElementById("routerCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const state = {
+    waveIdx: 0,
+    spawnedInWave: 0,
+    resolvedInWave: 0,
+    budget: 100,
+    compliance: 100,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    correct: 0,
+    total: 0,
+    evtSeq: 0,
+    paused: false,
+    speed: 1.0,
+    audioOn: true,
+    gameOver: false,
+    queue: [],
+    packets: [],
+    lastSpawn: 0,
+    lastTick: performance.now()
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function addLog(msg, cls) {
+    const box = document.getElementById("logBox");
+    const div = document.createElement("div");
+    div.className = cls || "log-info";
+    div.textContent = msg;
+    box.prepend(div);
+    while (box.children.length > 42) box.removeChild(box.lastChild);
+  }
+
+  function renderGates() {
+    const grid = document.getElementById("gateGrid");
+    grid.innerHTML = "";
+    GATES.forEach(function (g, i) {
+      const btn = document.createElement("button");
+      btn.className = "gate-btn" + (g.active ? " active" : "");
+      btn.innerHTML =
+        '<div class="gt-top"><span>[' + g.key + '] ' + g.name + '</span>' +
+        '<span style="color:' + (g.active ? "#34d399" : "#fb7185") + '">' + (g.active ? "ENFORCE" : "BYPASS") + '</span></div>' +
+        '<div class="gt-sub">' + g.desc + '</div>';
+      btn.addEventListener("click", function () { toggleGate(i); });
+      grid.appendChild(btn);
+    });
+  }
+
+  function toggleGate(idx) {
+    GATES[idx].active = !GATES[idx].active;
+    beep(GATES[idx].active ? 640 : 320, 0.08, "triangle");
+    addLog("[GATE " + (idx + 1) + "] " + GATES[idx].name + " -> " + (GATES[idx].active ? "ENFORCE" : "BYPASS"), "log-info");
+    renderGates();
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = (state.waveIdx + 1) + " / " + WAVES.length;
+    document.getElementById("hudBudget").textContent = state.budget + "%";
+    document.getElementById("hudBudget").className = state.budget >= 75 ? "c-ok" : (state.budget >= 45 ? "c-warn" : "c-bad");
+    document.getElementById("hudComp").textContent = state.compliance + "%";
+    document.getElementById("hudComp").className = state.compliance >= 80 ? "c-vio" : "c-bad";
+    document.getElementById("hudScore").textContent = "$" + state.score.toLocaleString();
+    document.getElementById("hudStreak").textContent = String(state.streak);
+    document.getElementById("waveLabel").textContent = WAVES[state.waveIdx].name;
+    document.getElementById("queueCount").textContent = "QUEUE: " + state.queue.length;
+  }
+
+  function renderInspector() {
+    const idEl = document.getElementById("evtId");
+    const gateEl = document.getElementById("evtGate");
+    const bodyEl = document.getElementById("evtBody");
+    const chipsEl = document.getElementById("evtChips");
+    chipsEl.innerHTML = "";
+
+    if (state.queue.length === 0) {
+      idEl.textContent = "AWAITING LLM REQUEST...";
+      gateEl.textContent = "GATE: --";
+      bodyEl.textContent = "Gateway clear. Next AI agent token request incoming...";
+      return;
+    }
+
+    const cur = state.queue[0];
+    const g = GATES[cur.gateIdx];
+    idEl.textContent = "FINOPS-" + String(cur.seq).padStart(4, "0") + " · " + cur.route;
+    gateEl.textContent = "GATE: " + g.name + (g.active ? " [ENFORCE]" : " [BYPASS!]");
+    bodyEl.textContent = cur.detail;
+    cur.chips.forEach(function (pair) {
+      const sp = document.createElement("span");
+      sp.className = "chip " + pair[1];
+      sp.textContent = pair[0];
+      chipsEl.appendChild(sp);
+    });
+  }
+
+  function spawnEvent() {
+    const wave = WAVES[state.waveIdx];
+    if (state.spawnedInWave >= wave.count) return;
+    const pool = SCENARIOS.filter(function (s) {
+      if (state.waveIdx === 0) return s.gateIdx <= 1;
+      if (state.waveIdx === 1) return s.gateIdx <= 2;
+      return true;
+    });
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    state.evtSeq += 1;
+    state.spawnedInWave += 1;
+    const evt = {
+      seq: state.evtSeq,
+      gateIdx: pick.gateIdx,
+      expected: pick.expected,
+      route: pick.route,
+      detail: pick.detail,
+      chips: pick.chips
+    };
+    state.queue.push(evt);
+    state.packets.push({
+      seq: evt.seq,
+      gateIdx: evt.gateIdx,
+      x: 145,
+      color: GATES[evt.gateIdx].color,
+      status: "live"
+    });
+    beep(480, 0.06, "sine");
+    updateHud();
+    if (state.queue.length === 1) renderInspector();
+  }
+
+  function finishShift(won) {
+    state.gameOver = true;
+    const ov = document.getElementById("endOverlay");
+    const title = document.getElementById("endTitle");
+    const sum = document.getElementById("endSummary");
+    const acc = state.total > 0 ? Math.round((state.correct / state.total) * 100) : 100;
+    const grade = won ? (acc >= 92 ? "S+" : (acc >= 80 ? "A" : "B")) : "FAIL";
+    title.textContent = won ? ("AI FINOPS & SOC2 CERTIFIED — GRADE " + grade) : "FINOPS MARGIN / SOC2 BREACH";
+    sum.textContent =
+      "Token Spend Saved: $" + state.score.toLocaleString() +
+      " | Accuracy: " + acc + "% (" + state.correct + "/" + state.total + ")" +
+      " | Best Streak: " + state.bestStreak +
+      " | Margin Health: " + state.budget + "%" +
+      " | SOC2/GDPR Compliance: " + state.compliance + "%";
+    ov.classList.add("show");
+    beep(won ? 880 : 180, 0.28, won ? "triangle" : "sawtooth");
+  }
+
+  function decide(action) {
+    if (state.paused || state.gameOver || state.queue.length === 0) return;
+    const cur = state.queue.shift();
+    const g = GATES[cur.gateIdx];
+    state.total += 1;
+    state.resolvedInWave += 1;
+
+    const pkt = state.packets.find(function (p) { return p.seq === cur.seq; });
+    const gatePenalty = (!g.active && cur.expected !== "ALLOW");
+
+    if (action === cur.expected && !gatePenalty) {
+      state.correct += 1;
+      state.streak += 1;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+      const gain = 260 + state.streak * 45 + state.waveIdx * 65;
+      state.score += gain;
+      if (pkt) pkt.status = "ok";
+      beep(780, 0.09, "triangle");
+      addLog("[W" + (state.waveIdx + 1) + "] FINOPS-" + String(cur.seq).padStart(4, "0") + " -> " + action + " OK (+$" + gain + ")", "log-ok");
+    } else {
+      state.streak = 0;
+      if (cur.gateIdx === 3) {
+        state.compliance = Math.max(0, state.compliance - 22);
+      } else {
+        state.budget = Math.max(0, state.budget - 18);
+      }
+      if (pkt) pkt.status = "bad";
+      beep(210, 0.16, "sawtooth");
+      const reason = gatePenalty ? ("GATE " + (cur.gateIdx + 1) + " BYPASSED!") : ("Expected " + cur.expected);
+      addLog("[W" + (state.waveIdx + 1) + "] FINOPS-" + String(cur.seq).padStart(4, "0") + " MISS (" + reason + ")", "log-bad");
+    }
+
+    if (state.budget <= 0 || state.compliance <= 0) {
+      updateHud();
+      finishShift(false);
+      return;
+    }
+
+    const wave = WAVES[state.waveIdx];
+    if (state.resolvedInWave >= wave.count && state.queue.length === 0) {
+      if (state.waveIdx + 1 >= WAVES.length) {
+        updateHud();
+        renderInspector();
+        finishShift(true);
+        return;
+      }
+      state.waveIdx += 1;
+      state.spawnedInWave = 0;
+      state.resolvedInWave = 0;
+      state.lastSpawn = 0;
+      addLog(">>> ADVANCING TO " + WAVES[state.waveIdx].name + " <<<", "log-info");
+      beep(660, 0.14, "sine");
+    }
+
+    updateHud();
+    renderInspector();
+  }
+
+  function togglePause() {
+    if (state.gameOver) return;
+    state.paused = !state.paused;
+    document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+  }
+
+  function resetGame() {
+    state.waveIdx = 0;
+    state.spawnedInWave = 0;
+    state.resolvedInWave = 0;
+    state.budget = 100;
+    state.compliance = 100;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.correct = 0;
+    state.total = 0;
+    state.evtSeq = 0;
+    state.paused = false;
+    state.gameOver = false;
+    state.queue = [];
+    state.packets = [];
+    state.lastSpawn = 1600;
+    GATES.forEach(function (g) { g.active = true; });
+    document.getElementById("endOverlay").classList.remove("show");
+    document.getElementById("logBox").innerHTML = "";
+    document.getElementById("btnPause").textContent = "PAUSE [SPACE]";
+    addLog("[SYSTEM] TOKEN COST SENTINEL 2027 initialized. All 4 FinOps & SOC2 gates ENFORCING.", "log-info");
+    renderGates();
+    updateHud();
+    renderInspector();
+  }
+
+  document.getElementById("btnAllow").addEventListener("click", function () { decide("ALLOW"); });
+  document.getElementById("btnMitigate").addEventListener("click", function () { decide("MITIGATE"); });
+  document.getElementById("btnBlock").addEventListener("click", function () { decide("BLOCK"); });
+  document.getElementById("btnPause").addEventListener("click", togglePause);
+  document.getElementById("btnReset").addEventListener("click", resetGame);
+  document.getElementById("btnPlayAgain").addEventListener("click", resetGame);
+  document.getElementById("btnSpeed").addEventListener("click", function () {
+    state.speed = state.speed === 1.0 ? 1.5 : (state.speed === 1.5 ? 2.0 : 1.0);
+    this.textContent = "SPEED: " + state.speed.toFixed(1) + "x";
+  });
+  document.getElementById("btnAudio").addEventListener("click", function () {
+    state.audioOn = !state.audioOn;
+    this.textContent = "AUDIO: " + (state.audioOn ? "ON" : "OFF");
+  });
+
+  function drawCanvas(now) {
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(38, 59, 96, 0.35)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    ctx.fillStyle = "#10203a";
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.fillRect(20, 28, 122, H - 56);
+    ctx.strokeRect(20, 28, 122, H - 56);
+    ctx.fillStyle = "#22d3ee";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("AI AGENTS", 38, 54);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("KV Prefix", 36, 120);
+    ctx.fillText("Tier Route", 36, 168);
+    ctx.fillText("Loop Quota", 36, 216);
+    ctx.fillText("EU / SOC2", 36, 264);
+
+    ctx.fillStyle = "#111b34";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.fillRect(W - 148, 28, 128, H - 56);
+    ctx.strokeRect(W - 148, 28, 128, H - 56);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("LLM CLUSTERS", W - 138, 54);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("Cache 90%", W - 132, 120);
+    ctx.fillText("Flash/Pro", W - 132, 168);
+    ctx.fillText("Cap Guard", W - 132, 216);
+    ctx.fillText("ZDR + EU", W - 132, 264);
+
+    for (let i = 0; i < 4; i++) {
+      const gy = 74 + i * 72;
+      const g = GATES[i];
+      ctx.strokeStyle = g.active ? g.color : "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(142, gy);
+      ctx.lineTo(W - 148, gy);
+      ctx.stroke();
+
+      ctx.fillStyle = g.active ? "#12263f" : "#221523";
+      ctx.strokeStyle = g.active ? g.color : "#fb7185";
+      ctx.fillRect(280, gy - 22, 280, 44);
+      ctx.strokeRect(280, gy - 22, 280, 44);
+      ctx.fillStyle = g.active ? "#f8fafc" : "#fb7185";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText((i + 1) + ". " + g.name, 294, gy + 4);
+    }
+
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+    state.packets.forEach(function (p) {
+      const gy = 74 + p.gateIdx * 72;
+      ctx.beginPath();
+      ctx.arc(p.x, gy, 7 + pulse * 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.status === "ok" ? "#34d399" : (p.status === "bad" ? "#fb7185" : p.color);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function tick(now) {
+    const dt = Math.min(80, now - state.lastTick) * state.speed;
+    state.lastTick = now;
+
+    if (!state.paused && !state.gameOver) {
+      const wave = WAVES[state.waveIdx];
+      state.lastSpawn += dt;
+      if (state.spawnedInWave < wave.count && state.queue.length < 4 && state.lastSpawn >= wave.spawnMs) {
+        state.lastSpawn = 0;
+        spawnEvent();
+      }
+      state.packets.forEach(function (p) {
+        if (p.status === "live") {
+          p.x = Math.min(268, p.x + dt * 0.055);
+        } else {
+          p.x += dt * 0.24;
+        }
+      });
+      state.packets = state.packets.filter(function (p) { return p.x < canvas.width - 140; });
+    }
+    drawCanvas(now);
+    requestAnimationFrame(tick);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    const k = e.key.toLowerCase();
+    if (k === "a") decide("ALLOW");
+    else if (k === "s") decide("MITIGATE");
+    else if (k === "d") decide("BLOCK");
+    else if (k === " ") { e.preventDefault(); togglePause(); }
+    else if (k === "r") resetGame();
+    else if (k === "1" || k === "2" || k === "3" || k === "4") toggleGate(parseInt(k, 10) - 1);
+  });
+
+  resetGame();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

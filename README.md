@@ -1,10 +1,10 @@
-# Laabe Studio — Cyber-Noir Detective Arcade (84 Offline HTML5 Games & Previewers)
+# Laabe Studio — Cyber-Noir Detective Arcade (85 Offline HTML5 Games & Previewers)
 
 [![Play Live on GitHub Pages](https://img.shields.io/badge/Play%20Live-GitHub%20Pages-00e5ff?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/)
 [![Official Laabe Studio Portal](https://img.shields.io/badge/Laabe%20Studio-316%20Free%20Tools%20%26%20141%20Pro%20Checkouts-f5b942?style=for-the-badge)](https://himanny607-boop.github.io/laabe-studio-site/tools/)
 [![Whop Flagship](https://img.shields.io/badge/Whop-80%2B%20Pro%20Editions-FF6243?style=for-the-badge)](https://whop.com/laabe-studio/)
 
-A curated, **100% offline, zero-CDN** playable archive of **84 interactive cyber-noir forensic mystery, DevSecOps incident investigation & indie game asset previewer apps** (`ITCH01`–`ITCH84`) built by **Laabe Studio**.
+A curated, **100% offline, zero-CDN** playable archive of **85 interactive cyber-noir forensic mystery, DevSecOps incident investigation & indie game asset previewer apps** (`ITCH01`–`ITCH85`) built by **Laabe Studio**.
 
 ## Instant Pro Upgrade & Direct Checkout
 
@@ -21,17 +21,17 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 
 ## Official Ecosystem Portals
 
-- **Play the Live Arcade (84 Offline Apps):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
+- **Play the Live Arcade (85 Offline Apps):** https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/
 - **Laabe Studio Official Portal (316 Free Tools & 141 Live Stripe Checkouts):** https://laabe-studio.pages.dev/
 - **Laabe Studio GitHub Pages Mirror (316 Free Browser Tools Hub):** https://himanny607-boop.github.io/laabe-studio-site/tools/
 
 ## Highlights
 
-- **84 Complete Playable Cases & Interactive Previewers (`ITCH01`–`ITCH84`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, Post-Quantum Cryptography investigations, the **ITCH61 Cyberpunk Terminal UI / Glitch SFX / 20 Sci-Fi Desk Props Interactive Previewer**, **ITCH62 NEON LEDGER 2027**, **ITCH63 EDGE WORKER TYCOON 2027**, **ITCH64 PIPELINE BREACH 2027**, **ITCH65 CACHE STORM 2027**, **ITCH66 TRACE ZERO 2027**, **ITCH67 STAMPEDE BREAKER 2027**, **ITCH68 PASSKEY FORTRESS 2027**, **ITCH69 RAG FIREWALL 2027**, **ITCH70 MCP POISON BREAKER 2027 — 70th Edition Agent Tool Firewall Sim**, **ITCH71 IAM DRIFT ZERO 2027 — Cloud Privilege Escalation Defense Sim**, **ITCH72 SOC2 BREACH AUDIT 2027 — Compliance Incident Response Sim**, **ITCH73 AGENT LOOP BREAKER 2027 — Multi-Agent Runaway Containment Sim**, **ITCH74 SLSA SUPPLY CHAIN 2027 — Artifact Tamper Audit Sim**, the **75th Diamond Milestone ITCH75 K8S ZERO TRUST BREACH 2027 — 75th Diamond Edition Pod Mesh Defense Sim**, **ITCH76 JAILBREAK SHIELD 2027 — LLM Guardrail & Prompt-Injection Firewall Sim**, **ITCH77 eBPF PACKET SENTINEL 2027 — Zero-Trust Micro-Segmentation Sim**, **ITCH78 AGENT SANDBOX BREACH 2027 — Tool-Auth Firewall Sim**, **ITCH79 EDGE WAF BOT STORM 2027 — DDoS & Rate-Limit Sim**, our **80th Edition Milestone ITCH80 IAM PRIVILEGE ESCALATION FORTRESS 2027 — 80th Edition Zero-Trust Sim**, **ITCH81 IAC DRIFT DEFENDER 2027 — Terraform State Lock & JWKS Sim**, **ITCH82 SECRET VAULT ROTATOR 2027 — KMS Envelope Cipher & DB Migration Sim**, **ITCH83 SBOM DEPENDENCY POISON 2027 — Supply-Chain & API Rate-Limit Firewall Sim**, and **ITCH84 SPIFFE MTLS MESH GUARD 2027 — Zero-Trust Cert & Enterprise RAG Isolation Sim**.
+- **85 Complete Playable Cases & Interactive Previewers (`ITCH01`–`ITCH85`)** — from classic San Francisco noir ledger audits to Kubernetes eBPF, OAuth PKCE, Vault PKI, MCP Agent Security, Post-Quantum Cryptography investigations, the **ITCH61 Cyberpunk Terminal UI / Glitch SFX / 20 Sci-Fi Desk Props Interactive Previewer**, **ITCH62 NEON LEDGER 2027**, **ITCH63 EDGE WORKER TYCOON 2027**, **ITCH64 PIPELINE BREACH 2027**, **ITCH65 CACHE STORM 2027**, **ITCH66 TRACE ZERO 2027**, **ITCH67 STAMPEDE BREAKER 2027**, **ITCH68 PASSKEY FORTRESS 2027**, **ITCH69 RAG FIREWALL 2027**, **ITCH70 MCP POISON BREAKER 2027 — 70th Edition Agent Tool Firewall Sim**, **ITCH71 IAM DRIFT ZERO 2027 — Cloud Privilege Escalation Defense Sim**, **ITCH72 SOC2 BREACH AUDIT 2027 — Compliance Incident Response Sim**, **ITCH73 AGENT LOOP BREAKER 2027 — Multi-Agent Runaway Containment Sim**, **ITCH74 SLSA SUPPLY CHAIN 2027 — Artifact Tamper Audit Sim**, the **75th Diamond Milestone ITCH75 K8S ZERO TRUST BREACH 2027 — 75th Diamond Edition Pod Mesh Defense Sim**, **ITCH76 JAILBREAK SHIELD 2027 — LLM Guardrail & Prompt-Injection Firewall Sim**, **ITCH77 eBPF PACKET SENTINEL 2027 — Zero-Trust Micro-Segmentation Sim**, **ITCH78 AGENT SANDBOX BREACH 2027 — Tool-Auth Firewall Sim**, **ITCH79 EDGE WAF BOT STORM 2027 — DDoS & Rate-Limit Sim**, our **80th Edition Milestone ITCH80 IAM PRIVILEGE ESCALATION FORTRESS 2027 — 80th Edition Zero-Trust Sim**, **ITCH81 IAC DRIFT DEFENDER 2027 — Terraform State Lock & JWKS Sim**, **ITCH82 SECRET VAULT ROTATOR 2027 — KMS Envelope Cipher & DB Migration Sim**, **ITCH83 SBOM DEPENDENCY POISON 2027 — Supply-Chain & API Rate-Limit Firewall Sim**, **ITCH84 SPIFFE MTLS MESH GUARD 2027 — Zero-Trust Cert & Enterprise RAG Isolation Sim**, and **ITCH85 TOKEN COST SENTINEL 2027 — AI FinOps, Prompt-Cache & Model-Tier Router Sim**.
 - **Zero External Dependencies** — every single title is a self-contained single-file HTML5 bundle with zero CDN calls, zero analytics, and instant offline execution.
-- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#84`), theme filters, and random case launcher.
+- **Interactive Lobby** — full-text search, case-number range filters (`#01–#15`, `#16–#30`, `#31–#45`, `#46–#85`), theme filters, and random case launcher.
 
-## Complete 84-Title Directory
+## Complete 85-Title Directory
 
 | ID | Case Title (Click to Play Live) | Theme | Bundle Size |
 | :--- | :--- | :--- | ---: |
@@ -119,6 +119,7 @@ Enjoyed the DevSecOps forensic cases? Upgrade from interactive simulations to **
 | `ITCH82` | [SECRET VAULT ROTATOR 2027 — KMS Envelope Cipher & DB Migration Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch82/index.html) | SecOps & Supply Chain | `30.2 KB` |
 | `ITCH83` | [SBOM DEPENDENCY POISON 2027 — Supply-Chain & API Rate-Limit Firewall Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch83/index.html) | SecOps & Supply Chain | `30.4 KB` |
 | `ITCH84` | [SPIFFE MTLS MESH GUARD 2027 — Zero-Trust Cert & Enterprise RAG Isolation Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch84/index.html) | Cloud & K8s | `27.1 KB` |
+| `ITCH85` | [TOKEN COST SENTINEL 2027 — AI FinOps, Prompt-Cache & Model-Tier Router Sim](https://himanny607-boop.github.io/laabe-studio-cyber-noir-arcade/games/itch85/index.html) | AI & MCP | `27.6 KB` |
 
 ## Running Locally
 
