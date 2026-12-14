@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 72,
+  "totalGames": 73,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -796,6 +796,17 @@
       "url": "games/itch72/index.html",
       "cover": "games/itch72/cover.png",
       "sizeKb": 26.7
+    },
+    {
+      "num": 73,
+      "code": "ITCH73",
+      "slug": "itch73",
+      "title": "AGENT LOOP BREAKER 2027 — Multi-Agent Runaway Containment Sim",
+      "category": "AI & MCP",
+      "tagline": "Offline multi-agent runaway containment & circuit-breaker sim — command 6 live autonomous fleet nodes (PLANNER-01, TOOL-ROUTER, RAG-MEMORY, CODE-EXEC, BILLING-GRD & EGRESS-PRX) across 6 escalating runaway waves up to the Wave-6 Autonomous Swarm Singularity Boss Drill, tripping per-node deterministic circuit breakers (1–6), firing Global Token Rate Clamps (Q) & flushing poisoned RAG memory cascades (W) before your API budget burns out (zero CDN).",
+      "url": "games/itch73/index.html",
+      "cover": "games/itch73/cover.png",
+      "sizeKb": 26.5
     }
   ]
 }

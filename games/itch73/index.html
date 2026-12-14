@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGENT LOOP BREAKER 2027 — Multi-Agent Runaway Containment Sim</title>
+<style>
+  :root {
+    --bg: #080d18;
+    --panel: #0f1729;
+    --panel2: #152238;
+    --border: #253b5e;
+    --cyan: #22e3d0;
+    --amber: #f5b942;
+    --red: #ff4d6d;
+    --green: #38e57d;
+    --text: #e8f1ff;
+    --muted: #8ea6c9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #10203d 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+    user-select: none;
+  }
+  .shell {
+    width: 100%;
+    max-width: 1180px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(10, 16, 30, 0.94);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    background: linear-gradient(90deg, #0d1a30, #12243e);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--cyan);
+  }
+  .brand p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .kpis {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    min-width: 116px;
+  }
+  .kpi .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .kpi .val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .val.cyan { color: var(--cyan); }
+  .val.amber { color: var(--amber); }
+  .val.red { color: var(--red); }
+  .val.green { color: var(--green); }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 14px;
+    padding: 14px;
+  }
+  @media (max-width: 880px) {
+    .main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 0.7px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(37, 59, 94, 0.7);
+    padding-bottom: 6px;
+  }
+  .nodes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .nodes-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .node {
+    background: var(--panel2);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+  }
+  .node:hover { transform: translateY(-2px); border-color: var(--cyan); }
+  .node.warn { border-color: var(--amber); box-shadow: 0 0 14px rgba(245, 185, 66, 0.25); }
+  .node.crit { border-color: var(--red); box-shadow: 0 0 18px rgba(255, 77, 109, 0.42); }
+  .node.isolated { border-color: var(--cyan); background: #0d2538; }
+  .node-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .hotkey {
+    background: #0a1220;
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .node-state {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(56, 229, 125, 0.15);
+    color: var(--green);
+  }
+  .node.warn .node-state { background: rgba(245, 185, 66, 0.2); color: var(--amber); }
+  .node.crit .node-state { background: rgba(255, 77, 109, 0.22); color: var(--red); }
+  .node.isolated .node-state { background: rgba(34, 227, 208, 0.2); color: var(--cyan); }
+  .node-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .node-role { font-size: 10px; color: var(--muted); margin-bottom: 8px; }
+  .bar-wrap {
+    height: 8px;
+    background: #080f1d;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 6px;
+    border: 1px solid #1d2f4d;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 10%;
+    background: var(--green);
+    transition: width 0.12s linear;
+  }
+  .node.warn .bar-fill { background: var(--amber); }
+  .node.crit .bar-fill { background: var(--red); }
+  .node.isolated .bar-fill { background: var(--cyan); }
+  .node-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .canvas-box {
+    margin-top: 12px;
+    background: #070c16;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+  }
+  canvas { width: 100%; height: 155px; display: block; }
+
+  .actions-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button {
+    background: #162947;
+    color: var(--text);
+    border: 1px solid var(--cyan);
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.12s ease, transform 0.08s ease;
+  }
+  button:hover { background: #1e3a63; }
+  button:active { transform: scale(0.98); }
+  button.warn-btn { border-color: var(--amber); color: var(--amber); }
+  button.danger-btn { border-color: var(--red); color: var(--red); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .log-box {
+    height: 245px;
+    overflow-y: auto;
+    background: #070c16;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 11px;
+    line-height: 1.48;
+  }
+  .log-line { margin-bottom: 5px; border-left: 2px solid var(--border); padding-left: 6px; }
+  .log-line.ok { border-color: var(--green); color: #bdf7d4; }
+  .log-line.warn { border-color: var(--amber); color: #fce1a6; }
+  .log-line.crit { border-color: var(--red); color: #ffb3c1; }
+  .log-line.sys { border-color: var(--cyan); color: #aef5ee; }
+
+  .brief {
+    margin-top: 10px;
+    background: #0a1324;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .brief strong { color: var(--text); }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 18, 0.86);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 50;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    max-width: 560px;
+    width: 100%;
+    background: #0f192d;
+    border: 2px solid var(--cyan);
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.8);
+  }
+  .modal h2 { color: var(--cyan); font-size: 20px; margin-bottom: 8px; }
+  .modal p { color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 12px; }
+  .modal ul { margin: 0 0 16px 18px; color: var(--text); font-size: 12px; line-height: 1.65; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <h1>AGENT LOOP BREAKER 2027</h1>
+      <p>MULTI-AGENT RUNAWAY CONTAINMENT SIM // LAABE STUDIO // 100% OFFLINE HTML5</p>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Wave</div><div class="val cyan" id="kpiWave">1 / 6</div></div>
+      <div class="kpi"><div class="lbl">Token Budget</div><div class="val green" id="kpiBudget">$10,000</div></div>
+      <div class="kpi"><div class="lbl">Fleet SLA</div><div class="val cyan" id="kpiSla">100.0%</div></div>
+      <div class="kpi"><div class="lbl">Loops Broken</div><div class="val amber" id="kpiBroken">0</div></div>
+      <div class="kpi"><div class="lbl">Score</div><div class="val green" id="kpiScore">0</div></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="card">
+      <div class="card-title">
+        <span>AUTONOMOUS AGENT CLUSTER (CLICK NODE OR PRESS KEYS 1-6 TO TRIP BREAKER)</span>
+        <span id="waveTimer">WAVE TIMER: 24.0s</span>
+      </div>
+      <div class="nodes-grid" id="nodesGrid"></div>
+
+      <div class="canvas-box">
+        <canvas id="telemetryCanvas" width="720" height="155"></canvas>
+      </div>
+
+      <div class="actions-bar">
+        <button id="btnQuota" class="warn-btn">[Q] CLAMP TOKEN RATE (-25% DEPTH)</button>
+        <button id="btnSnapshot" class="cyan-btn">[W] FLUSH POISONED MEMORY</button>
+        <button id="btnPause">[SPACE] PAUSE / RESUME</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>CIRCUIT BREAKER TELEMETRY LOG</span>
+        <span id="audioToggle" style="cursor:pointer;color:#f5b942;">SFX: ON</span>
+      </div>
+      <div class="log-box" id="logBox"></div>
+      <div class="brief">
+        <strong>CONTAINMENT PROTOCOL:</strong><br>
+        1. Watch recursive <strong>Loop Depth</strong> across all 6 production agent nodes.<br>
+        2. Click a node or hit keys <strong>1-6</strong> when depth &gt; 45% to trip its deterministic Circuit Breaker and earn combo points.<br>
+        3. If any node hits <strong>100% Runaway</strong>, it spawns a cascade storm that drains your Token Budget &amp; Fleet SLA.<br>
+        4. Use <strong>[Q] Token Clamp</strong> (8s CD) and <strong>[W] Memory Flush</strong> (12s CD) during multi-node Boss Waves!
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">AGENT LOOP BREAKER 2027</h2>
+    <p id="modalDesc">
+      A rogue recursive tool-call storm is sweeping through your 2027 multi-agent fleet.
+      Trip deterministic circuit breakers before runaway loops exhaust your $10,000 API token budget across 6 escalating waves.
+    </p>
+    <ul id="modalList">
+      <li><strong>Keys 1-6 / Click:</strong> Trip Circuit Breaker on spiking node (resets loop depth &amp; isolates for 2.2s).</li>
+      <li><strong>Key Q:</strong> Global Token Rate Clamp (cuts loop depth -25% on all active nodes).</li>
+      <li><strong>Key W:</strong> Flush Poisoned RAG Memory (clears cascade infection flags).</li>
+      <li><strong>Win Condition:</strong> Survive all 6 Waves (including Wave-6 Swarm Boss) with Budget &gt; $0 and SLA &gt; 50%.</li>
+    </ul>
+    <div class="modal-actions">
+      <button id="btnStart">LAUNCH CONTAINMENT DRILL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const NODES_DEF = [
+    { id: 0, key: "1", name: "PLANNER-01", role: "Task Decomposer / DAG" },
+    { id: 1, key: "2", name: "TOOL-ROUTER", role: "MCP & Function Dispatch" },
+    { id: 2, key: "3", name: "RAG-MEMORY", role: "Vector Recall & Cache" },
+    { id: 3, key: "4", name: "CODE-EXEC", role: "Ephemeral Sandbox Runner" },
+    { id: 4, key: "5", name: "BILLING-GRD", role: "Token Quota Enforcer" },
+    { id: 5, key: "6", name: "EGRESS-PRX", role: "Outbound API Gateway" }
+  ];
+
+  const WAVES = [
+    { num: 1, title: "Prompt Retry Echo", duration: 22, spawnRate: 0.9, growth: 7.5, cascadeChance: 0.08 },
+    { num: 2, title: "MCP Schema Mismatch Loop", duration: 24, spawnRate: 1.15, growth: 9.2, cascadeChance: 0.14 },
+    { num: 3, title: "Poisoned RAG Recall Spiral", duration: 26, spawnRate: 1.4, growth: 11.0, cascadeChance: 0.22 },
+    { num: 4, title: "Parallel Subagent Fork Bomb", duration: 28, spawnRate: 1.65, growth: 12.6, cascadeChance: 0.30 },
+    { num: 5, title: "Cross-Cluster Billing Drain", duration: 30, spawnRate: 1.9, growth: 14.2, cascadeChance: 0.38 },
+    { num: 6, title: "BOSS: Autonomous Swarm Singularity", duration: 34, spawnRate: 2.35, growth: 16.5, cascadeChance: 0.48 }
+  ];
+
+  const state = {
+    running: false,
+    paused: false,
+    sfx: true,
+    waveIdx: 0,
+    waveTimeLeft: WAVES[0].duration,
+    budget: 10000,
+    sla: 100.0,
+    score: 0,
+    loopsBroken: 0,
+    combo: 0,
+    clampCd: 0,
+    flushCd: 0,
+    spawnAcc: 0,
+    telemetry: [],
+    nodes: []
+  };
+
+  let audioCtx = null;
+  function playTone(freq, dur, type, vol) {
+    if (!state.sfx) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {
+      // Audio unavailable in headless environments
+    }
+  }
+
+  const els = {
+    grid: document.getElementById("nodesGrid"),
+    log: document.getElementById("logBox"),
+    kpiWave: document.getElementById("kpiWave"),
+    kpiBudget: document.getElementById("kpiBudget"),
+    kpiSla: document.getElementById("kpiSla"),
+    kpiBroken: document.getElementById("kpiBroken"),
+    kpiScore: document.getElementById("kpiScore"),
+    waveTimer: document.getElementById("waveTimer"),
+    btnQuota: document.getElementById("btnQuota"),
+    btnSnapshot: document.getElementById("btnSnapshot"),
+    btnPause: document.getElementById("btnPause"),
+    audioToggle: document.getElementById("audioToggle"),
+    overlay: document.getElementById("overlay"),
+    modalTitle: document.getElementById("modalTitle"),
+    modalDesc: document.getElementById("modalDesc"),
+    modalList: document.getElementById("modalList"),
+    btnStart: document.getElementById("btnStart"),
+    canvas: document.getElementById("telemetryCanvas")
+  };
+
+  function addLog(msg, cls) {
+    const div = document.createElement("div");
+    div.className = "log-line " + (cls || "sys");
+    const ts = new Date().toTimeString().slice(0, 8);
+    div.textContent = "[" + ts + "] " + msg;
+    els.log.insertBefore(div, els.log.firstChild);
+    while (els.log.children.length > 60) {
+      els.log.removeChild(els.log.lastChild);
+    }
+  }
+
+  function resetGame() {
+    state.running = true;
+    state.paused = false;
+    state.waveIdx = 0;
+    state.waveTimeLeft = WAVES[0].duration;
+    state.budget = 10000;
+    state.sla = 100.0;
+    state.score = 0;
+    state.loopsBroken = 0;
+    state.combo = 0;
+    state.clampCd = 0;
+    state.flushCd = 0;
+    state.spawnAcc = 0;
+    state.telemetry = [];
+    for (let i = 0; i < 90; i++) state.telemetry.push(8);
+    state.nodes = NODES_DEF.map(function (d) {
+      return {
+        id: d.id,
+        key: d.key,
+        name: d.name,
+        role: d.role,
+        depth: 8 + (d.id * 3),
+        rate: 0,
+        isolatedSec: 0,
+        infected: false,
+        tps: 120
+      };
+    });
+    els.log.innerHTML = "";
+    addLog("DRILL STARTED — Wave 1/6: " + WAVES[0].title, "sys");
+    els.overlay.classList.add("hidden");
+    renderNodes();
+    updateHud();
+  }
+
+  function buildNodeCards() {
+    els.grid.innerHTML = "";
+    NODES_DEF.forEach(function (d) {
+      const card = document.createElement("div");
+      card.className = "node";
+      card.id = "node-" + d.id;
+      card.innerHTML =
+        '<div class="node-head"><span class="hotkey">KEY ' + d.key + '</span><span class="node-state" id="ns-' + d.id + '">NOMINAL</span></div>' +
+        '<div class="node-name">' + d.name + '</div>' +
+        '<div class="node-role">' + d.role + '</div>' +
+        '<div class="bar-wrap"><div class="bar-fill" id="nb-' + d.id + '"></div></div>' +
+        '<div class="node-meta"><span id="nd-' + d.id + '">DEPTH: 8%</span><span id="nt-' + d.id + '">120 tok/s</span></div>';
+      card.addEventListener("click", function () { tripBreaker(d.id); });
+      els.grid.appendChild(card);
+    });
+  }
+
+  function tripBreaker(id) {
+    if (!state.running || state.paused) return;
+    const node = state.nodes[id];
+    if (!node) return;
+    if (node.isolatedSec > 0) {
+      addLog(node.name + " already isolated in cooldown.", "sys");
+      return;
+    }
+    if (node.depth >= 42 || node.infected) {
+      const bonus = Math.round(node.depth * 3.5) + state.combo * 25;
+      state.score += bonus;
+      state.loopsBroken += 1;
+      state.combo += 1;
+      node.depth = 6;
+      node.rate = 0;
+      node.infected = false;
+      node.isolatedSec = 2.2;
+      playTone(620 + state.combo * 28, 0.11, "triangle", 0.08);
+      addLog("BREAKER TRIPPED on " + node.name + " (+" + bonus + " pts, combo x" + state.combo + ")", "ok");
+    } else {
+      state.combo = 0;
+      state.sla = Math.max(0, state.sla - 1.2);
+      node.isolatedSec = 1.4;
+      playTone(210, 0.12, "sawtooth", 0.05);
+      addLog("FALSE TRIP on nominal " + node.name + " (-1.2% SLA, combo reset)", "warn");
+    }
+    renderNodes();
+    updateHud();
+  }
+
+  function triggerClamp() {
+    if (!state.running || state.paused || state.clampCd > 0) return;
+    state.clampCd = 8.0;
+    state.nodes.forEach(function (n) {
+      if (n.isolatedSec <= 0) {
+        n.depth = Math.max(5, n.depth - 26);
+        n.rate = Math.max(0, n.rate * 0.55);
+      }
+    });
+    playTone(480, 0.16, "sine", 0.07);
+    addLog("GLOBAL TOKEN CLAMP ACTIVE — All node loop depths reduced -26%.", "sys");
+    updateHud();
+  }
+
+  function triggerFlush() {
+    if (!state.running || state.paused || state.flushCd > 0) return;
+    state.flushCd = 12.0;
+    let cleared = 0;
+    state.nodes.forEach(function (n) {
+      if (n.infected) {
+        n.infected = false;
+        n.depth = Math.max(10, n.depth - 18);
+        cleared += 1;
+      }
+    });
+    state.score += cleared * 120;
+    playTone(760, 0.18, "triangle", 0.07);
+    addLog("RAG MEMORY FLUSHED — Cleared " + cleared + " cascade infections.", "ok");
+    updateHud();
+  }
+
+  function endGame(victory) {
+    state.running = false;
+    els.overlay.classList.remove("hidden");
+    const grade = state.score >= 4500 ? "S+ PRINCIPAL SAFETY ARCHITECT" :
+                  state.score >= 3000 ? "A SENIOR INCIDENT COMMANDER" :
+                  state.score >= 1800 ? "B FLEET SRE" : "C CONTAINMENT TRAINEE";
+    els.modalTitle.textContent = victory ? "FLEET CONTAINED — AUDIT PASSED!" : "RUNAWAY MELTDOWN — CONTAINMENT BREACHED";
+    els.modalDesc.textContent = victory
+      ? "All 6 multi-agent runaway waves neutralized with deterministic circuit breakers intact."
+      : "Unchecked recursive agent loops exhausted your production budget or breached the 50% Fleet SLA floor.";
+    els.modalList.innerHTML =
+      "<li><strong>Final Safety Grade:</strong> " + grade + "</li>" +
+      "<li><strong>Total Score:</strong> " + state.score.toLocaleString() + "</li>" +
+      "<li><strong>Loops Neutralized:</strong> " + state.loopsBroken + "</li>" +
+      "<li><strong>Remaining Token Budget:</strong> $" + Math.max(0, Math.round(state.budget)).toLocaleString() + "</li>" +
+      "<li><strong>Final Fleet SLA:</strong> " + state.sla.toFixed(1) + "%</li>";
+    els.btnStart.textContent = "RUN NEW CONTAINMENT DRILL";
+    playTone(victory ? 880 : 140, 0.35, victory ? "triangle" : "sawtooth", 0.09);
+  }
+
+  function renderNodes() {
+    state.nodes.forEach(function (n) {
+      const el = document.getElementById("node-" + n.id);
+      const st = document.getElementById("ns-" + n.id);
+      const bar = document.getElementById("nb-" + n.id);
+      const dep = document.getElementById("nd-" + n.id);
+      const tps = document.getElementById("nt-" + n.id);
+      if (!el) return;
+      el.className = "node";
+      if (n.isolatedSec > 0) {
+        el.classList.add("isolated");
+        st.textContent = "ISOLATED " + n.isolatedSec.toFixed(1) + "s";
+      } else if (n.depth >= 72 || n.infected) {
+        el.classList.add("crit");
+        st.textContent = n.infected ? "CASCADE!" : "CRITICAL";
+      } else if (n.depth >= 42) {
+        el.classList.add("warn");
+        st.textContent = "LOOP SPIKE";
+      } else {
+        st.textContent = "NOMINAL";
+      }
+      bar.style.width = Math.min(100, Math.max(4, n.depth)).toFixed(0) + "%";
+      dep.textContent = "DEPTH: " + Math.round(n.depth) + "%";
+      tps.textContent = Math.round(n.tps) + " tok/s";
+    });
+  }
+
+  function updateHud() {
+    const w = WAVES[state.waveIdx];
+    els.kpiWave.textContent = w.num + " / " + WAVES.length;
+    els.kpiBudget.textContent = "$" + Math.max(0, Math.round(state.budget)).toLocaleString();
+    els.kpiBudget.className = "val " + (state.budget > 4500 ? "green" : state.budget > 2000 ? "amber" : "red");
+    els.kpiSla.textContent = state.sla.toFixed(1) + "%";
+    els.kpiSla.className = "val " + (state.sla > 80 ? "cyan" : state.sla > 65 ? "amber" : "red");
+    els.kpiBroken.textContent = String(state.loopsBroken);
+    els.kpiScore.textContent = state.score.toLocaleString();
+    els.waveTimer.textContent = "WAVE " + w.num + " (" + w.title + ") — " + Math.max(0, state.waveTimeLeft).toFixed(1) + "s";
+
+    els.btnQuota.disabled = state.clampCd > 0;
+    els.btnQuota.textContent = state.clampCd > 0
+      ? "[Q] CLAMP CD (" + state.clampCd.toFixed(1) + "s)"
+      : "[Q] CLAMP TOKEN RATE (-25% DEPTH)";
+
+    els.btnSnapshot.disabled = state.flushCd > 0;
+    els.btnSnapshot.textContent = state.flushCd > 0
+      ? "[W] FLUSH CD (" + state.flushCd.toFixed(1) + "s)"
+      : "[W] FLUSH POISONED MEMORY";
+  }
+
+  function drawTelemetry() {
+    const ctx = els.canvas.getContext("2d");
+    const cw = els.canvas.width;
+    const ch = els.canvas.height;
+    ctx.fillStyle = "#070c16";
+    ctx.fillRect(0, 0, cw, ch);
+
+    ctx.strokeStyle = "#162640";
+    ctx.lineWidth = 1;
+    for (let y = 25; y < ch; y += 30) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(cw, y);
+      ctx.stroke();
+    }
+
+    // Threshold lines
+    const warnY = ch - (42 / 100) * (ch - 22) - 10;
+    const critY = ch - (72 / 100) * (ch - 22) - 10;
+    ctx.strokeStyle = "rgba(245, 185, 66, 0.35)";
+    ctx.beginPath(); ctx.moveTo(0, warnY); ctx.lineTo(cw, warnY); ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 77, 109, 0.4)";
+    ctx.beginPath(); ctx.moveTo(0, critY); ctx.lineTo(cw, critY); ctx.stroke();
+
+    // Plot telemetry waveform
+    ctx.strokeStyle = "#22e3d0";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    const len = state.telemetry.length;
+    for (let i = 0; i < len; i++) {
+      const x = (i / Math.max(1, len - 1)) * cw;
+      const v = state.telemetry[i];
+      const y = ch - (v / 100) * (ch - 22) - 10;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "#8ea6c9";
+    ctx.font = "11px monospace";
+    ctx.fillText("LIVE CLUSTER MAX RECURSION DEPTH (%)", 10, 16);
+    ctx.fillStyle = "#ff4d6d";
+    ctx.fillText("BREAKER CRITICAL >72%", cw - 155, 16);
+  }
+
+  let lastTs = 0;
+  function tick(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.running && !state.paused) {
+      const wave = WAVES[state.waveIdx];
+      state.waveTimeLeft -= dt;
+      state.clampCd = Math.max(0, state.clampCd - dt);
+      state.flushCd = Math.max(0, state.flushCd - dt);
+
+      state.spawnAcc += dt * wave.spawnRate;
+      if (state.spawnAcc >= 1.0) {
+        state.spawnAcc -= 1.0;
+        const candidates = state.nodes.filter(function (n) { return n.isolatedSec <= 0; });
+        if (candidates.length > 0) {
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          pick.rate = Math.max(pick.rate, wave.growth * (0.85 + Math.random() * 0.45));
+          if (Math.random() < wave.cascadeChance) {
+            pick.infected = true;
+            addLog("ALERT: Cascade prompt loop injected into " + pick.name + "!", "warn");
+          }
+        }
+      }
+
+      let maxDepth = 0;
+      state.nodes.forEach(function (n) {
+        if (n.isolatedSec > 0) {
+          n.isolatedSec = Math.max(0, n.isolatedSec - dt);
+          n.tps = 0;
+          return;
+        }
+        const mult = n.infected ? 1.42 : 1.0;
+        n.depth += n.rate * mult * dt;
+        n.depth = Math.max(6, n.depth);
+        n.tps = 110 + n.depth * 38;
+        if (n.depth > maxDepth) maxDepth = n.depth;
+
+        if (n.depth > 45) {
+          state.budget -= (n.depth * 1.45) * dt;
+        }
+        if (n.depth >= 100) {
+          // Runaway explosion!
+          n.depth = 34;
+          n.rate = wave.growth * 0.6;
+          state.budget -= 680;
+          state.sla = Math.max(0, state.sla - 8.5);
+          state.combo = 0;
+          playTone(135, 0.25, "sawtooth", 0.1);
+          addLog("RUNAWAY BREACH on " + n.name + "! -$680 token burn, -8.5% SLA!", "crit");
+          // Spread to neighbor
+          const nb = state.nodes[(n.id + 1) % state.nodes.length];
+          if (nb && nb.isolatedSec <= 0) {
+            nb.infected = true;
+            nb.depth = Math.min(92, nb.depth + 22);
+          }
+        }
+      });
+
+      state.telemetry.push(Math.min(100, maxDepth));
+      if (state.telemetry.length > 90) state.telemetry.shift();
+
+      if (state.budget <= 0 || state.sla < 50.0) {
+        endGame(false);
+      } else if (state.waveTimeLeft <= 0) {
+        state.score += 450 + Math.round(state.sla * 4);
+        if (state.waveIdx + 1 >= WAVES.length) {
+          endGame(true);
+        } else {
+          state.waveIdx += 1;
+          const nw = WAVES[state.waveIdx];
+          state.waveTimeLeft = nw.duration;
+          state.budget = Math.min(10000, state.budget + 650);
+          playTone(540, 0.2, "triangle", 0.08);
+          addLog("WAVE CLEARED! Advancing to Wave " + nw.num + "/6: " + nw.title + " (+$650 budget refill)", "ok");
+        }
+      }
+
+      renderNodes();
+      updateHud();
+      drawTelemetry();
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key >= "1" && e.key <= "6") {
+      tripBreaker(Number(e.key) - 1);
+    } else if (e.key === "q" || e.key === "Q") {
+      triggerClamp();
+    } else if (e.key === "w" || e.key === "W") {
+      triggerFlush();
+    } else if (e.code === "Space") {
+      e.preventDefault();
+      if (state.running) {
+        state.paused = !state.paused;
+        addLog(state.paused ? "SIMULATION PAUSED." : "SIMULATION RESUMED.", "sys");
+      }
+    }
+  });
+
+  els.btnQuota.addEventListener("click", triggerClamp);
+  els.btnSnapshot.addEventListener("click", triggerFlush);
+  els.btnPause.addEventListener("click", function () {
+    if (state.running) {
+      state.paused = !state.paused;
+      addLog(state.paused ? "SIMULATION PAUSED." : "SIMULATION RESUMED.", "sys");
+    }
+  });
+  els.audioToggle.addEventListener("click", function () {
+    state.sfx = !state.sfx;
+    els.audioToggle.textContent = state.sfx ? "SFX: ON" : "SFX: OFF";
+  });
+  els.btnStart.addEventListener("click", resetGame);
+
+  buildNodeCards();
+  window.requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
