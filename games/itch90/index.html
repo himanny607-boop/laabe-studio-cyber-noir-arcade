@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG-SHIELD 2027: Vector DB & Zero-Trust IAM Blast-Radius Defender</title>
+<style>
+  :root {
+    --bg: #08111f;
+    --panel: #101e34;
+    --border: #25406b;
+    --accent: #38bdf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --text: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+  h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+  .sub { font-size: 0.82rem; color: #94a3b8; margin-top: 4px; }
+  .hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .stat .k { font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; }
+  .stat .v { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card h2 { margin: 0 0 10px 0; font-size: 1rem; color: #bae6fd; }
+  .incident { border: 1px solid #334e7d; background: #0b1628; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; margin-right: 6px; }
+  .b-iam { background: #3b1d2e; color: #fda4af; }
+  .b-rag { background: #143642; color: #67e8f9; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button { cursor: pointer; border: 1px solid var(--border); background: #172b4a; color: var(--text); padding: 8px 12px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; }
+  button:hover { border-color: var(--accent); background: #1e3860; }
+  button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; max-height: 240px; overflow-y: auto; background: #060d18; border: 1px solid #1e3354; border-radius: 6px; padding: 10px; line-height: 1.45; }
+  .upgrade { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #1e3354; }
+  .upgrade:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>RAG-SHIELD 2027: Vector DB & Zero-Trust IAM Blast-Radius Defender</h1>
+      <div class="sub">ITCH90 (90th Edition) | Wave-97 LS-235 & LS-236 Companion Sim | 100% Offline HTML5</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="primary" id="btnNextWave">Dispatch Wave</button>
+      <button id="btnReset">Reset Shift</button>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="k">Wave / Shift</div><div class="v" id="hudWave">1 / 6</div></div>
+    <div class="stat"><div class="k">Security Posture</div><div class="v" id="hudHp" style="color:var(--ok);">100%</div></div>
+    <div class="stat"><div class="k">FinOps Budget</div><div class="v" id="hudCash" style="color:var(--warn);">$1,200</div></div>
+    <div class="stat"><div class="k">Blast Radius Risk</div><div class="v" id="hudRisk" style="color:var(--accent);">12%</div></div>
+    <div class="stat"><div class="k">Score</div><div class="v" id="hudScore">0</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Active IAM Drift & Vector DB Incidents</h2>
+      <div id="incidentList"></div>
+      <h2 style="margin-top:14px;">Telemetry & Audit Log</h2>
+      <div class="log" id="auditLog"></div>
+    </div>
+
+    <div class="card">
+      <h2>Zero-Trust & Vector FinOps Controls</h2>
+      <div id="upgradeList"></div>
+      <div style="margin-top:14px;font-size:0.8rem;color:#94a3b8;line-height:1.5;">
+        <strong>Field Doctrine (s90_iam_rag_guard90.py):</strong><br>
+        1. Replace wildcard <code>iam:*</code> & long-lived keys with OIDC STS.<br>
+        2. Enforce HMAC tenant namespace isolation on HNSW shards.<br>
+        3. Apply SQ8/PQ quantization to cut Vector RAM spend by 62%.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const SCENARIOS = [
+    {
+      domain: "IAM",
+      title: "Wildcard iam:* Policy Drift in Prod Lambda",
+      detail: "Terraform drift introduced Action: 'iam:*' with Resource: '*' on a public-facing RAG worker role.",
+      correct: "strip_wildcard",
+      options: [
+        { id: "strip_wildcard", label: "Scope to Least-Privilege + OIDC STS" },
+        { id: "ignore_drift", label: "Suppress Alert for 7 Days" },
+        { id: "add_ram", label: "Double Vector Index Replicas" }
+      ],
+      reward: 320,
+      damage: 22
+    },
+    {
+      domain: "RAG",
+      title: "Cross-Tenant Vector Embedding Leak",
+      detail: "Semantic query omitted tenant_id pre-filter; HNSW nearest-neighbor returned Tenant-B PII chunks.",
+      correct: "enforce_namespace",
+      options: [
+        { id: "enforce_namespace", label: "Enforce Mandatory Tenant Pre-Filter + HMAC Key" },
+        { id: "flush_cache", label: "Flush Redis Once Without Policy" },
+        { id: "raise_topk", label: "Increase top_k from 10 to 80" }
+      ],
+      reward: 350,
+      damage: 26
+    },
+    {
+      domain: "RAG",
+      title: "Unquantized FP32 HNSW Memory Spike ($4.8k/hr)",
+      detail: "180M 1536-dim FP32 vectors saturated GPU/RAM nodes; cold shards are idling in hot memory.",
+      correct: "quantize_sq8",
+      options: [
+        { id: "quantize_sq8", label: "Enable SQ8 Quantization + Cold S3 Tiering" },
+        { id: "scale_nodes", label: "Provision 16x More p4d Nodes" },
+        { id: "drop_auth", label: "Disable Metadata Index Check" }
+      ],
+      reward: 340,
+      damage: 18
+    },
+    {
+      domain: "IAM",
+      title: "Stale 180-Day Static IAM Access Key",
+      detail: "Legacy ETL pipeline still authenticates with AKIA static secrets instead of ephemeral workload identity.",
+      correct: "rotate_oidc",
+      options: [
+        { id: "rotate_oidc", label: "Migrate to Ephemeral OIDC Federation (<15m TTL)" },
+        { id: "mask_log", label: "Hide Key ID from CloudTrail" },
+        { id: "open_sg", label: "Allow 0.0.0.0/0 on Vector Port" }
+      ],
+      reward: 300,
+      damage: 20
+    },
+    {
+      domain: "IAM",
+      title: "Cross-Account AssumeRole Without ExternalId",
+      detail: "Partner analytics role permits AssumeRole without sts:ExternalId or MFA boundary condition.",
+      correct: "bind_external_id",
+      options: [
+        { id: "bind_external_id", label: "Enforce sts:ExternalId + Permission Boundary" },
+        { id: "grant_admin", label: "Attach AdministratorAccess Temporarily" },
+        { id: "disable_waf", label: "Bypass API Gateway Authorizer" }
+      ],
+      reward: 330,
+      damage: 24
+    },
+    {
+      domain: "RAG",
+      title: "Unbounded Reranker Fan-Out Timeout Storm",
+      detail: "Client sent top_k=500 across 14 unsharded collections, stalling P99 retrieval past 9.4s.",
+      correct: "cap_topk",
+      options: [
+        { id: "cap_topk", label: "Enforce top_k<=24 Cap + Token Bucket Circuit Breaker" },
+        { id: "retry_infinite", label: "Add Infinite Client Retries" },
+        { id: "bypass_rbac", label: "Skip Document ACL Verification" }
+      ],
+      reward: 310,
+      damage: 19
+    }
+  ];
+
+  const UPGRADES = [
+    { id: "oidc", name: "OIDC Short-Lived Token Mesh", cost: 400, bonus: "+15% Risk Reduction", bought: false },
+    { id: "sq8", name: "HNSW SQ8 + Tiered S3 Offload", cost: 450, bonus: "+$180 FinOps Bonus/Wave", bought: false },
+    { id: "opa", name: "OPA Pre-Query Tenant ACL Gate", cost: 500, bonus: "-50% Incident Blast Damage", bought: false }
+  ];
+
+  let state = {};
+
+  function init() {
+    state = {
+      wave: 1,
+      maxWaves: 6,
+      hp: 100,
+      cash: 1200,
+      risk: 12,
+      score: 0,
+      active: [],
+      upgrades: UPGRADES.map(u => Object.assign({}, u, { bought: false })),
+      over: false
+    };
+    document.getElementById("auditLog").innerHTML = "";
+    logLine("Shift initialized. Dispatch Wave 1 to triage IAM drift & Vector DB telemetry.");
+    spawnWave();
+    render();
+  }
+
+  function logLine(msg) {
+    const el = document.getElementById("auditLog");
+    const row = document.createElement("div");
+    row.textContent = "[W" + state.wave + "] " + msg;
+    el.prepend(row);
+  }
+
+  function spawnWave() {
+    state.active = [];
+    const idxA = (state.wave - 1) % SCENARIOS.length;
+    const idxB = (state.wave + 2) % SCENARIOS.length;
+    state.active.push(Object.assign({ uid: state.wave + "-A", resolved: false }, SCENARIOS[idxA]));
+    state.active.push(Object.assign({ uid: state.wave + "-B", resolved: false }, SCENARIOS[idxB]));
+  }
+
+  function resolveIncident(uid, choiceId) {
+    if (state.over) return;
+    const item = state.active.find(x => x.uid === uid);
+    if (!item || item.resolved) return;
+    item.resolved = true;
+
+    const opaBought = state.upgrades.find(u => u.id === "opa").bought;
+    const oidcBought = state.upgrades.find(u => u.id === "oidc").bought;
+    const sq8Bought = state.upgrades.find(u => u.id === "sq8").bought;
+
+    if (choiceId === item.correct) {
+      const bonus = sq8Bought ? 90 : 0;
+      state.cash += item.reward + bonus;
+      state.score += 250 + state.wave * 40;
+      state.risk = Math.max(4, state.risk - (oidcBought ? 8 : 4));
+      logLine("MITIGATED: " + item.title + " (+$" + (item.reward + bonus) + ")");
+    } else {
+      const dmg = opaBought ? Math.ceil(item.damage * 0.5) : item.damage;
+      state.hp = Math.max(0, state.hp - dmg);
+      state.risk = Math.min(99, state.risk + 14);
+      logLine("BREACH IMPACT: Wrong mitigation on '" + item.title + "' (-" + dmg + "% Posture)");
+    }
+    if (state.hp <= 0) {
+      state.over = true;
+      logLine("CRITICAL FAILURE: Security Posture reached 0%. Reset Shift to retry.");
+    }
+    render();
+  }
+
+  function buyUpgrade(id) {
+    if (state.over) return;
+    const u = state.upgrades.find(x => x.id === id);
+    if (!u || u.bought || state.cash < u.cost) return;
+    state.cash -= u.cost;
+    u.bought = true;
+    state.score += 180;
+    if (id === "oidc") state.risk = Math.max(2, state.risk - 15);
+    logLine("DEPLOYED CONTROL: " + u.name);
+    render();
+  }
+
+  function nextWave() {
+    if (state.over) return;
+    const pending = state.active.filter(x => !x.resolved);
+    if (pending.length > 0) {
+      logLine("Resolve all active wave incidents before dispatching the next wave.");
+      return;
+    }
+    if (state.wave >= state.maxWaves) {
+      state.over = true;
+      state.score += state.hp * 15;
+      logLine("VICTORY: All 6 Zero-Trust & Vector FinOps waves secured! Final Score: " + state.score);
+      render();
+      return;
+    }
+    state.wave += 1;
+    spawnWave();
+    logLine("Wave " + state.wave + " telemetry arrived.");
+    render();
+  }
+
+  function render() {
+    document.getElementById("hudWave").textContent = state.wave + " / " + state.maxWaves;
+    document.getElementById("hudHp").textContent = state.hp + "%";
+    document.getElementById("hudCash").textContent = "$" + state.cash.toLocaleString();
+    document.getElementById("hudRisk").textContent = state.risk + "%";
+    document.getElementById("hudScore").textContent = state.score.toLocaleString();
+
+    const incEl = document.getElementById("incidentList");
+    incEl.innerHTML = "";
+    state.active.forEach(item => {
+      const box = document.createElement("div");
+      box.className = "incident";
+      const badgeCls = item.domain === "IAM" ? "b-iam" : "b-rag";
+      box.innerHTML =
+        '<div><span class="badge ' + badgeCls + '">' + item.domain + '</span><strong>' + item.title + '</strong></div>' +
+        '<div style="font-size:0.84rem;color:#cbd5e1;margin-top:6px;">' + item.detail + '</div>';
+      const act = document.createElement("div");
+      act.className = "actions";
+      item.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.textContent = opt.label;
+        btn.disabled = item.resolved || state.over;
+        btn.addEventListener("click", () => resolveIncident(item.uid, opt.id));
+        act.appendChild(btn);
+      });
+      box.appendChild(act);
+      incEl.appendChild(box);
+    });
+
+    const upgEl = document.getElementById("upgradeList");
+    upgEl.innerHTML = "";
+    state.upgrades.forEach(u => {
+      const row = document.createElement("div");
+      row.className = "upgrade";
+      row.innerHTML =
+        '<div><strong>' + u.name + '</strong><div style="font-size:0.76rem;color:#94a3b8;">' + u.bonus + '</div></div>';
+      const btn = document.createElement("button");
+      btn.textContent = u.bought ? "Active" : "$" + u.cost;
+      btn.disabled = u.bought || state.cash < u.cost || state.over;
+      btn.addEventListener("click", () => buyUpgrade(u.id));
+      row.appendChild(btn);
+      upgEl.appendChild(row);
+    });
+
+    const nw = document.getElementById("btnNextWave");
+    nw.textContent = state.wave >= state.maxWaves ? "Complete Shift" : "Dispatch Wave " + (state.wave + 1);
+    nw.disabled = state.over;
+  }
+
+  document.getElementById("btnNextWave").addEventListener("click", nextWave);
+  document.getElementById("btnReset").addEventListener("click", init);
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 89,
+  "totalGames": 90,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -983,6 +983,17 @@
       "url": "games/itch89/index.html",
       "cover": "games/itch89/cover.png",
       "sizeKb": 12.0
+    },
+    {
+      "num": 90,
+      "code": "ITCH90",
+      "slug": "itch90",
+      "title": "RAG-SHIELD 2027: Vector DB & Zero-Trust IAM Blast-Radius Defender",
+      "category": "SecOps & Supply Chain",
+      "tagline": "ITCH90 (90th Edition) | Wave-97 LS-235 & LS-236 Companion Sim | 100% Offline HTML5",
+      "url": "games/itch90/index.html",
+      "cover": "games/itch90/cover.png",
+      "sizeKb": 13.6
     }
   ]
 }
