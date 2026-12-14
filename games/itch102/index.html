@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>SANDBOX-ZERO 2027: AI Agent SSRF & Cloud Snapshot Defense Sim</title>
+  <style>
+    body{margin:0;background:#0a111f;color:#e6f1ff;font-family:system-ui,-apple-system,sans-serif;padding:24px}
+    .wrap{max-width:920px;margin:0 auto} h1{color:#66d9ff;margin:0 0 8px}
+    #hud{background:#122038;border:1px solid #2b548a;padding:12px 16px;border-radius:8px;margin:14px 0;font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+    .card{background:#13233d;border:1px solid #3c6ea8;border-radius:10px;padding:14px}
+    .card.safe{border-color:#34d399;background:#0f2b26}
+    button{background:#2563eb;color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600}
+    button:disabled{background:#10b981;cursor:default}
+    .promo{margin-top:18px;font-size:13px;color:#93c5fd;border-top:1px solid #1e3a5f;padding-top:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>SANDBOX-ZERO 2027: AI Agent SSRF & Cloud Snapshot Defense Sim</h1>
+    <p>Zero-CDN Tactical Simulator | Block AI Agent SSRF Pivots &amp; Quarantine Exposed Cloud Snapshots.</p>
+    <div id="hud">Loading telemetry...</div>
+    <div id="targets" class="grid"></div>
+    <p id="status"></p>
+    <div class="promo">Wave-109 Cross-Promo: LS-271 &amp; LS-272 Official Store + Whop/Stripe Guardrail Packs | Laabe Studio / QuanTong Master Inc</div>
+  </div>
+  <script>
+(() => {
+  const NODES = [
+    { id: "imds", name: "169.254.169.254 IMDSv1", risk: 45, kind: "SSRF", hint: "Enforce IMDSv2 hop-limit=1 & egress deny" },
+    { id: "snap", name: "Public Unencrypted EBS Snapshot", risk: 40, kind: "SNAPSHOT", hint: "Encrypt with KMS CMK & revoke public createVolumePermission" },
+    { id: "tool", name: "Agent Shell Tool -> Host Unix Socket", risk: 50, kind: "SANDBOX", hint: "Mount read-only rootfs + drop CAP_NET_RAW + seccomp" },
+    { id: "orphan", name: "940 Orphaned Pre-Prod Snapshots", risk: 25, kind: "FINOPS", hint: "Apply 14-day DLM retention + archive cold blocks" }
+  ];
+  let budget = 100, risk = 100, wave = 1, mitigated = new Set();
+  const el = (id) => document.getElementById(id);
+  function render() {
+    const list = el("targets");
+    if (!list) return;
+    list.innerHTML = "";
+    NODES.forEach((n) => {
+      const done = mitigated.has(n.id);
+      const card = document.createElement("div");
+      card.className = "card" + (done ? " safe" : "");
+      card.innerHTML = `<strong>[${n.kind}] ${n.name}</strong><p>${n.hint}</p>` +
+        `<button data-id="${n.id}" ${done ? "disabled" : ""}>${done ? "HARDENED" : "DEPLOY PATCH (-20 CPU)"}</button>`;
+      list.appendChild(card);
+    });
+    el("hud").textContent = `WAVE ${wave} | BUDGET ${budget} | RISK ${risk}% | MITIGATED ${mitigated.size}/${NODES.length}`;
+  }
+  function onClick(ev) {
+    const id = ev.target && ev.target.getAttribute("data-id");
+    if (!id || mitigated.has(id) || budget < 20) return;
+    const node = NODES.find((x) => x.id === id);
+    if (!node) return;
+    budget -= 20;
+    risk = Math.max(0, risk - node.risk);
+    mitigated.add(id);
+    if (mitigated.size === NODES.length) {
+      el("status").textContent = "ZERO-TRUST LOCKDOWN ACHIEVED! Ready for Wave-109 LS-271 / LS-272 Production Guardrails.";
+    }
+    render();
+  }
+  if (typeof document !== "undefined") {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.addEventListener("click", onClick);
+      render();
+    });
+  }
+})();
+  </script>
+</body>
+</html>
