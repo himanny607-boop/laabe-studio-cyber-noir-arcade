@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 83,
+  "totalGames": 84,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -917,6 +917,17 @@
       "url": "games/itch83/index.html",
       "cover": "games/itch83/cover.png",
       "sizeKb": 30.4
+    },
+    {
+      "num": 84,
+      "code": "ITCH84",
+      "slug": "itch84",
+      "title": "SPIFFE MTLS MESH GUARD 2027 — Zero-Trust Cert & Enterprise RAG Isolation Sim",
+      "category": "Cloud & K8s",
+      "tagline": "Offline Zero-Trust Service Mesh, SPIFFE/SPIRE SVID mTLS & Multi-Tenant Enterprise RAG Isolation sim — defend a 4-stage Zero-Trust Service Mesh & RAG Pipeline (SPIFFE SVID X.509 Gate, Strict mTLS Handshake, L7 Authz Policy Gate & RAG Tenant Vector Shield) across 5 escalating waves to stop rogue trust domains, PERMISSIVE plaintext drift, east-west lateral movement & cross-tenant vector retrieval leaks (zero CDN).",
+      "url": "games/itch84/index.html",
+      "cover": "games/itch84/cover.png",
+      "sizeKb": 27.1
     }
   ]
 }

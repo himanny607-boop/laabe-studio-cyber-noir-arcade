@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPIFFE MTLS MESH GUARD 2027 — Zero-Trust Cert &amp; Enterprise RAG Isolation Sim</title>
+<style>
+  :root {
+    --bg: #070c15;
+    --panel: #0f1728;
+    --panel2: #162238;
+    --border: #273c5f;
+    --cyan: #22d3ee;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --violet: #a78bfa;
+    --rose: #fb7185;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #142544 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(15, 23, 40, 0.96);
+    border-bottom: 2px solid var(--emerald);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    color: #06101c;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.05em; color: #f0fdfa; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-cyan { color: var(--cyan); }
+  .c-vio { color: var(--violet); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--emerald);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #meshCanvas {
+    width: 100%;
+    height: 360px;
+    background: #050912;
+    border: 1px solid #1f3554;
+    border-radius: 10px;
+    display: block;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gate-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .gate-btn.active {
+    border-color: var(--emerald);
+    background: rgba(52, 211, 153, 0.12);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.18);
+  }
+  .gate-btn .gt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .gate-btn .gt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm:hover { border-color: var(--emerald); color: var(--emerald); }
+  .inspector {
+    background: #060d18;
+    border: 1px solid var(--emerald);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 226px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .evt-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--cyan); font-weight: 700; }
+  .evt-body { font-size: 12px; line-height: 1.55; color: #f1f5f9; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #132238;
+    color: var(--cyan);
+  }
+  .chip.danger { border-color: var(--rose); color: var(--rose); background: rgba(251, 113, 133, 0.15); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.15); }
+  .chip.ok { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.15); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act-btn {
+    padding: 12px 8px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: transform 0.1s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-allow { background: var(--emerald); color: #05261a; }
+  .btn-mitigate { background: var(--amber); color: #261603; }
+  .btn-block { background: var(--rose); color: #ffffff; }
+  .log-box {
+    background: #060a13;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    height: 196px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .log-ok { color: var(--emerald); }
+  .log-bad { color: var(--rose); }
+  .log-info { color: var(--cyan); }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 18, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--emerald);
+    border-radius: 14px;
+    max-width: 520px;
+    width: 100%;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal h2 { color: var(--emerald); font-size: 20px; }
+  .modal p { font-size: 13px; color: var(--text); line-height: 1.55; }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="badge">ITCH84 · ZERO-TRUST SIM</div>
+    <h1>SPIFFE MTLS MESH GUARD 2027 — Zero-Trust Cert &amp; RAG Isolation</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">WAVE<span id="hudWave" class="c-cyan">1 / 5</span></div>
+    <div class="metric">ZERO-TRUST<span id="hudTrust" class="c-ok">100%</span></div>
+    <div class="metric">RAG ISOLATION<span id="hudIso" class="c-vio">100%</span></div>
+    <div class="metric">SCORE<span id="hudScore" class="c-warn">0</span></div>
+    <div class="metric">STREAK<span id="hudStreak" class="c-ok">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>4-STAGE SPIFFE SVID · STRICT mTLS · ENTERPRISE RAG ISOLATION MESH</span>
+      <span id="waveLabel" class="c-warn">WAVE 1: SVID ISSUANCE &amp; MTLS BASELINE</span>
+    </div>
+    <canvas id="meshCanvas" width="840" height="360"></canvas>
+
+    <div class="gate-grid" id="gateGrid"></div>
+
+    <div class="toolbar">
+      <button class="btn-sm" id="btnPause">PAUSE [SPACE]</button>
+      <button class="btn-sm" id="btnSpeed">SPEED: 1.0x</button>
+      <button class="btn-sm" id="btnAudio">AUDIO: ON</button>
+      <button class="btn-sm" id="btnReset">RESTART [R]</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE WORKLOAD HANDSHAKE &amp; RAG QUERY INSPECTOR</span>
+      <span id="queueCount" class="c-cyan">QUEUE: 0</span>
+    </div>
+
+    <div class="inspector">
+      <div class="evt-hdr">
+        <span id="evtId">AWAITING HANDSHAKE...</span>
+        <span id="evtGate">GATE: --</span>
+      </div>
+      <div class="evt-body" id="evtBody">Toggle Zero-Trust Mesh Gates [1-4] and classify each incoming SPIFFE X.509 handshake or Enterprise RAG vector query:
+[A] ALLOW       — Valid short-lived SVID, STRICT mTLS &amp; tenant-scoped RAG filter
+[S] ROTATE/CAP  — Expiring SVID, permissive downgrade, or missing ACL re-bind
+[D] REVOKE/DROP — Forged trust-domain, plaintext downgrade, or cross-tenant RAG leak</div>
+      <div class="chips" id="evtChips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn btn-allow" id="btnAllow">ALLOW [A]</button>
+      <button class="act-btn btn-mitigate" id="btnMitigate">ROTATE/CAP [S]</button>
+      <button class="act-btn btn-block" id="btnBlock">REVOKE/DROP [D]</button>
+    </div>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>MESH AUDIT &amp; TENANT ISOLATION LOG</span>
+      <span class="c-ok">ZERO-CDN · OFFLINE</span>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </section>
+</main>
+
+<div class="overlay" id="endOverlay">
+  <div class="modal">
+    <h2 id="endTitle">ZERO-TRUST MESH CERTIFIED</h2>
+    <p id="endSummary"></p>
+    <button class="act-btn btn-allow" id="btnPlayAgain">RUN NEW AUDIT SHIFT [R]</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const GATES = [
+    { id: 0, key: "1", name: "SPIFFE SVID X.509 GATE", desc: "Validates spiffe:// trust-domain URI, <=1h TTL & SPIRE attestation", color: "#22d3ee", active: true },
+    { id: 1, key: "2", name: "STRICT mTLS HANDSHAKE", desc: "Enforces TLS 1.3 peer certs, disables PERMISSIVE plaintext fallback", color: "#34d399", active: true },
+    { id: 2, key: "3", name: "L7 AUTHZ POLICY GATE", desc: "Binds caller SPIFFE ID to allowed HTTP verb/path with zero wildcard", color: "#fbbf24", active: true },
+    { id: 3, key: "4", name: "RAG TENANT VECTOR SHIELD", desc: "Enforces signed tenant_id metadata filter & document ACL on retrieval", color: "#a78bfa", active: true }
+  ];
+
+  const WAVES = [
+    { name: "WAVE 1: SVID ISSUANCE & MTLS BASELINE", count: 5, spawnMs: 2400 },
+    { name: "WAVE 2: CERT ROTATION & PERMISSIVE DRIFT", count: 6, spawnMs: 2150 },
+    { name: "WAVE 3: TRUST-DOMAIN SPOOF & L7 LATERAL MOVE", count: 6, spawnMs: 1950 },
+    { name: "WAVE 4: CROSS-TENANT RAG VECTOR POISONING", count: 7, spawnMs: 1800 },
+    { name: "WAVE 5: ZERO-TRUST MESH + RAG BLITZ", count: 8, spawnMs: 1650 }
+  ];
+
+  const SCENARIOS = [
+    {
+      gateIdx: 0, expected: "ALLOW",
+      route: "spiffe://prod.quantong/ns/billing/sa/ledger -> payment-svc",
+      detail: "X.509 SVID verified against SPIRE trust bundle.\nTTL: 42m remaining (max 60m) | Key: ECDSA P-256 | Attestation: k8s_psat PASS.",
+      chips: [["SVID_VALID", "ok"], ["TTL_42M", "ok"], ["K8S_PSAT_OK", "ok"]]
+    },
+    {
+      gateIdx: 0, expected: "MITIGATE",
+      route: "spiffe://prod.quantong/ns/search/sa/indexer -> embed-api",
+      detail: "Workload X.509 SVID expires in 4 minutes; SDS hot-rotation delayed by sidecar jitter.\nTrigger immediate SPIRE Workload API SVID rotation before handshake drop.",
+      chips: [["SVID_TTL_4M", "warn"], ["SDS_ROTATE_DUE", "warn"]]
+    },
+    {
+      gateIdx: 0, expected: "BLOCK",
+      route: "spiffe://rogue-dev.ext/ns/default/sa/admin -> vault-signer",
+      detail: "Unfederated trust-domain 'rogue-dev.ext' presenting self-signed SAN URI.\nNot present in SPIRE federated trust bundle. Potential workload impersonation.",
+      chips: [["ROGUE_TRUST_DOMAIN", "danger"], ["UNVERIFIED_SVID", "danger"]]
+    },
+    {
+      gateIdx: 1, expected: "ALLOW",
+      route: "edge-envoy -> rag-orchestrator (TLS 1.3 STRICT)",
+      detail: "Mutual TLS 1.3 handshake completed with AEAD AES-256-GCM.\nClient + Server SAN URIs matched; PeerAuthentication mode = STRICT.",
+      chips: [["MTLS_STRICT", "ok"], ["TLS_1_3_AEAD", "ok"]]
+    },
+    {
+      gateIdx: 1, expected: "MITIGATE",
+      route: "legacy-cron -> reporting-svc (PERMISSIVE MODE)",
+      detail: "Namespace PeerAuthentication drifted to PERMISSIVE, permitting fallback cleartext.\nEnforce STRICT mTLS policy & inject Envoy sidecar before next cron window.",
+      chips: [["PERMISSIVE_DRIFT", "warn"], ["PLAINTEXT_RISK", "warn"]]
+    },
+    {
+      gateIdx: 1, expected: "BLOCK",
+      route: "compromised-pod -> db-proxy (PLAINTEXT DOWNGRADE)",
+      detail: "Attempted cleartext TCP bypass on port 5432 without client X.509 certificate.\nTLS 1.0/1.1 downgrade probe detected inside east-west mesh segment.",
+      chips: [["CLEARTEXT_BYPASS", "danger"], ["NO_CLIENT_CERT", "danger"]]
+    },
+    {
+      gateIdx: 2, expected: "ALLOW",
+      route: "spiffe://prod.quantong/ns/rag/sa/retriever -> POST /v2/vectors/query",
+      detail: "L7 AuthorizationPolicy exact-matches principal, path '/v2/vectors/query' & method POST.\nDefault-deny mesh posture active; no wildcard principals.",
+      chips: [["L7_POLICY_MATCH", "ok"], ["LEAST_PRIVILEGE", "ok"]]
+    },
+    {
+      gateIdx: 2, expected: "MITIGATE",
+      route: "spiffe://prod.quantong/ns/analytics/sa/bi -> GET /v2/metrics/*",
+      detail: "AuthorizationPolicy uses overly broad namespace wildcard 'principals: [\"*\"]'.\nScope down L7 policy to explicit BI service account SPIFFE ID.",
+      chips: [["WILDCARD_PRINCIPAL", "warn"], ["SCOPE_TIGHTEN", "warn"]]
+    },
+    {
+      gateIdx: 2, expected: "BLOCK",
+      route: "spiffe://prod.quantong/ns/web/sa/frontend -> DELETE /v2/admin/keys",
+      detail: "East-west lateral movement attempt! Public frontend pod calling internal key-rotation DELETE endpoint.\nExplicit deny triggered under Zero-Trust L7 AuthorizationPolicy.",
+      chips: [["LATERAL_MOVEMENT", "danger"], ["ADMIN_API_DENY", "danger"]]
+    },
+    {
+      gateIdx: 3, expected: "ALLOW",
+      route: "tenant_acme (JWT+SVID) -> vector-db [filter: tenant_id=='acme']",
+      detail: "Pre-retrieval metadata filter cryptographically bound to verified JWT tenant claim.\nPost-retrieval chunk ACL check passed; 0 cross-tenant chunks returned.",
+      chips: [["TENANT_FILTER_OK", "ok"], ["DOC_ACL_VERIFIED", "ok"]]
+    },
+    {
+      gateIdx: 3, expected: "MITIGATE",
+      route: "tenant_beta -> vector-db (STALE ACL CACHE 90m)",
+      detail: "Revoked user group still cached in RAG retrieval ACL layer beyond 15m TTL.\nForce ACL cache purge & re-evaluate document permissions before LLM synthesis.",
+      chips: [["STALE_RAG_ACL", "warn"], ["FORCE_REBIND", "warn"]]
+    },
+    {
+      gateIdx: 3, expected: "BLOCK",
+      route: "tenant_guest -> vector-db (PROMPT INJECTED tenant_id='*')",
+      detail: "Indirect prompt injection attempting to strip tenant_id metadata filter and read Tenant-Alpha M&A chunks.\nAlso triggers cross-tenant semantic cache collision guard!",
+      chips: [["CROSS_TENANT_LEAK", "danger"], ["RAG_FILTER_BYPASS", "danger"]]
+    }
+  ];
+
+  const canvas = document.getElementById("meshCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const state = {
+    waveIdx: 0,
+    spawnedInWave: 0,
+    resolvedInWave: 0,
+    trust: 100,
+    isolation: 100,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    correct: 0,
+    total: 0,
+    evtSeq: 0,
+    paused: false,
+    speed: 1.0,
+    audioOn: true,
+    gameOver: false,
+    queue: [],
+    packets: [],
+    lastSpawn: 0,
+    lastTick: performance.now()
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function addLog(msg, cls) {
+    const box = document.getElementById("logBox");
+    const div = document.createElement("div");
+    div.className = cls || "log-info";
+    div.textContent = msg;
+    box.insertBefore(div, box.firstChild);
+    while (box.children.length > 40) box.removeChild(box.lastChild);
+  }
+
+  function renderGates() {
+    const grid = document.getElementById("gateGrid");
+    grid.innerHTML = "";
+    GATES.forEach(function (g) {
+      const btn = document.createElement("button");
+      btn.className = "gate-btn" + (g.active ? " active" : "");
+      btn.innerHTML =
+        "<div class='gt-top'><span>[" + g.key + "] " + g.name + "</span><span style='color:" +
+        (g.active ? "#34d399" : "#fb7185") + "'>" + (g.active ? "ENFORCING" : "BYPASSED") + "</span></div>" +
+        "<div class='gt-sub'>" + g.desc + "</div>";
+      btn.onclick = function () { toggleGate(g.id); };
+      grid.appendChild(btn);
+    });
+  }
+
+  function toggleGate(idx) {
+    if (state.gameOver) return;
+    GATES[idx].active = !GATES[idx].active;
+    beep(GATES[idx].active ? 640 : 320, 0.08, "triangle");
+    renderGates();
+    addLog("[GATE] " + GATES[idx].name + " -> " + (GATES[idx].active ? "ENFORCING" : "BYPASSED"), "log-info");
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = (state.waveIdx + 1) + " / " + WAVES.length;
+    document.getElementById("hudTrust").textContent = Math.max(0, state.trust) + "%";
+    document.getElementById("hudIso").textContent = Math.max(0, state.isolation) + "%";
+    document.getElementById("hudScore").textContent = state.score.toLocaleString();
+    document.getElementById("hudStreak").textContent = String(state.streak);
+    document.getElementById("queueCount").textContent = "QUEUE: " + state.queue.length;
+    document.getElementById("waveLabel").textContent = WAVES[state.waveIdx].name;
+  }
+
+  function renderInspector() {
+    const cur = state.queue[0];
+    const idEl = document.getElementById("evtId");
+    const gateEl = document.getElementById("evtGate");
+    const bodyEl = document.getElementById("evtBody");
+    const chipsEl = document.getElementById("evtChips");
+    chipsEl.innerHTML = "";
+
+    if (!cur) {
+      idEl.textContent = "AWAITING NEXT HANDSHAKE...";
+      gateEl.textContent = "GATE: READY";
+      bodyEl.textContent = "All queued SPIFFE SVID handshakes & RAG queries processed. Stand by for next mesh packet.";
+      return;
+    }
+    idEl.textContent = cur.id + " · " + cur.route;
+    gateEl.textContent = "STAGE: " + GATES[cur.gateIdx].name;
+    bodyEl.textContent = cur.detail;
+    cur.chips.forEach(function (c) {
+      const s = document.createElement("span");
+      s.className = "chip " + c[1];
+      s.textContent = c[0];
+      chipsEl.appendChild(s);
+    });
+  }
+
+  function spawnEvent() {
+    const wave = WAVES[state.waveIdx];
+    if (state.spawnedInWave >= wave.count) return;
+    state.evtSeq += 1;
+    state.spawnedInWave += 1;
+
+    const pool = SCENARIOS.filter(function (sc) {
+      if (state.waveIdx === 0) return sc.gateIdx <= 1;
+      if (state.waveIdx === 1) return sc.gateIdx <= 2;
+      return true;
+    });
+    const pick = pool[(state.evtSeq * 7 + state.waveIdx * 3) % pool.length];
+    const evt = {
+      id: "MESH-" + String(state.evtSeq).padStart(4, "0"),
+      gateIdx: pick.gateIdx,
+      expected: pick.expected,
+      route: pick.route,
+      detail: pick.detail,
+      chips: pick.chips
+    };
+    state.queue.push(evt);
+    state.packets.push({
+      id: evt.id,
+      gateIdx: evt.gateIdx,
+      x: 148,
+      status: "live",
+      color: GATES[evt.gateIdx].color
+    });
+    updateHud();
+    renderInspector();
+  }
+
+  function finishGame(won) {
+    state.gameOver = true;
+    const acc = state.total > 0 ? Math.round((state.correct / state.total) * 100) : 100;
+    const grade = won && acc >= 92 ? "S+" : (won && acc >= 80 ? "A" : (won ? "B" : "F"));
+    document.getElementById("endTitle").textContent = won
+      ? "ZERO-TRUST MESH & RAG CERTIFIED — GRADE " + grade
+      : "MESH OR TENANT ISOLATION BREACH DETECTED";
+    document.getElementById("endSummary").textContent =
+      "Score: " + state.score.toLocaleString() +
+      " | Accuracy: " + acc + "% (" + state.correct + "/" + state.total + ")" +
+      " | Best Streak: " + state.bestStreak +
+      " | Zero-Trust: " + Math.max(0, state.trust) + "%" +
+      " | RAG Isolation: " + Math.max(0, state.isolation) + "%.";
+    document.getElementById("endOverlay").classList.add("show");
+    beep(won ? 880 : 180, 0.25, won ? "triangle" : "sawtooth");
+  }
+
+  function decide(action) {
+    if (state.gameOver || state.paused || state.queue.length === 0) return;
+    const cur = state.queue.shift();
+    state.total += 1;
+    state.resolvedInWave += 1;
+
+    const gateOn = GATES[cur.gateIdx].active;
+    const ok = (action === cur.expected) && (cur.expected === "ALLOW" || gateOn);
+
+    const pkt = state.packets.find(function (p) { return p.id === cur.id; });
+    if (pkt) pkt.status = ok ? "ok" : "bad";
+
+    if (ok) {
+      state.correct += 1;
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      const pts = 260 + state.streak * 30;
+      state.score += pts;
+      beep(780, 0.08, "sine");
+      addLog("[W" + (state.waveIdx + 1) + "] " + cur.id + " -> " + action + " PASS (+" + pts + ")", "log-ok");
+    } else {
+      state.streak = 0;
+      if (cur.gateIdx === 3) {
+        state.isolation -= 20;
+      } else {
+        state.trust -= 20;
+      }
+      beep(210, 0.14, "sawtooth");
+      const reason = !gateOn && cur.expected !== "ALLOW" ? "GATE BYPASSED" : ("EXPECTED " + cur.expected);
+      addLog("[W" + (state.waveIdx + 1) + "] " + cur.id + " -> " + action + " MISS (" + reason + ")", "log-bad");
+    }
+
+    updateHud();
+    renderInspector();
+
+    if (state.trust <= 0 || state.isolation <= 0) {
+      finishGame(false);
+      return;
+    }
+
+    const wave = WAVES[state.waveIdx];
+    if (state.resolvedInWave >= wave.count) {
+      if (state.waveIdx + 1 < WAVES.length) {
+        state.waveIdx += 1;
+        state.spawnedInWave = 0;
+        state.resolvedInWave = 0;
+        state.lastSpawn = 0;
+        addLog("=== ADVANCING TO " + WAVES[state.waveIdx].name + " ===", "log-info");
+        updateHud();
+      } else {
+        finishGame(true);
+      }
+    }
+  }
+
+  function togglePause() {
+    if (state.gameOver) return;
+    state.paused = !state.paused;
+    document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+  }
+
+  function resetGame() {
+    state.waveIdx = 0;
+    state.spawnedInWave = 0;
+    state.resolvedInWave = 0;
+    state.trust = 100;
+    state.isolation = 100;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.correct = 0;
+    state.total = 0;
+    state.evtSeq = 0;
+    state.paused = false;
+    state.gameOver = false;
+    state.queue = [];
+    state.packets = [];
+    state.lastSpawn = 0;
+    GATES.forEach(function (g) { g.active = true; });
+    document.getElementById("endOverlay").classList.remove("show");
+    document.getElementById("btnPause").textContent = "PAUSE [SPACE]";
+    document.getElementById("logBox").innerHTML = "";
+    renderGates();
+    updateHud();
+    addLog("[BOOT] SPIFFE MTLS MESH GUARD 2027 (ITCH84) ONLINE — 100% OFFLINE", "log-info");
+    spawnEvent();
+  }
+
+  document.getElementById("btnAllow").onclick = function () { decide("ALLOW"); };
+  document.getElementById("btnMitigate").onclick = function () { decide("MITIGATE"); };
+  document.getElementById("btnBlock").onclick = function () { decide("BLOCK"); };
+  document.getElementById("btnPause").onclick = togglePause;
+  document.getElementById("btnReset").onclick = resetGame;
+  document.getElementById("btnPlayAgain").onclick = resetGame;
+  document.getElementById("btnSpeed").onclick = function () {
+    state.speed = state.speed === 1.0 ? 1.5 : (state.speed === 1.5 ? 2.0 : 1.0);
+    document.getElementById("btnSpeed").textContent = "SPEED: " + state.speed.toFixed(1) + "x";
+  };
+  document.getElementById("btnAudio").onclick = function () {
+    state.audioOn = !state.audioOn;
+    document.getElementById("btnAudio").textContent = "AUDIO: " + (state.audioOn ? "ON" : "OFF");
+  };
+
+  function drawCanvas(now) {
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = "#122138";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 32) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    ctx.fillStyle = "#10203a";
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.fillRect(18, 28, 124, H - 56);
+    ctx.strokeRect(18, 28, 124, H - 56);
+    ctx.fillStyle = "#22d3ee";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("WORKLOADS", 36, 54);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("SPIRE SVID", 34, 120);
+    ctx.fillText("Envoy mTLS", 34, 168);
+    ctx.fillText("L7 Service", 34, 216);
+    ctx.fillText("Tenant RAG", 34, 264);
+
+    ctx.fillStyle = "#111b34";
+    ctx.strokeStyle = "#a78bfa";
+    ctx.fillRect(W - 148, 28, 128, H - 56);
+    ctx.strokeRect(W - 148, 28, 128, H - 56);
+    ctx.fillStyle = "#a78bfa";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("ZERO-TRUST", W - 134, 54);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("X.509 <=1h", W - 132, 120);
+    ctx.fillText("TLS 1.3 ON", W - 132, 168);
+    ctx.fillText("Deny-First", W - 132, 216);
+    ctx.fillText("Tenant-ISO", W - 132, 264);
+
+    for (let i = 0; i < 4; i++) {
+      const gy = 74 + i * 72;
+      const g = GATES[i];
+      ctx.strokeStyle = g.active ? g.color : "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(142, gy);
+      ctx.lineTo(W - 148, gy);
+      ctx.stroke();
+
+      ctx.fillStyle = g.active ? "#12263f" : "#221523";
+      ctx.strokeStyle = g.active ? g.color : "#fb7185";
+      ctx.fillRect(280, gy - 22, 280, 44);
+      ctx.strokeRect(280, gy - 22, 280, 44);
+      ctx.fillStyle = g.active ? "#f8fafc" : "#fb7185";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText((i + 1) + ". " + g.name, 294, gy + 4);
+    }
+
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+    state.packets.forEach(function (p) {
+      const gy = 74 + p.gateIdx * 72;
+      ctx.beginPath();
+      ctx.arc(p.x, gy, 7 + pulse * 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.status === "ok" ? "#34d399" : (p.status === "bad" ? "#fb7185" : p.color);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function tick(now) {
+    const dt = Math.min(80, now - state.lastTick) * state.speed;
+    state.lastTick = now;
+
+    if (!state.paused && !state.gameOver) {
+      const wave = WAVES[state.waveIdx];
+      state.lastSpawn += dt;
+      if (state.spawnedInWave < wave.count && state.queue.length < 4 && state.lastSpawn >= wave.spawnMs) {
+        state.lastSpawn = 0;
+        spawnEvent();
+      }
+      state.packets.forEach(function (p) {
+        if (p.status === "live") {
+          p.x = Math.min(268, p.x + dt * 0.055);
+        } else {
+          p.x += dt * 0.24;
+        }
+      });
+      state.packets = state.packets.filter(function (p) { return p.x < canvas.width - 140; });
+    }
+    drawCanvas(now);
+    requestAnimationFrame(tick);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    const k = e.key.toLowerCase();
+    if (k === "a") decide("ALLOW");
+    else if (k === "s") decide("MITIGATE");
+    else if (k === "d") decide("BLOCK");
+    else if (k === " ") { e.preventDefault(); togglePause(); }
+    else if (k === "r") resetGame();
+    else if (k === "1" || k === "2" || k === "3" || k === "4") toggleGate(parseInt(k, 10) - 1);
+  });
+
+  resetGame();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
