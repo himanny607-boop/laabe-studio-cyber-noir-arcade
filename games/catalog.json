@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 105,
+  "totalGames": 106,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1158,6 +1158,17 @@
       "tagline": "ZERO-TRUST 2027: API Gateway mTLS Rotation & AI-Token FinOps Defense Command",
       "url": "games/itch105/index.html",
       "cover": "games/itch105/cover.png",
+      "sizeKb": 3.6
+    },
+    {
+      "num": 106,
+      "code": "ITCH106",
+      "slug": "itch106",
+      "title": "SOC2-GUARD 2027: Continuous Cloud Compliance & K8s GPU Cost Defense Command",
+      "category": "Cloud & K8s",
+      "tagline": "SOC2-GUARD 2027: Continuous Cloud Compliance & K8s GPU Cost Defense Command",
+      "url": "games/itch106/index.html",
+      "cover": "games/itch106/cover.png",
       "sizeKb": 3.6
     }
   ]

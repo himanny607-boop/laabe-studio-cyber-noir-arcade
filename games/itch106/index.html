@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>SOC2-GUARD 2027: Continuous Cloud Compliance &amp; K8s GPU Cost Defense Command</title>
+  <style>
+    body{margin:0;background:#08101e;color:#e6f1ff;font-family:system-ui,-apple-system,sans-serif;padding:24px}
+    .wrap{max-width:960px;margin:0 auto} h1{color:#38bdf8;margin:0 0 8px}
+    #hud{background:#112038;border:1px solid #2b548a;padding:12px 16px;border-radius:8px;margin:14px 0;font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+    .card{background:#13233d;border:1px solid #3c6ea8;border-radius:10px;padding:14px}
+    .card.safe{border-color:#34d399;background:#0f2b26}
+    button{background:#2563eb;color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600}
+    button:disabled{background:#10b981;cursor:default}
+    .promo{margin-top:18px;font-size:13px;color:#93c5fd;border-top:1px solid #1e3a5f;padding-top:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>SOC2-GUARD 2027: Continuous Cloud Compliance &amp; K8s GPU Cost Defense Command</h1>
+    <p>Zero-CDN Tactical Simulator | Remediate SOC2 Type II Evidence Drift &amp; Reclaim Idle Kubernetes H100/A100 GPU Nodes.</p>
+    <div id="hud">Loading telemetry...</div>
+    <div id="targets" class="grid"></div>
+    <p id="status"></p>
+    <div class="promo">Wave-113 Cross-Promo: LS-282 &amp; LS-283 Official Store + Compliance/GPU FinOps Playbooks | Laabe Studio / QuanTong Master Inc</div>
+  </div>
+  <script>
+(() => {
+  const NODES = [
+    { id: "soc2", name: "Unencrypted S3 Audit Log Bucket & Evidence Gap", risk: 30, kind: "SOC2-CC6", hint: "Enforce immutable KMS audit trail & hourly continuous SOC2 evidence collector" },
+    { id: "drift", name: "Stale Production Admin IAM Access (> 90d)", risk: 25, kind: "SOC2-CC7", hint: "Trigger OPA Gatekeeper policy block + automated 14-day JIT access expiry" },
+    { id: "gpu", name: "Idle 8xH100 K8s Training Pods (< 5% SM Util)", risk: 35, kind: "K8S-GPU", hint: "Enable GPU idle reclaim timeout (15m) & MIG fractional slicing" },
+    { id: "spot", name: "On-Demand GPU Inference Pool Without Spot Fallback", risk: 25, kind: "GPU-FINOPS", hint: "Deploy Spot-with-Checkpoint fallback & namespace VRAM hard quota" }
+  ];
+  let budget = 100, risk = 100, wave = 1, mitigated = new Set();
+  const el = (id) => document.getElementById(id);
+  function render() {
+    const list = el("targets");
+    if (!list) return;
+    list.innerHTML = "";
+    NODES.forEach((n) => {
+      const done = mitigated.has(n.id);
+      const card = document.createElement("div");
+      card.className = "card" + (done ? " safe" : "");
+      card.innerHTML = `<strong>[${n.kind}] ${n.name}</strong><p>${n.hint}</p>` +
+        `<button data-id="${n.id}" ${done ? "disabled" : ""}>${done ? "MITIGATED" : "DEPLOY GUARDRAIL (-20 OPS)"}</button>`;
+      list.appendChild(card);
+    });
+    el("hud").textContent = `WAVE ${wave} | OPS BUDGET ${budget} | COMPLIANCE & GPU RISK ${risk}% | MITIGATED ${mitigated.size}/${NODES.length}`;
+  }
+  function onClick(ev) {
+    const id = ev.target && ev.target.getAttribute("data-id");
+    if (!id || mitigated.has(id) || budget < 20) return;
+    const node = NODES.find((x) => x.id === id);
+    if (!node) return;
+    budget -= 20;
+    risk = Math.max(0, risk - node.risk);
+    mitigated.add(id);
+    if (mitigated.size === NODES.length) {
+      el("status").textContent = "CONTINUOUS SOC2 COMPLIANCE & K8S GPU COST DEFENSE GREEN — WAVE 113 SECURED!";
+    }
+    render();
+  }
+  document.addEventListener("click", onClick);
+  render();
+})();
+  </script>
+</body>
+</html>
