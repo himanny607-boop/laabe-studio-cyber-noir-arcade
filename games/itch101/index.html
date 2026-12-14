@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SLSA-ZERO 2027: Serverless Cold-Start &amp; Hermetic Build Defense Sim</title>
+<style>
+  :root{--bg:#050b16;--panel:#0d172a;--line:#22385c;--accent:#38bdf8;--gold:#fbbf24;--good:#34d399;--warn:#f59e0b;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  .hdr{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--accent);background:var(--panel);padding:16px 20px;border-radius:10px;margin-bottom:16px}
+  .badge{color:var(--gold);font-size:12px;letter-spacing:1px}
+  h1{margin:4px 0 0;font-size:20px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:8px}
+  .bar{height:8px;background:#1e293b;border-radius:4px;margin-top:8px;overflow:hidden}
+  .fill{height:100%;transition:width .25s}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+  .btn{display:block;width:100%;text-align:left;background:#16233d;color:var(--txt);border:1px solid #2d446e;padding:12px 14px;border-radius:8px;margin-top:10px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);background:#1b2d4f}
+  .log{background:#040811;border:1px solid var(--line);padding:12px;border-radius:8px;min-height:110px;font-size:13px;line-height:1.5}
+  .promo{font-size:12px;color:#94a3b8;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="badge">ITCH101 // WAVE-108 NEW CENTURY 101ST RELEASE (ZERO-CDN DEFENSE SIM)</div>
+      <h1>SLSA-ZERO 2027: Serverless Cold-Start &amp; Hermetic Build Defense Sim</h1>
+    </div>
+    <div id="turnBadge" class="badge">TURN 1 / 6</div>
+  </div>
+  <div class="grid">
+    <div class="stat">Serverless FinOps Efficiency: <strong id="finVal">56%</strong><div class="bar"><div id="finBar" class="fill" style="width:56%;background:var(--accent)"></div></div></div>
+    <div class="stat">Cold-Start &amp; Supply Risk: <strong id="riskVal">74%</strong><div class="bar"><div id="riskBar" class="fill" style="width:74%;background:var(--warn)"></div></div></div>
+    <div class="stat">SLSA-3 Hermetic Integrity: <strong id="slsaVal">58%</strong><div class="bar"><div id="slsaBar" class="fill" style="width:58%;background:var(--good)"></div></div></div>
+  </div>
+  <div id="scenarioCard" class="card"></div>
+  <div class="card"><div class="badge" style="margin-bottom:8px">HERMETIC TELEMETRY &amp; FINOPS LOG</div><div id="logBox" class="log">[INIT] SLSA-ZERO 2027 loaded (101st itch.io release, Zero-CDN). Slash Lambda/CloudRun waste &amp; enforce SLSA Level-3 hermetic builds.</div></div>
+  <div class="promo">Wave-108 Cross-Promo: LS-268 Serverless Memory FinOps &amp; LS-269 SLSA Level-3 Guard CLI · Substack101 CLI #71 s101_serverless_slsa101.py (752 Vault Rules) · 100% Non-Exclusive</div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "1. Over-Provisioned 3008MB Serverless Functions Bleeding FinOps Budget",
+    desc: "240 event workers run at 3008MB RAM while P99 RSS usage peaks at 380MB, wasting 68% of GB-second spend.",
+    opts: [
+      {label: "Run automated memory-sweet-spot right-sizing + ARM64 Graviton migration (SVLS-001)", df: +12, dr: -10, ds: +8, msg: "SVLS-001 PASS: 1024MB ARM64 sweet-spot cut GB-second bill by 54% with faster init."},
+      {label: "Bump every function to 10GB RAM to mask unoptimized bundle size", df: -14, dr: +10, ds: -8, msg: "Serverless spend exploded 3.2x with zero cold-start root cause fix."}
+    ]
+  },
+  {
+    title: "2. 4.6-Second Checkout Cold-Starts During Morning Traffic Burst",
+    desc: "Checkout API Lambda functions load a 210MB unbundled SDK tree synchronously on cold init.",
+    opts: [
+      {label: "Enable SnapStart / CRaC checkpointing, tree-shaking & bounded provisioned floor (SVLS-003)", df: +11, dr: -14, ds: +8, msg: "SVLS-003 PASS: Cold-start P99 dropped from 4.6s to 180ms without over-provisioning."},
+      {label: "Keep 500 idle provisioned containers running 24/7 across 6 regions", df: -12, dr: +8, ds: -6, msg: "Idle provisioned concurrency burned $42k/month at 4% night utilization."}
+    ]
+  },
+  {
+    title: "3. Recursive Serverless Retry Storm & Unbounded Payload Fan-Out",
+    desc: "A malformed S3 event triggered an infinite Lambda-to-S3 write loop across 18,000 invocations/min.",
+    opts: [
+      {label: "Enforce reserved concurrency circuit breaker, DLQ backoff & recursion guard (SVLS-005)", df: +10, dr: -12, ds: +9, msg: "SVLS-005 PASS: Recursive loop halted in 4s; DLQ isolated poison payload cleanly."},
+      {label: "Disable concurrency caps and auto-raise account billing alarms", df: -15, dr: +16, ds: -10, msg: "Runaway serverless storm exhausted downstream DB connections."}
+    ]
+  },
+  {
+    title: "4. Non-Hermetic CI Runner Pulling Unpinned External Curl Scripts",
+    desc: "Production release pipeline downloads unverified build plugins over mutable tags during artifact compilation.",
+    opts: [
+      {label: "Lock air-gapped hermetic build sandbox with immutable SHA-256 lockfiles (SLSA-001)", df: +4, dr: -18, ds: +12, msg: "SLSA-001 PASS: Hermetic build sealed with zero outbound network egress during compile."},
+      {label: "Allow mutable :latest Docker base images and live curl | bash hooks", df: -6, dr: +20, ds: -16, msg: "Compromised upstream tag injected unsigned payload into release image."}
+    ]
+  },
+  {
+    title: "5. Unsigned Container Artifacts Bypassing OIDC Provenance Gate",
+    desc: "Staging deployment attempted to promote an artifact built on a developer laptop without SLSA-3 provenance.",
+    opts: [
+      {label: "Enforce non-falsifiable ephemeral OIDC builder provenance + Cosign signature gate (SLSA-003)", df: +4, dr: -14, ds: +10, msg: "SLSA-003 PASS: Laptop-built artifact rejected; only OIDC-attested builds deploy."},
+      {label: "Skip cryptographic signature verification for hotfix releases", df: -4, dr: +16, ds: -14, msg: "Audit flagged critical supply-chain provenance gap in production."}
+    ]
+  },
+  {
+    title: "6. Final Wave-108 Readiness: Reproducible Build & Artifact Retention SLA",
+    desc: "Security board requires deterministic bit-for-bit reproducibility and immutable SBOM attestation on all releases.",
+    opts: [
+      {label: "Verify reproducible SOURCE_DATE_EPOCH builds, SPDX SBOM & WORM attestation logs (SLSA-006)", df: +5, dr: -12, ds: +11, msg: "CENTURY-101 PASS: Serverless FinOps & SLSA Level-3 Hermetic Build defense green!"},
+      {label: "Store mutable build logs on ephemeral runner scratch disks", df: -6, dr: +12, ds: -12, msg: "Forensic provenance trace lost after runner termination."}
+    ]
+  }
+];
+let turn = 0, fin = 56, risk = 74, slsa = 58;
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function renderTurn(){
+  document.getElementById("finVal").textContent = fin + "%";
+  document.getElementById("finBar").style.width = fin + "%";
+  document.getElementById("riskVal").textContent = risk + "%";
+  document.getElementById("riskBar").style.width = risk + "%";
+  document.getElementById("slsaVal").textContent = slsa + "%";
+  document.getElementById("slsaBar").style.width = slsa + "%";
+  const card = document.getElementById("scenarioCard");
+  if(turn >= SCENARIOS.length){
+    const grade = (slsa >= 85 && fin >= 85 && risk <= 25) ? "S-RANK HERMETIC & FINOPS ARCHITECT" : "MISSION COMPLETE (TIGHTEN GUARDRAILS)";
+    document.getElementById("turnBadge").textContent = "SLSA-3 AUDIT COMPLETE";
+    card.innerHTML = "<h2>Simulation Complete: " + grade + "</h2><p>SLSA-3 Integrity: " + slsa + "% | Serverless FinOps: " + fin + "% | Supply &amp; Cold-Start Risk: " + risk + "%</p><p>Pair with <strong>Wave-108 LS-268 / LS-269</strong> and <strong>s101_serverless_slsa101.py</strong> (CLI #71, 752 cumulative rules).</p><button class='btn' onclick='resetGame()'>Replay SLSA-ZERO 2027</button>";
+    return;
+  }
+  const sc = SCENARIOS[turn];
+  document.getElementById("turnBadge").textContent = "TURN " + (turn + 1) + " / " + SCENARIOS.length;
+  let html = "<h2>" + sc.title + "</h2><p>" + sc.desc + "</p>";
+  sc.opts.forEach((o, i) => {
+    html += "<button class='btn' onclick='pick(" + i + ")'>" + o.label + "</button>";
+  });
+  card.innerHTML = html;
+}
+function pick(i){
+  const o = SCENARIOS[turn].opts[i];
+  fin = clamp(fin + o.df);
+  risk = clamp(risk + o.dr);
+  slsa = clamp(slsa + o.ds);
+  const log = document.getElementById("logBox");
+  log.innerHTML = "[TURN " + (turn + 1) + "] " + o.msg + "<br>" + log.innerHTML;
+  turn += 1;
+  renderTurn();
+}
+function resetGame(){
+  turn = 0; fin = 56; risk = 74; slsa = 58;
+  document.getElementById("logBox").textContent = "[REBOOT] SLSA-ZERO 2027 reset.";
+  renderTurn();
+}
+renderTurn();
+</script>
+</body>
+</html>
