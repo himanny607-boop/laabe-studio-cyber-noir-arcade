@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 85,
+  "totalGames": 86,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -939,6 +939,17 @@
       "url": "games/itch85/index.html",
       "cover": "games/itch85/cover.png",
       "sizeKb": 27.6
+    },
+    {
+      "num": 86,
+      "code": "ITCH86",
+      "slug": "itch86",
+      "title": "AGENTWALL 2027 — MCP Tool-Use & Prompt Firewall Simulator",
+      "category": "AI & MCP",
+      "tagline": "Offline MCP Tool-Use Security, Indirect Prompt-Injection Defense, SSRF/DLP Sandbox & Multi-Cloud FinOps Firewall sim — command an enterprise AI Agent Firewall across 5 escalating threat waves to verify SHA-256 tool schema pinning, neutralize indirect prompt injections, block RFC1918/IMDS SSRF probes, trip runaway agent loop breakers & enforce signed HITL approval gates (zero CDN).",
+      "url": "games/itch86/index.html",
+      "cover": "games/itch86/cover.png",
+      "sizeKb": 29.3
     }
   ]
 }
