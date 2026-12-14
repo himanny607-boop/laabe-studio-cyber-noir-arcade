@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>TPRM-100: Centennial K8s GPU Fair-Share &amp; Vendor Risk Defense Command</title>
+<style>
+  :root{--bg:#050b16;--panel:#0d172a;--line:#22385c;--accent:#fbbf24;--cyan:#38bdf8;--good:#34d399;--warn:#f59e0b;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  .hdr{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--accent);background:var(--panel);padding:16px 20px;border-radius:10px;margin-bottom:16px}
+  .badge{color:var(--accent);font-size:12px;letter-spacing:1px}
+  h1{margin:4px 0 0;font-size:20px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:8px}
+  .bar{height:8px;background:#1e293b;border-radius:4px;margin-top:8px;overflow:hidden}
+  .fill{height:100%;transition:width .25s}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+  .btn{display:block;width:100%;text-align:left;background:#16233d;color:var(--txt);border:1px solid #2d446e;padding:12px 14px;border-radius:8px;margin-top:10px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);background:#1b2d4f}
+  .log{background:#040811;border:1px solid var(--line);padding:12px;border-radius:8px;min-height:110px;font-size:13px;line-height:1.5}
+  .promo{font-size:12px;color:#94a3b8;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="badge">ITCH100 // WAVE-107 CENTENNIAL 100TH RELEASE (ZERO-CDN COMMAND SIM)</div>
+      <h1>TPRM-100: Centennial K8s GPU Fair-Share &amp; Vendor Risk Defense Command</h1>
+    </div>
+    <div id="turnBadge" class="badge">TURN 1 / 6</div>
+  </div>
+  <div class="grid">
+    <div class="stat">GPU Fair-Share Score: <strong id="gpuVal">55%</strong><div class="bar"><div id="gpuBar" class="fill" style="width:55%;background:var(--cyan)"></div></div></div>
+    <div class="stat">Vendor TPRM Risk Exposure: <strong id="riskVal">76%</strong><div class="bar"><div id="riskBar" class="fill" style="width:76%;background:var(--warn)"></div></div></div>
+    <div class="stat">Centennial Compliance SLA: <strong id="slaVal">58%</strong><div class="bar"><div id="slaBar" class="fill" style="width:58%;background:var(--good)"></div></div></div>
+  </div>
+  <div id="scenarioCard" class="card"></div>
+  <div class="card"><div class="badge" style="margin-bottom:8px">CENTENNIAL COMMAND TELEMETRY LOG</div><div id="logBox" class="log">[INIT] TPRM-100 loaded (100th itch.io release, Zero-CDN). Defend multi-tenant K8s GPU clusters &amp; automate SOC2/ISO27001 vendor risk.</div></div>
+  <div class="promo">Wave-107 Cross-Promo: LS-265 K8s GPU Fair-Share &amp; LS-266 SOC2 Vendor TPRM CLI · Substack100 CLI #70 s100_k8s_tprm_guard100.py (738 Vault Rules) · 100% Non-Exclusive</div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "1. Noisy-Neighbor Training Job Starving Production Inference GPUs",
+    desc: "Team-Alpha launched 16 unbounded H100 pods without ResourceQuota, spiking inference P99 latency to 4.8s.",
+    opts: [
+      {label: "Enforce per-namespace GPU ResourceQuota + Kueue fair-share PriorityClass (K8SGPU-001)", dg: +12, dr: -8, ds: +10, msg: "K8SGPU-001 PASS: Fair-share preemption restored inference P99 latency in 14s."},
+      {label: "Allow unbounded BestEffort GPU pods across shared production nodes", dg: -12, dr: +10, ds: -14, msg: "Inference SLA collapsed under noisy-neighbor VRAM starvation."}
+    ]
+  },
+  {
+    title: "2. Underutilized 80GB GPUs Running Tiny 4B Embedding Workers",
+    desc: "24x 80GB GPUs sit at 11% SM occupancy running lightweight batch embeddings in whole-GPU allocation mode.",
+    opts: [
+      {label: "Enable NVIDIA MIG partitioning / time-slicing with LimitRange VRAM caps (K8SGPU-003)", dg: +11, dr: -6, ds: +9, msg: "K8SGPU-003 PASS: MIG 2g.20gb slices cut GPU fleet waste by 64%."},
+      {label: "Provision 24 additional dedicated bare-metal GPU nodes", dg: -10, dr: +10, ds: -8, msg: "Monthly GPU burn doubled while utilization stayed under 15%."}
+    ]
+  },
+  {
+    title: "3. Multi-Tenant GPU Cross-Namespace Egress & Sidecar Drift",
+    desc: "Unverified tenant notebook pods lack NetworkPolicy isolation and run unthrottled hostPath mounts.",
+    opts: [
+      {label: "Lock down default-deny NetworkPolicy, forbid hostPath & enable DCGM quota alerts (K8SGPU-005)", dg: +11, dr: -12, ds: +10, msg: "K8SGPU-005 PASS: Multi-tenant GPU sandbox sealed with zero noisy-neighbor leakage."},
+      {label: "Grant privileged hostNetwork access to all tenant Jupyter pods", dg: -14, dr: +16, ds: -14, msg: "Cross-tenant lateral probe triggered emergency SOC2 incident."}
+    ]
+  },
+  {
+    title: "4. Tier-1 AI Subprocessor Quietly Changed Data Residency & Training Terms",
+    desc: "Critical SaaS vendor updated subprocessor list overnight to route customer EU telemetry through an unaudited LLM endpoint.",
+    opts: [
+      {label: "Block payout & trigger automated SOC2 Type II + subprocessor diff webhook alert (TPRM-001)", dg: +4, dr: -22, ds: +10, msg: "TPRM-001 PASS: Unapproved subprocessor blocked before PII egress occurred."},
+      {label: "Wait for next year's manual PDF spreadsheet questionnaire", dg: -4, dr: +18, ds: -10, msg: "Unvetted 4th-party AI subprocessor ingested regulated logs."}
+    ]
+  },
+  {
+    title: "5. Vendor Shared Static API Keys & Expired ISO27001 Attestation",
+    desc: "Payment enrichment vendor still holds a non-expiring static token while their ISO27001 cert expired 42 days ago.",
+    opts: [
+      {label: "Enforce 90-day cert freshness gate, OIDC short-lived tokens & automated kill-switch (TPRM-003)", dg: +4, dr: -18, ds: +9, msg: "TPRM-003 PASS: Stale vendor token revoked; OIDC workload identity active."},
+      {label: "Grant indefinite exception with unencrypted CSV credential email", dg: -4, dr: +16, ds: -10, msg: "External auditor flagged critical SOC2 CC9.2 finding."}
+    ]
+  },
+  {
+    title: "6. Centennial Audit: Blast-Radius Tiering & Continuous Exit Plan",
+    desc: "Board requires proof that all Tier-1 SaaS/AI vendors have 72h breach SLA and tested portability fallbacks.",
+    opts: [
+      {label: "Enforce automated vendor blast-radius scoring, <=72h breach SLA & quarterly exit drills (TPRM-006)", dg: +7, dr: -14, ds: +10, msg: "CENTENNIAL PASS: 100th Mission Audit green across K8s GPU & SOC2 Vendor TPRM!"},
+      {label: "Skip vendor exit testing and disable continuous SLA checks", dg: -8, dr: +14, ds: -12, msg: "Single-vendor lock-in outage halted checkout for 9 hours."}
+    ]
+  }
+];
+let turn = 0, gpu = 55, risk = 76, sla = 58;
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function renderTurn(){
+  document.getElementById("gpuVal").textContent = gpu + "%";
+  document.getElementById("gpuBar").style.width = gpu + "%";
+  document.getElementById("riskVal").textContent = risk + "%";
+  document.getElementById("riskBar").style.width = risk + "%";
+  document.getElementById("slaVal").textContent = sla + "%";
+  document.getElementById("slaBar").style.width = sla + "%";
+  const card = document.getElementById("scenarioCard");
+  if(turn >= SCENARIOS.length){
+    const grade = (sla >= 85 && gpu >= 85 && risk <= 25) ? "S-RANK CENTENNIAL TPRM & GPU COMMANDER" : "MISSION COMPLETE (TIGHTEN GUARDRAILS)";
+    document.getElementById("turnBadge").textContent = "CENTENNIAL AUDIT COMPLETE";
+    card.innerHTML = "<h2>Simulation Complete: " + grade + "</h2><p>Final Compliance SLA: " + sla + "% | GPU Fair-Share: " + gpu + "% | Vendor Risk Exposure: " + risk + "%</p><p>Pair with <strong>Wave-107 LS-265 / LS-266</strong> and <strong>s100_k8s_tprm_guard100.py</strong> (CLI #70, 738 cumulative rules).</p><button class='btn' onclick='resetGame()'>Replay TPRM-100</button>";
+    return;
+  }
+  const sc = SCENARIOS[turn];
+  document.getElementById("turnBadge").textContent = "TURN " + (turn + 1) + " / " + SCENARIOS.length;
+  let html = "<h2>" + sc.title + "</h2><p>" + sc.desc + "</p>";
+  sc.opts.forEach((o, i) => {
+    html += "<button class='btn' onclick='pick(" + i + ")'>" + o.label + "</button>";
+  });
+  card.innerHTML = html;
+}
+function pick(i){
+  const o = SCENARIOS[turn].opts[i];
+  gpu = clamp(gpu + o.dg);
+  risk = clamp(risk + o.dr);
+  sla = clamp(sla + o.ds);
+  const log = document.getElementById("logBox");
+  log.innerHTML = "[TURN " + (turn + 1) + "] " + o.msg + "<br>" + log.innerHTML;
+  turn += 1;
+  renderTurn();
+}
+function resetGame(){
+  turn = 0; gpu = 55; risk = 76; sla = 58;
+  document.getElementById("logBox").textContent = "[REBOOT] TPRM-100 reset.";
+  renderTurn();
+}
+renderTurn();
+</script>
+</body>
+</html>
