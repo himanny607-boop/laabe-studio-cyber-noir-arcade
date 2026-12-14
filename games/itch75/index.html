@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K8S ZERO TRUST BREACH 2027 — 75th Diamond Edition Pod Mesh Defense Sim</title>
+<style>
+:root{
+  --bg:#070a10;--panel:#0e1420;--panel2:#131b2b;--border:#2b364d;
+  --gold:#e8c55a;--gold-dim:#a68832;--diamond:#7ceeff;--emerald:#3ce8a2;
+  --crimson:#ff4d6d;--amber:#ffb74d;--text:#eef3ff;--muted:#90a1c0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(circle at 20% 10%,#151d30 0%,#070a10 62%);
+  color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px;
+}
+.shell{width:100%;max-width:1220px;display:flex;flex-direction:column;gap:12px}
+.topbar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(90deg,#111726,#181f30 55%,#1f1b10);
+  border:1px solid var(--gold-dim);border-radius:12px;padding:12px 18px;
+  box-shadow:0 0 28px rgba(232,197,90,0.12);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.badge75{
+  background:linear-gradient(135deg,#f6dc82,#c4962c);color:#090c12;font-weight:900;
+  padding:6px 12px;border-radius:8px;font-size:12px;letter-spacing:1px;text-transform:uppercase;
+  box-shadow:0 0 14px rgba(232,197,90,0.35);
+}
+.title-wrap h1{font-size:19px;letter-spacing:0.6px;color:var(--gold)}
+.title-wrap p{font-size:12px;color:var(--muted);margin-top:2px}
+.hud-stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{
+  background:var(--panel);border:1px solid var(--border);border-radius:8px;
+  padding:6px 12px;min-width:110px;text-align:center;
+}
+.stat .k{font-size:10px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted)}
+.stat .v{font-size:17px;font-weight:800;margin-top:2px}
+.v-gold{color:var(--gold)}.v-cyan{color:var(--diamond)}.v-green{color:var(--emerald)}.v-red{color:var(--crimson)}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+@media(max-width:920px){.grid{grid-template-columns:1fr}}
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:12px;
+  padding:14px;display:flex;flex-direction:column;gap:10px;
+}
+.card-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid #1e283b;padding-bottom:8px;
+}
+.card-hdr h2{font-size:13px;letter-spacing:0.9px;text-transform:uppercase;color:var(--diamond)}
+.pill{
+  font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--gold-dim);
+  color:var(--gold);background:rgba(232,197,90,0.08);font-weight:700;
+}
+canvas{
+  width:100%;height:370px;background:#090d16;border:1px solid #1f2a40;border-radius:10px;display:block;
+}
+.incident-box{
+  background:var(--panel2);border-left:4px solid var(--crimson);border-radius:8px;padding:12px;
+}
+.incident-box.secured{border-left-color:var(--emerald)}
+.inc-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--amber);font-weight:700;margin-bottom:5px}
+.inc-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:6px}
+.inc-desc{font-size:13px;line-height:1.5;color:#cbd7ee}
+.telemetry{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  background:#070b12;border:1px solid #22304a;border-radius:6px;padding:8px 10px;
+  color:var(--diamond);margin-top:8px;white-space:pre-wrap;
+}
+.actions{display:grid;grid-template-columns:1fr;gap:8px}
+button.act-btn{
+  background:#121b2d;color:var(--text);border:1px solid #2d3e5e;border-radius:8px;
+  padding:11px 12px;text-align:left;cursor:pointer;transition:all .14s ease;
+  display:flex;align-items:flex-start;gap:10px;
+}
+button.act-btn:hover:not(:disabled){border-color:var(--gold);background:#18233a;transform:translateY(-1px)}
+button.act-btn:disabled{opacity:0.55;cursor:not-allowed}
+button.act-btn.correct{border-color:var(--emerald);background:rgba(60,232,162,0.12)}
+button.act-btn.wrong{border-color:var(--crimson);background:rgba(255,77,109,0.12)}
+.keycap{
+  min-width:24px;height:24px;border-radius:5px;background:#0a0f1a;border:1px solid var(--gold-dim);
+  color:var(--gold);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;
+}
+.act-label{font-size:13px;font-weight:700;color:var(--text)}
+.act-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.controls{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.ctrl-btn{
+  background:#141d2e;color:var(--gold);border:1px solid var(--gold-dim);border-radius:7px;
+  padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;
+}
+.ctrl-btn:hover{background:#212c42}
+.log{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  background:#070a11;border:1px solid #1f293d;border-radius:8px;padding:10px;
+  height:145px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;
+}
+.log-ok{color:var(--emerald)}.log-err{color:var(--crimson)}.log-info{color:var(--diamond)}.log-gold{color:var(--gold)}
+.modal{
+  position:fixed;inset:0;background:rgba(4,7,13,0.84);display:none;
+  align-items:center;justify-content:center;padding:16px;z-index:20;
+}
+.modal.open{display:flex}
+.modal-card{
+  max-width:560px;width:100%;background:linear-gradient(160deg,#111829,#0b0f18);
+  border:2px solid var(--gold);border-radius:14px;padding:22px;
+  box-shadow:0 0 40px rgba(232,197,90,0.22);
+}
+.grade{font-size:34px;font-weight:900;color:var(--gold);letter-spacing:1px;margin:6px 0}
+.modal-card p{font-size:13.5px;line-height:1.55;color:#d2dcf0;margin-bottom:14px}
+.foot{font-size:11px;color:var(--muted);text-align:center;padding-top:4px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="badge75">75th Diamond</div>
+      <div class="title-wrap">
+        <h1>K8S ZERO TRUST BREACH 2027</h1>
+        <p>Kubernetes Pod Mesh · Istio Strict mTLS · Cilium L7 · SPIFFE Identity Defense Sim</p>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="stat"><div class="k">Wave</div><div class="v v-cyan" id="stWave">1 / 6</div></div>
+      <div class="stat"><div class="k">Cluster Integrity</div><div class="v v-green" id="stIntegrity">100%</div></div>
+      <div class="stat"><div class="k">SLA Uptime</div><div class="v v-cyan" id="stSla">99.99%</div></div>
+      <div class="stat"><div class="k">ZT Score</div><div class="v v-gold" id="stScore">0</div></div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-hdr">
+        <h2>Live Kubernetes Pod Mesh Topology (eBPF + mTLS Telemetry)</h2>
+        <div class="controls">
+          <span class="pill" id="meshStatus">MTLS AUDIT ACTIVE</span>
+          <button class="ctrl-btn" id="btnAudio" type="button">SFX: ON</button>
+          <button class="ctrl-btn" id="btnRestart" type="button">Restart [R]</button>
+        </div>
+      </div>
+      <canvas id="meshCanvas" width="760" height="370"></canvas>
+      <div class="card-hdr" style="margin-top:2px">
+        <h2>Zero-Trust Forensic Audit Stream</h2>
+        <span class="pill" id="streakPill">STREAK: 0</span>
+      </div>
+      <div class="log" id="auditLog"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-hdr">
+        <h2>Active Breach Vector &amp; Countermeasure Console</h2>
+        <span class="pill" id="sevPill">CRITICAL</span>
+      </div>
+      <div class="incident-box" id="incBox">
+        <div class="inc-meta"><span id="incCode">INC-01</span><span id="incTarget">TARGET: PAYMENT-API</span></div>
+        <div class="inc-title" id="incTitle">Loading scenario...</div>
+        <div class="inc-desc" id="incDesc"></div>
+        <div class="telemetry" id="incTelemetry"></div>
+      </div>
+      <div class="actions" id="actionList"></div>
+      <div class="controls">
+        <button class="ctrl-btn" id="btnNext" type="button" style="display:none">Advance Next Breach Wave &rarr;</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Laabe Studio / QuanTong Master Inc · 75th Edition Diamond Offline HTML5 Build · Zero CDN · Zero Telemetry · Press Keys [1-4] to Act
+  </footer>
+</div>
+
+<div class="modal" id="endModal">
+  <div class="modal-card">
+    <div class="badge75" style="display:inline-block">75th Diamond Audit Complete</div>
+    <div class="grade" id="finalGrade">S+ DIAMOND</div>
+    <p id="finalSummary"></p>
+    <button class="ctrl-btn" id="btnModalRestart" type="button">Run Another Zero-Trust Drill</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+(function () {
+  const NODES = [
+    { id: "ingress", label: "Envoy Ingress", x: 105, y: 185, role: "edge" },
+    { id: "apiserver", label: "K8s API Server", x: 280, y: 78, role: "control" },
+    { id: "auth", label: "SPIRE Vault", x: 280, y: 292, role: "identity" },
+    { id: "payment", label: "payment-api", x: 470, y: 115, role: "workload" },
+    { id: "worker", label: "order-worker", x: 470, y: 255, role: "workload" },
+    { id: "coredns", label: "CoreDNS", x: 650, y: 95, role: "infra" },
+    { id: "etcd", label: "etcd-quorum", x: 650, y: 275, role: "data" }
+  ];
+
+  const LINKS = [
+    ["ingress", "payment"], ["ingress", "worker"], ["apiserver", "etcd"],
+    ["apiserver", "payment"], ["auth", "payment"], ["auth", "worker"],
+    ["payment", "worker"], ["payment", "coredns"], ["worker", "coredns"],
+    ["worker", "etcd"]
+  ];
+
+  const SCENARIOS = [
+    {
+      code: "INC-01",
+      severity: "CRITICAL · L4/L7",
+      targetNode: "payment",
+      sourceNode: "ingress",
+      title: "Permissive Sidecar mTLS Plaintext Downgrade",
+      desc: "An attacker inside the staging namespace is spoofing plaintext HTTP calls directly to payment-api:8080 because PeerAuthentication is still set to PERMISSIVE.",
+      telemetry: "ns=prod-pay | istio.peer_auth=PERMISSIVE | spoofed_src=10.42.9.17 -> payment-api:8080 (NO_CLIENT_CERT)",
+      options: [
+        {
+          label: "Apply Cluster-Wide PeerAuthentication mode: STRICT + AuthorizationPolicy SPIFFE Allowlist",
+          sub: "Rejects all non-mTLS plaintext traffic immediately while preserving signed Envoy sidecar calls.",
+          ok: true,
+          note: "Plaintext spoof dropped at Envoy filter; SPIFFE-verified mTLS sessions remained 100% online."
+        },
+        {
+          label: "Restart payment-api Deployment without changing mesh mode",
+          sub: "Cycles pods but leaves PERMISSIVE plaintext downgrade wide open.",
+          ok: false,
+          note: "Attacker immediately resumed plaintext spoofing against newly scheduled pods (-18% integrity)."
+        },
+        {
+          label: "Disable Envoy sidecar injection on prod-pay to reduce latency",
+          sub: "Removes mTLS enforcement completely across the payment namespace.",
+          ok: false,
+          note: "Removing sidecars exposed raw pod IPs across the CNI overlay (-22% integrity)."
+        },
+        {
+          label: "Block all external Ingress TLS traffic on port 443",
+          sub: "Halts legitimate customer checkout requests without fixing east-west plaintext.",
+          ok: false,
+          note: "Customer SLA plunged while east-west lateral spoof continued inside the cluster."
+        }
+      ]
+    },
+    {
+      code: "INC-02",
+      severity: "HIGH · EAST-WEST",
+      targetNode: "worker",
+      sourceNode: "payment",
+      title: "Default-Allow East-West Lateral Port Scan",
+      desc: "A compromised third-party PDF library inside order-worker is scanning internal pod CIDRs to probe admin debug endpoints on neighboring workloads.",
+      telemetry: "cilium.hubble | src=order-worker-7c9d -> 10.42.0.0/16 SYN sweep | netpol=NONE (default-allow)",
+      options: [
+        {
+          label: "Increase HPA replica count on order-worker to absorb load",
+          sub: "Scales the compromised container image horizontally.",
+          ok: false,
+          note: "Scaling replicated the rogue scanner across 4 more nodes (-18% integrity)."
+        },
+        {
+          label: "Enforce Default-Deny CiliumNetworkPolicy + Explicit L7 Method/Path Egress Allowlist",
+          sub: "Drops all unapproved pod-to-pod flows at eBPF XDP/TC hook before packet leaves veth.",
+          ok: true,
+          note: "eBPF dropped 100% of lateral probes; only signed /v1/jobs POST traffic permitted."
+        },
+        {
+          label: "Change Kubernetes Service type from ClusterIP to NodePort",
+          sub: "Exposes internal workload ports directly on worker host interfaces.",
+          ok: false,
+          note: "NodePort widened the blast radius to the VPC subnet (-20% integrity)."
+        },
+        {
+          label: "Silence Hubble flow alerts for port 8080-9090",
+          sub: "Hides telemetry while lateral pivoting continues.",
+          ok: false,
+          note: "Blind spot allowed lateral enumeration of internal metrics endpoints."
+        }
+      ]
+    },
+    {
+      code: "INC-03",
+      severity: "CRITICAL · IDENTITY",
+      targetNode: "auth",
+      sourceNode: "worker",
+      title: "Stolen Long-Lived Workload Certificate Replay",
+      desc: "Forensics detected a 30-day static TLS key exfiltrated from a legacy CI sidecar replaying identity claims against SPIRE Vault and payment-api.",
+      telemetry: "spiffe://prod.laabe.internal/ns/ops/sa/legacy-sync | x509.ttl=720h | replay_geo=ANOMALOUS",
+      options: [
+        {
+          label: "Extend certificate TTL to 90 days to stop renewal errors",
+          sub: "Increases stolen credential window dramatically.",
+          ok: false,
+          note: "Extended window enabled persistent unauthorized replays (-20% integrity)."
+        },
+        {
+          label: "Revoke Compromised SVID Bundle, Rotate Intermediate CA & Enforce 15-Min Short-TTL SPIFFE Rotation",
+          sub: "Invalidates stolen cert immediately via OCSP/CRL push and binds workload attestation to pod UID.",
+          ok: true,
+          note: "Revoked SVID rejected across all Envoy proxies within 3 seconds; 15m auto-rotation active."
+        },
+        {
+          label: "Share a single wildcard certificate across all production namespaces",
+          sub: "Destroys workload-level cryptographic identity separation.",
+          ok: false,
+          note: "Wildcard cert let any pod impersonate payment-api (-22% integrity)."
+        },
+        {
+          label: "Disable certificate chain verification on internal gRPC clients",
+          sub: "Allows arbitrary self-signed certificates in the mesh.",
+          ok: false,
+          note: "TLS verification bypass opened full MITM interception."
+        }
+      ]
+    },
+    {
+      code: "INC-04",
+      severity: "CRITICAL · RBAC",
+      targetNode: "apiserver",
+      sourceNode: "worker",
+      title: "Automounted ServiceAccount Token RBAC Escalation",
+      desc: "An over-privileged ClusterRoleBinding lets a compromised batch pod read all Secrets across kube-system and mint new tokens via K8s API Server.",
+      telemetry: "audit.k8s.io | verb=list resource=secrets ns=kube-system | sa=batch-runner -> cluster-admin",
+      options: [
+        {
+          label: "Revoke cluster-admin Binding, Scope Namespace Role & Set automountServiceAccountToken: false",
+          sub: "Cuts API Server secret access immediately and enforces bound projected tokens with 1h expiry.",
+          ok: true,
+          note: "API Server returned 403 Forbidden to rogue token; kube-system secrets remained untouched."
+        },
+        {
+          label: "Rotate only the cluster DNS IP without touching RBAC",
+          sub: "Leaves the ClusterRoleBinding intact.",
+          ok: false,
+          note: "Attacker queried API Server directly by cluster VIP and dumped secrets (-20% integrity)."
+        },
+        {
+          label: "Grant anonymous-auth=true to simplify health probes",
+          sub: "Permits unauthenticated API Server calls.",
+          ok: false,
+          note: "Anonymous access exacerbated control-plane compromise (-24% integrity)."
+        },
+        {
+          label: "Move secrets into ConfigMaps in plaintext",
+          sub: "Removes secret encryption-at-rest and RBAC isolation.",
+          ok: false,
+          note: "Plaintext ConfigMaps leaked credentials to every pod in the namespace."
+        }
+      ]
+    },
+    {
+      code: "INC-05",
+      severity: "CRITICAL · RUNTIME",
+      targetNode: "etcd",
+      sourceNode: "apiserver",
+      title: "Privileged DaemonSet hostPath Container Escape Attempt",
+      desc: "A tampered Helm chart attempts to schedule a privileged DaemonSet mounting /var/lib/etcd via hostPath to dump unencrypted cluster state.",
+      telemetry: "admission.k8s | kind=DaemonSet | securityContext.privileged=true | hostPath=/var/lib/etcd",
+      options: [
+        {
+          label: "Allow privileged=true only during maintenance windows",
+          sub: "Still permits host filesystem breakout onto control-plane nodes.",
+          ok: false,
+          note: "DaemonSet mounted /var/lib/etcd on host node before rollback (-22% integrity)."
+        },
+        {
+          label: "Turn off Kubernetes Admission Webhooks to speed up deploys",
+          sub: "Bypasses all policy validation gates.",
+          ok: false,
+          note: "Tampered manifest deployed unchecked onto every node (-24% integrity)."
+        },
+        {
+          label: "Enforce Pod Security Admission 'restricted' + Kyverno Block hostPath + KMSv2 etcd Encryption",
+          sub: "Fail-closed admission rejects privileged/hostPath specs while KMSv2 protects etcd snapshots.",
+          ok: true,
+          note: "Admission controller rejected tampered DaemonSet before scheduling; etcd KMSv2 verified."
+        },
+        {
+          label: "Grant read-only root filesystem only to Ingress pods",
+          sub: "Ignores the malicious DaemonSet targeting control-plane hosts.",
+          ok: false,
+          note: "Host escape proceeded unchecked on worker and control nodes."
+        }
+      ]
+    },
+    {
+      code: "INC-06",
+      severity: "HIGH · EXFILTRATION",
+      targetNode: "coredns",
+      sourceNode: "payment",
+      title: "Covert Base64 CoreDNS Egress Exfiltration Tunnel",
+      desc: "Runtime eBPF sensors spotted high-entropy 63-byte TXT/A queries leaving payment-api toward *.exfil-drop.invalid through CoreDNS.",
+      telemetry: "ebpf.dns | qname=9f82a4c0e1b7...exfil-drop.invalid | qps=142/s | egress_policy=OPEN",
+      options: [
+        {
+          label: "Increase CoreDNS memory limit to prevent OOMKills",
+          sub: "Helps the exfiltration tunnel transfer data faster.",
+          ok: false,
+          note: "Higher CoreDNS throughput accelerated sensitive token leakage (-18% integrity)."
+        },
+        {
+          label: "Enforce Cilium L7 DNS FQDN Egress Allowlist + Quarantine Compromised Pod via Label Isolation",
+          sub: "Blocks unauthorized external domains at eBPF DNS proxy and snapshots pod for forensics.",
+          ok: true,
+          note: "Exfil domain sinkholed immediately; compromised pod quarantined with zero customer outage."
+        },
+        {
+          label: "Delete CoreDNS Deployment cluster-wide",
+          sub: "Breaks all internal service discovery and causes full production outage.",
+          ok: false,
+          note: "Cluster service discovery collapsed (SLA dropped sharply)."
+        },
+        {
+          label: "Forward all external DNS lookups to an unmonitored public resolver",
+          sub: "Eliminates visibility into exfiltration queries.",
+          ok: false,
+          note: "Exfiltration continued undetected outside cluster logs."
+        }
+      ]
+    }
+  ];
+
+  const state = {
+    wave: 0,
+    integrity: 100,
+    sla: 99.99,
+    score: 0,
+    streak: 0,
+    answered: false,
+    securedNodes: new Set(),
+    breachActive: true,
+    sfx: true,
+    t: 0
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.sfx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_e) {}
+  }
+
+  const el = {
+    wave: document.getElementById("stWave"),
+    integrity: document.getElementById("stIntegrity"),
+    sla: document.getElementById("stSla"),
+    score: document.getElementById("stScore"),
+    meshStatus: document.getElementById("meshStatus"),
+    streakPill: document.getElementById("streakPill"),
+    sevPill: document.getElementById("sevPill"),
+    incBox: document.getElementById("incBox"),
+    incCode: document.getElementById("incCode"),
+    incTarget: document.getElementById("incTarget"),
+    incTitle: document.getElementById("incTitle"),
+    incDesc: document.getElementById("incDesc"),
+    incTelemetry: document.getElementById("incTelemetry"),
+    actionList: document.getElementById("actionList"),
+    auditLog: document.getElementById("auditLog"),
+    btnNext: document.getElementById("btnNext"),
+    btnRestart: document.getElementById("btnRestart"),
+    btnAudio: document.getElementById("btnAudio"),
+    endModal: document.getElementById("endModal"),
+    finalGrade: document.getElementById("finalGrade"),
+    finalSummary: document.getElementById("finalSummary"),
+    btnModalRestart: document.getElementById("btnModalRestart"),
+    canvas: document.getElementById("meshCanvas")
+  };
+
+  function addLog(msg, cls) {
+    const div = document.createElement("div");
+    div.className = cls || "log-info";
+    const ts = new Date().toISOString().slice(11, 19);
+    div.textContent = "[" + ts + "] " + msg;
+    el.auditLog.prepend(div);
+  }
+
+  function updateHud() {
+    el.wave.textContent = Math.min(state.wave + 1, SCENARIOS.length) + " / " + SCENARIOS.length;
+    el.integrity.textContent = state.integrity + "%";
+    el.integrity.className = "v " + (state.integrity >= 80 ? "v-green" : "v-red");
+    el.sla.textContent = state.sla.toFixed(2) + "%";
+    el.score.textContent = String(state.score);
+    el.streakPill.textContent = "STREAK: " + state.streak;
+  }
+
+  function renderWave() {
+    const sc = SCENARIOS[state.wave];
+    state.answered = false;
+    state.breachActive = true;
+    el.incBox.classList.remove("secured");
+    el.sevPill.textContent = sc.severity;
+    el.incCode.textContent = sc.code;
+    el.incTarget.textContent = "TARGET: " + sc.targetNode.toUpperCase();
+    el.incTitle.textContent = sc.title;
+    el.incDesc.textContent = sc.desc;
+    el.incTelemetry.textContent = sc.telemetry;
+    el.meshStatus.textContent = "BREACH ALERT · " + sc.code;
+    el.btnNext.style.display = "none";
+    el.actionList.innerHTML = "";
+
+    sc.options.forEach(function (opt, idx) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "act-btn";
+      btn.innerHTML =
+        '<span class="keycap">' + (idx + 1) + '</span>' +
+        '<div><div class="act-label">' + opt.label + '</div>' +
+        '<div class="act-sub">' + opt.sub + '</div></div>';
+      btn.addEventListener("click", function () { chooseOption(idx); });
+      el.actionList.appendChild(btn);
+    });
+    updateHud();
+    addLog("ALERT " + sc.code + ": " + sc.title + " detected on " + sc.targetNode + ".", "log-err");
+  }
+
+  function chooseOption(idx) {
+    if (state.answered) return;
+    const sc = SCENARIOS[state.wave];
+    const opt = sc.options[idx];
+    state.answered = true;
+    const btns = el.actionList.querySelectorAll("button.act-btn");
+    btns.forEach(function (b, i) {
+      b.disabled = true;
+      if (sc.options[i].ok) b.classList.add("correct");
+      else if (i === idx) b.classList.add("wrong");
+    });
+
+    if (opt.ok) {
+      state.breachActive = false;
+      state.streak += 1;
+      state.score += 250 + state.streak * 50;
+      state.securedNodes.add(sc.targetNode);
+      el.incBox.classList.add("secured");
+      el.meshStatus.textContent = "CONTAINED · ZERO-TRUST PASS";
+      beep(660, 0.14, "triangle");
+      setTimeout(function () { beep(990, 0.18, "triangle"); }, 110);
+      addLog("MITIGATED " + sc.code + ": " + opt.note, "log-ok");
+    } else {
+      state.streak = 0;
+      state.integrity = Math.max(10, state.integrity - 18);
+      state.sla = Math.max(94.0, state.sla - 0.85);
+      state.score = Math.max(0, state.score - 50);
+      el.meshStatus.textContent = "BREACH IMPACT · REMEDIATING";
+      beep(190, 0.25, "sawtooth");
+      addLog("FAILED " + sc.code + ": " + opt.note, "log-err");
+    }
+    updateHud();
+
+    if (state.wave + 1 < SCENARIOS.length) {
+      el.btnNext.textContent = "Advance to Wave " + (state.wave + 2) + " / " + SCENARIOS.length + " ->";
+      el.btnNext.style.display = "inline-block";
+    } else {
+      el.btnNext.textContent = "View 75th Diamond Audit Report ->";
+      el.btnNext.style.display = "inline-block";
+    }
+  }
+
+  function finishDrill() {
+    let grade = "C · HARDEN REQUIRED";
+    if (state.integrity === 100 && state.score >= 2400) grade = "S+ DIAMOND 75TH";
+    else if (state.integrity >= 80) grade = "A · ZERO-TRUST READY";
+    else if (state.integrity >= 60) grade = "B · PARTIAL CONTAINMENT";
+    el.finalGrade.textContent = grade;
+    el.finalSummary.textContent =
+      "Completed all 6 Kubernetes Zero-Trust Breach scenarios. Final Cluster Integrity: " +
+      state.integrity + "% | SLA Uptime: " + state.sla.toFixed(2) + "% | Zero-Trust Score: " +
+      state.score + " pts | Secured Workloads: " + state.securedNodes.size + "/6.";
+    el.endModal.classList.add("open");
+    addLog("DRILL COMPLETE — Grade: " + grade + " (" + state.score + " pts)", "log-gold");
+  }
+
+  function resetGame() {
+    state.wave = 0;
+    state.integrity = 100;
+    state.sla = 99.99;
+    state.score = 0;
+    state.streak = 0;
+    state.answered = false;
+    state.securedNodes.clear();
+    state.breachActive = true;
+    el.endModal.classList.remove("open");
+    el.auditLog.innerHTML = "";
+    addLog("75th Diamond Edition Zero-Trust Pod Mesh Defense Console initialized.", "log-gold");
+    renderWave();
+  }
+
+  el.btnNext.addEventListener("click", function () {
+    if (state.wave + 1 < SCENARIOS.length) {
+      state.wave += 1;
+      renderWave();
+    } else {
+      finishDrill();
+    }
+  });
+  el.btnRestart.addEventListener("click", resetGame);
+  el.btnModalRestart.addEventListener("click", resetGame);
+  el.btnAudio.addEventListener("click", function () {
+    state.sfx = !state.sfx;
+    el.btnAudio.textContent = "SFX: " + (state.sfx ? "ON" : "OFF");
+  });
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "r" || e.key === "R") { resetGame(); return; }
+    if (e.key === "Enter" && state.answered && el.btnNext.style.display !== "none") {
+      el.btnNext.click(); return;
+    }
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4 && !state.answered) chooseOption(n - 1);
+  });
+
+  // Animated Canvas Pod Mesh Topology
+  const ctx = el.canvas.getContext("2d");
+  const nodeMap = {};
+  NODES.forEach(function (nd) { nodeMap[nd.id] = nd; });
+
+  function drawFrame() {
+    state.t += 0.02;
+    const W = el.canvas.width;
+    const H = el.canvas.height;
+    ctx.fillStyle = "#080c15";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle diamond grid
+    ctx.strokeStyle = "rgba(124,238,255,0.06)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 38) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 38) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    const sc = SCENARIOS[Math.min(state.wave, SCENARIOS.length - 1)];
+
+    // Draw mesh links & encrypted/breach packets
+    LINKS.forEach(function (pair, idx) {
+      const a = nodeMap[pair[0]];
+      const b = nodeMap[pair[1]];
+      const isThreatEdge =
+        state.breachActive &&
+        ((pair[0] === sc.sourceNode && pair[1] === sc.targetNode) ||
+         (pair[1] === sc.sourceNode && pair[0] === sc.targetNode));
+
+      ctx.strokeStyle = isThreatEdge ? "rgba(255,77,109,0.85)" : "rgba(124,238,255,0.28)";
+      ctx.lineWidth = isThreatEdge ? 2.6 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      const prog = (state.t * (isThreatEdge ? 1.5 : 0.65) + idx * 0.17) % 1;
+      const px = a.x + (b.x - a.x) * prog;
+      const py = a.y + (b.y - a.y) * prog;
+      ctx.fillStyle = isThreatEdge ? "#ff4d6d" : "#7ceeff";
+      ctx.beginPath();
+      ctx.arc(px, py, isThreatEdge ? 4.5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Draw pod nodes
+    NODES.forEach(function (nd) {
+      const isTarget = state.breachActive && nd.id === sc.targetNode;
+      const isSecured = state.securedNodes.has(nd.id);
+      const pulse = isTarget ? (Math.sin(state.t * 6) * 5 + 7) : 0;
+
+      if (isTarget) {
+        ctx.strokeStyle = "rgba(255,77,109,0.55)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, 26 + pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = isTarget ? "#3a101d" : (isSecured ? "#0e2f24" : "#121b2e");
+      ctx.strokeStyle = isTarget ? "#ff4d6d" : (isSecured ? "#3ce8a2" : "#e8c55a");
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(nd.x, nd.y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#eef3ff";
+      ctx.font = "bold 11px ui-sans-serif,system-ui,sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(nd.label, nd.x, nd.y + 39);
+
+      ctx.fillStyle = isTarget ? "#ff8fa3" : (isSecured ? "#3ce8a2" : "#e8c55a");
+      ctx.font = "bold 10px ui-monospace,monospace";
+      ctx.fillText(isTarget ? "ALERT" : (isSecured ? "MTLS" : nd.role.toUpperCase()), nd.x, nd.y + 4);
+    });
+
+    // Top-left canvas legend
+    ctx.fillStyle = "rgba(12,17,29,0.86)";
+    ctx.fillRect(14, 12, 232, 30);
+    ctx.strokeStyle = "#a68832";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(14, 12, 232, 30);
+    ctx.fillStyle = "#e8c55a";
+    ctx.font = "bold 11px ui-monospace,monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("75TH DIAMOND · STRICT MTLS MESH", 24, 31);
+
+    requestAnimationFrame(drawFrame);
+  }
+
+  resetGame();
+  drawFrame();
+})();
+</script>
+</body>
+</html>

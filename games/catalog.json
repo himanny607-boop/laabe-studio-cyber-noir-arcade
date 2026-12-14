@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 74,
+  "totalGames": 75,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -818,6 +818,17 @@
       "url": "games/itch74/index.html",
       "cover": "games/itch74/cover.png",
       "sizeKb": 21.8
+    },
+    {
+      "num": 75,
+      "code": "ITCH75",
+      "slug": "itch75",
+      "title": "K8S ZERO TRUST BREACH 2027 — 75th Diamond Edition Pod Mesh Defense Sim",
+      "category": "Cloud & K8s",
+      "tagline": "75th Diamond Dark-Gold Milestone offline Kubernetes Zero-Trust Pod Mesh defense sim — command a live 2027 production cluster across 6 escalating lateral-breach waves, enforcing Istio Strict mTLS, locking down east-west scans with Cilium eBPF L7 NetworkPolicies, rotating compromised SPIFFE SVIDs, revoking over-privileged RBAC ClusterRoleBindings, blocking privileged hostPath DaemonSets via Pod Security Admission & sinkholing covert CoreDNS exfiltration tunnels (zero CDN).",
+      "url": "games/itch75/index.html",
+      "cover": "games/itch75/cover.png",
+      "sizeKb": 29.8
     }
   ]
 }
