@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eBPF PACKET SENTINEL 2027 — Zero-Trust Micro-Segmentation Sim</title>
+<style>
+  :root {
+    --bg: #050a12;
+    --panel: #0c1524;
+    --panel2: #122036;
+    --border: #1e3758;
+    --cyan: #22d3ee;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #0d223c 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(12, 21, 36, 0.96);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--cyan), var(--emerald));
+    color: #04101a;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 18px; letter-spacing: 0.05em; color: #f8fafc; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-cyan { color: var(--cyan); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #kernelCanvas {
+    width: 100%;
+    height: 360px;
+    background: #04080f;
+    border: 1px solid #1b3150;
+    border-radius: 10px;
+    display: block;
+  }
+  .hook-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .hook-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .hook-btn.active {
+    border-color: var(--emerald);
+    background: rgba(52, 211, 153, 0.12);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.18);
+  }
+  .hook-btn .ht-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .hook-btn .ht-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: 700;
+  }
+  .btn-sm:hover { border-color: var(--cyan); }
+  .inspector-box {
+    background: #070d18;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 205px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pkt-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .pkt-payload {
+    background: #0b1424;
+    border: 1px solid #1d3556;
+    border-radius: 7px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.48;
+    color: #f1f5f9;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    background: rgba(251, 191, 36, 0.12);
+    font-weight: 700;
+  }
+  .chip.safe { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.12); }
+  .chip.crit { border-color: var(--rose); color: var(--rose); background: rgba(251, 113, 133, 0.14); }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .act-btn {
+    border: none;
+    border-radius: 9px;
+    padding: 12px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: transform 0.08s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .act-allow { background: var(--emerald); color: #041d15; }
+  .act-quarantine { background: var(--amber); color: #1f1302; }
+  .act-drop { background: var(--rose); color: #ffffff; }
+  .audit-log {
+    background: #050911;
+    border: 1px solid #182a45;
+    border-radius: 8px;
+    padding: 10px;
+    flex: 1;
+    min-height: 170px;
+    max-height: 230px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .log-ok { color: var(--emerald); }
+  .log-warn { color: var(--amber); }
+  .log-err { color: var(--rose); }
+  .log-info { color: var(--cyan); }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 16, 0.88);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    max-width: 660px;
+    width: 100%;
+    background: var(--panel);
+    border: 2px solid var(--cyan);
+    border-radius: 14px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  }
+  .modal h2 { font-size: 22px; color: var(--cyan); }
+  .modal p { font-size: 13px; color: var(--text); line-height: 1.6; }
+  .modal ul { margin-left: 18px; font-size: 12px; color: var(--muted); line-height: 1.65; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), var(--emerald));
+    color: #04101a;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="badge">ITCH77 · 2027</div>
+    <h1>eBPF PACKET SENTINEL 2027 — ZERO-TRUST MICRO-SEG SIM</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">WAVE<span id="hudWave" class="c-cyan">1 / 5</span></div>
+    <div class="metric">CLUSTER<span id="hudIntegrity" class="c-ok">100%</span></div>
+    <div class="metric">CPU OVERHEAD<span id="hudCpu" class="c-warn">1.8%</span></div>
+    <div class="metric">ACCURACY<span id="hudAcc" class="c-cyan">100%</span></div>
+    <div class="metric">SCORE<span id="hudScore" class="c-warn">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>LINUX KERNEL eBPF DATAPLANE &amp; POD MESH TOPOLOGY</span>
+      <div class="toolbar">
+        <button class="btn-sm" id="btnPause">PAUSE [SPACE]</button>
+        <button class="btn-sm" id="btnMute">SFX: ON [M]</button>
+        <button class="btn-sm" id="btnExport">EXPORT JSON AUDIT</button>
+      </div>
+    </div>
+    <canvas id="kernelCanvas" width="900" height="360"></canvas>
+
+    <div class="card-title"><span>KERNEL eBPF HOOK PIPELINE (TOGGLE KEYS [1]-[4])</span><span style="color:var(--muted);font-size:11px;">BALANCE TELEMETRY DEPTH VS CPU BUDGET</span></div>
+    <div class="hook-grid">
+      <button class="hook-btn active" data-hook="xdp">
+        <div class="ht-top"><span>[1] XDP NIC EARLY DROP</span><span class="c-ok">+0.4% CPU</span></div>
+        <div class="ht-sub">Exposes SYN floods, spoofed L3 CIDRs &amp; raw socket scans</div>
+      </button>
+      <button class="hook-btn active" data-hook="tc">
+        <div class="ht-top"><span>[2] TC CILIUM L3/L4 POLICY</span><span class="c-ok">+0.6% CPU</span></div>
+        <div class="ht-sub">Detects east-west namespace lateral moves &amp; DNS tunnels</div>
+      </button>
+      <button class="hook-btn active" data-hook="lsm">
+        <div class="ht-top"><span>[3] eBPF LSM SYSCALL GUARD</span><span class="c-warn">+0.9% CPU</span></div>
+        <div class="ht-sub">Catches ptrace, nsenter escapes &amp; /proc/kcore probes</div>
+      </button>
+      <button class="hook-btn" data-hook="mtls">
+        <div class="ht-top"><span>[4] SPIFFE mTLS L7 INSPECTOR</span><span class="c-warn">+1.4% CPU</span></div>
+        <div class="ht-sub">Verifies SVID cert expiry, Envoy bypass &amp; gRPC exfil</div>
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>KERNEL RING-BUFFER PACKET INSPECTOR</span><span id="pktProgress" style="color:var(--muted);font-size:11px;">0 / 6 RESOLVED</span></div>
+    <div class="inspector-box">
+      <div class="pkt-meta">
+        <span id="pktHeader">AWAITING RING-BUFFER EVENT...</span>
+        <span id="pktSrc" class="c-cyan">SOURCE: --</span>
+      </div>
+      <div id="pktPayload" class="pkt-payload">Press START DEPLOYMENT to attach eBPF XDP/TC/LSM programs across the Kubernetes 2027 production cluster.</div>
+      <div id="pktChips" class="chips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn act-allow" id="btnAllow">ALLOW [A]</button>
+      <button class="act-btn act-quarantine" id="btnQuarantine">QUARANTINE [Q]</button>
+      <button class="act-btn act-drop" id="btnDrop">XDP_DROP [D]</button>
+    </div>
+
+    <div class="card-title"><span>FORENSIC HUBBLE / eBPF AUDIT STREAM</span><span style="color:var(--muted);font-size:11px;">ZERO-TRUST LEDGER</span></div>
+    <div id="auditLog" class="audit-log"></div>
+  </section>
+</main>
+
+<div id="startOverlay" class="overlay">
+  <div class="modal">
+    <h2>eBPF PACKET SENTINEL 2027</h2>
+    <p>You are the Principal Kernel Security Engineer commanding a Kubernetes Zero-Trust eBPF micro-segmentation dataplane. Inspect live ring-buffer packets and syscalls before they reach Production Core Pods.</p>
+    <ul>
+      <li><b>ALLOW [A]</b>: Verified SPIFFE mTLS service calls, kubelet health probes, and authorized OTel exporters.</li>
+      <li><b>QUARANTINE [Q]</b>: Suspicious east-west drift, expired SVID certificates, or anomalous egress requiring pod isolation &amp; forensic capture.</li>
+      <li><b>XDP_DROP [D]</b>: Hostile SYN/UDP floods, container escape syscalls (<code>nsenter</code>/<code>ptrace</code>), credential theft, and reverse shells.</li>
+      <li>Toggle <b>eBPF Hooks [1]-[4]</b> to expose hidden telemetry signals while keeping kernel CPU overhead under SLA!</li>
+    </ul>
+    <button class="btn-primary" id="btnStart">ATTACH eBPF PROGRAMS &amp; START WAVE 1</button>
+  </div>
+</div>
+
+<div id="endOverlay" class="overlay hidden">
+  <div class="modal">
+    <h2 id="endTitle">CLUSTER HARDENED — GRADE S+</h2>
+    <p id="endSummary"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn-primary" id="btnRestart">REDEPLOY CLUSTER</button>
+      <button class="btn-sm" id="btnEndExport" style="padding:12px 16px;">DOWNLOAD AUDIT JSON</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const HOOKS = {
+    xdp:  { name: "L1 XDP",  cpu: 0.4, on: true,  color: "#22d3ee" },
+    tc:   { name: "L2 TC",   cpu: 0.6, on: true,  color: "#34d399" },
+    lsm:  { name: "L3 LSM",  cpu: 0.9, on: true,  color: "#fbbf24" },
+    mtls: { name: "L4 mTLS", cpu: 1.4, on: false, color: "#a78bfa" }
+  };
+
+  const WAVES = [
+    { name: "Wave 1: Baseline Mesh & Port Scans", count: 6, spawnMs: 2600, speed: 0.14 },
+    { name: "Wave 2: East-West Lateral Pivot",    count: 7, spawnMs: 2300, speed: 0.16 },
+    { name: "Wave 3: Container Escape Syscalls",  count: 8, spawnMs: 2050, speed: 0.18 },
+    { name: "Wave 4: SPIFFE SVID & DNS Exfil",    count: 9, spawnMs: 1850, speed: 0.20 },
+    { name: "Wave 5: Zero-Day Kernel Apex Siege", count: 10, spawnMs: 1650, speed: 0.22 }
+  ];
+
+  const TEMPLATES = [
+    {
+      src: "INGRESS_GW", req: "mtls", verdict: "ALLOW",
+      payload: "POST /v2/checkout/authorize HTTP/2\nspiffe://prod.mesh/ns/edge/sa/envoy-gw -> ns/payments/sa/ledger\nSVID valid: +11h42m | TLS 1.3 ECDHE",
+      signals: ["VALID_SPIFFE_SVID", "L7_POLICY_MATCH"]
+    },
+    {
+      src: "OTEL_AGENT", req: "tc", verdict: "ALLOW",
+      payload: "gRPC /opentelemetry.proto.collector.trace.v1.TraceService/Export\nns/observability/sa/otel-daemon -> otel-gateway:4317\nTail-sampled batch (42 spans, zstd)",
+      signals: ["ALLOWED_EGRESS_4317", "SIGNED_DAEMONSET"]
+    },
+    {
+      src: "KUBE_PROBE", req: "xdp", verdict: "ALLOW",
+      payload: "TCP 10.244.0.1:49102 -> 10.244.3.18:8080\nGET /healthz HTTP/1.1 User-Agent: kube-probe/1.32\nSYN/ACK handshake clean | 0 malformed flags",
+      signals: ["KUBELET_HEALTHZ", "LOCAL_NODE_CIDR"]
+    },
+    {
+      src: "EXT_BOTNET", req: "xdp", verdict: "DROP",
+      payload: "RAW FLOOD 198.51.100.77 -> 10.244.1.9:443\n48,200 SYN/sec spoofed TTL=255 | Invalid TCP window\nMatches XDP_DROP volumetric signature",
+      signals: ["XDP_SYN_FLOOD", "SPOOFED_SRC_CIDR"]
+    },
+    {
+      src: "DEV_POD_04", req: "tc", verdict: "QUARANTINE",
+      payload: "TCP 10.244.8.14 (ns/staging-ml) -> 10.244.2.5:5432 (ns/prod-db)\nCross-namespace Postgres probe from unapproved staging pod.\nNo active exploit payload; drift policy violated.",
+      signals: ["CROSS_NS_LATERAL_DRIFT", "UNDECLARED_EGRESS"]
+    },
+    {
+      src: "CI_RUNNER", req: "lsm", verdict: "DROP",
+      payload: "LSM hook bprm_check_security: pid=9914 comm=nsenter\nArgs: nsenter --target 1 --mount --uts --ipc --net /bin/sh\nAttempted host PID namespace breakout from worker pod!",
+      signals: ["LSM_CONTAINER_ESCAPE", "NSENTER_HOST_PID1"]
+    },
+    {
+      src: "DNS_EGRESS", req: "tc", verdict: "QUARANTINE",
+      payload: "UDP :53 TXT query -> 7f9a3c2e1b88.exfil-staging.invalid\nHigh-entropy 62-byte subdomain labels every 400ms\nSuspected compromised sidecar beaconing.",
+      signals: ["DNS_TUNNEL_ENTROPY", "ANOMALOUS_BEACON"]
+    },
+    {
+      src: "LEGACY_SVC", req: "mtls", verdict: "QUARANTINE",
+      payload: "gRPC ns/billing/sa/invoice-v1 -> ns/vault/sa/kms-signer\nSPIFFE SVID expired 18m ago; fallback plaintext attempt blocked.\nRequires pod quarantine & certificate rotation.",
+      signals: ["EXPIRED_SVID_CERT", "MTLS_DOWNGRADE_DRIFT"]
+    },
+    {
+      src: "WEB_POD_19", req: "lsm", verdict: "DROP",
+      payload: "LSM hook ptrace_access_check: uid=1000 -> target=envoy-proxy\nInjecting shellcode into Envoy sidecar to steal TLS session keys\n+ raw read on /var/run/secrets/kubernetes.io/serviceaccount/token",
+      signals: ["LSM_PTRACE_INJECT", "SA_TOKEN_THEFT"]
+    },
+    {
+      src: "UNKNOWN_C2", req: "lsm", verdict: "DROP",
+      payload: "eBPF kprobe tcp_v4_connect: /tmp/.kworker -> 203.0.113.99:4444\nFileless memfd_create binary spawning interactive reverse shell\nUnverified ELF hash outside Cosign admission ledger.",
+      signals: ["FILELESS_MEMFD_EXEC", "REVERSE_SHELL_C2"]
+    },
+    {
+      src: "REDIS_SYNC", req: "mtls", verdict: "ALLOW",
+      payload: "TCP 10.244.4.11 -> 10.244.4.12:6379 (ns/cache)\nMutual TLS verified: spiffe://prod.mesh/ns/cache/sa/redis-ha\nInternal replication stream within NetworkPolicy allowlist.",
+      signals: ["VALID_SPIFFE_SVID", "SAME_NS_REPLICATION"]
+    },
+    {
+      src: "ROGUE_MESH", req: "mtls", verdict: "DROP",
+      payload: "HTTP/2 header injection: X-Forwarded-Client-Cert forged\nDirect pod IP bypass skipping Envoy sidecar on port 9090\nAttempting admin /debug/pprof heap dump exfiltration.",
+      signals: ["ENVOY_SIDECAR_BYPASS", "FORGED_XFCC_HEADER"]
+    }
+  ];
+
+  const canvas = document.getElementById("kernelCanvas");
+  const ctx = canvas.getContext("2d");
+  const elAuditLog = document.getElementById("auditLog");
+
+  let audioCtx = null;
+  function playTone(freq, dur, type) {
+    if (state.muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  let state = {
+    running: false,
+    paused: false,
+    muted: false,
+    waveIdx: 0,
+    spawnedInWave: 0,
+    resolvedInWave: 0,
+    integrity: 100,
+    score: 0,
+    correct: 0,
+    total: 0,
+    blockedThreats: 0,
+    pktSeq: 1,
+    activePackets: [],
+    selectedId: null,
+    auditHistory: [],
+    lastTick: 0,
+    spawnTimer: 500
+  };
+
+  function calcCpu() {
+    let cpu = 0.5;
+    for (const k of Object.keys(HOOKS)) {
+      if (HOOKS[k].on) cpu += HOOKS[k].cpu;
+    }
+    return cpu;
+  }
+
+  function addLog(msg, cls) {
+    const line = document.createElement("div");
+    line.className = cls ? ("log-" + cls) : "log-info";
+    const w = state.waveIdx + 1;
+    line.textContent = "[W" + w + "] " + msg;
+    elAuditLog.prepend(line);
+    state.auditHistory.push({ wave: w, msg: msg, level: cls || "info" });
+    while (elAuditLog.childNodes.length > 60) {
+      elAuditLog.removeChild(elAuditLog.lastChild);
+    }
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = (state.waveIdx + 1) + " / " + WAVES.length;
+    const integ = Math.max(0, Math.round(state.integrity));
+    const elInteg = document.getElementById("hudIntegrity");
+    elInteg.textContent = integ + "%";
+    elInteg.className = integ >= 75 ? "c-ok" : (integ >= 45 ? "c-warn" : "c-bad");
+
+    const cpu = calcCpu();
+    const elCpu = document.getElementById("hudCpu");
+    elCpu.textContent = cpu.toFixed(1) + "%";
+    elCpu.className = cpu <= 2.4 ? "c-ok" : (cpu <= 3.3 ? "c-warn" : "c-bad");
+
+    const acc = state.total > 0 ? Math.round((state.correct / state.total) * 100) : 100;
+    document.getElementById("hudAcc").textContent = acc + "%";
+    document.getElementById("hudScore").textContent = state.score.toLocaleString();
+
+    const w = WAVES[state.waveIdx];
+    document.getElementById("pktProgress").textContent = state.resolvedInWave + " / " + w.count + " RESOLVED";
+  }
+
+  function getSelectedPacket() {
+    if (state.selectedId != null) {
+      const found = state.activePackets.find((p) => p.id === state.selectedId);
+      if (found) return found;
+    }
+    if (state.activePackets.length > 0) {
+      state.selectedId = state.activePackets[0].id;
+      return state.activePackets[0];
+    }
+    return null;
+  }
+
+  function renderInspector() {
+    const pkt = getSelectedPacket();
+    const hdr = document.getElementById("pktHeader");
+    const src = document.getElementById("pktSrc");
+    const pay = document.getElementById("pktPayload");
+    const chips = document.getElementById("pktChips");
+    chips.innerHTML = "";
+
+    if (!pkt) {
+      hdr.textContent = state.running ? "RING-BUFFER CLEAR — MONITORING NIC..." : "STANDBY";
+      src.textContent = "SOURCE: --";
+      pay.textContent = state.running ? "All active sk_buff packets resolved. Awaiting next kernel event..." : "Press START to attach eBPF programs.";
+      return;
+    }
+
+    hdr.textContent = "EVT-" + String(pkt.id).padStart(4, "0") + " · LANE " + (pkt.lane + 1) + " · REQ HOOK: " + pkt.req.toUpperCase();
+    src.textContent = "SOURCE: " + pkt.src;
+    pay.textContent = pkt.payload;
+
+    const hookActive = HOOKS[pkt.req].on;
+    if (hookActive) {
+      for (const sig of pkt.signals) {
+        const sp = document.createElement("span");
+        sp.className = "chip " + (pkt.verdict === "ALLOW" ? "safe" : (pkt.verdict === "DROP" ? "crit" : ""));
+        sp.textContent = sig;
+        chips.appendChild(sp);
+      }
+    } else {
+      const sp = document.createElement("span");
+      sp.className = "chip";
+      sp.textContent = "BLIND SPOT: ENABLE " + HOOKS[pkt.req].name + " TO DECODE";
+      chips.appendChild(sp);
+    }
+  }
+
+  function spawnPacket() {
+    const w = WAVES[state.waveIdx];
+    const tpl = TEMPLATES[Math.floor(Math.random() * TEMPLATES.length)];
+    const pkt = {
+      id: state.pktSeq++,
+      src: tpl.src,
+      req: tpl.req,
+      verdict: tpl.verdict,
+      payload: tpl.payload,
+      signals: tpl.signals,
+      lane: Math.floor(Math.random() * 3),
+      progress: 0.0,
+      speed: w.speed * (0.88 + Math.random() * 0.25)
+    };
+    state.activePackets.push(pkt);
+    state.spawnedInWave += 1;
+    if (state.selectedId == null) state.selectedId = pkt.id;
+    renderInspector();
+  }
+
+  function finishGame(victory) {
+    state.running = false;
+    const acc = state.total > 0 ? Math.round((state.correct / state.total) * 100) : 100;
+    let grade = "B";
+    if (victory && state.integrity >= 90 && acc >= 90) grade = "S+";
+    else if (victory && state.integrity >= 75 && acc >= 80) grade = "A";
+    else if (!victory) grade = "F (BREACHED)";
+
+    document.getElementById("endTitle").textContent = victory
+      ? ("ZERO-TRUST MESH SECURED — GRADE " + grade)
+      : "CLUSTER COMPROMISED — KERNEL BREACH";
+    document.getElementById("endSummary").textContent =
+      "Final Score: " + state.score.toLocaleString() +
+      " | Cluster Integrity: " + Math.max(0, Math.round(state.integrity)) + "%" +
+      " | Decision Accuracy: " + acc + "% (" + state.correct + "/" + state.total + ")" +
+      " | Hostile Threats Neutralized: " + state.blockedThreats + ".";
+    document.getElementById("endOverlay").classList.remove("hidden");
+  }
+
+  function checkProgress() {
+    if (state.integrity <= 0) {
+      finishGame(false);
+      return;
+    }
+    const w = WAVES[state.waveIdx];
+    if (state.resolvedInWave >= w.count && state.activePackets.length === 0) {
+      if (state.waveIdx + 1 < WAVES.length) {
+        state.waveIdx += 1;
+        state.spawnedInWave = 0;
+        state.resolvedInWave = 0;
+        state.spawnTimer = 900;
+        state.score += 300;
+        addLog("WAVE CLEARED! Advancing to " + WAVES[state.waveIdx].name + " (+300 bonus).", "ok");
+        playTone(740, 0.16, "triangle");
+      } else {
+        finishGame(true);
+      }
+    }
+  }
+
+  function resolvePacket(action) {
+    if (!state.running || state.paused) return;
+    const pkt = getSelectedPacket();
+    if (!pkt) return;
+
+    state.activePackets = state.activePackets.filter((p) => p.id !== pkt.id);
+    state.resolvedInWave += 1;
+    state.total += 1;
+
+    const cpuBonus = calcCpu() <= 2.5 ? 25 : 0;
+    if (action === pkt.verdict) {
+      state.correct += 1;
+      state.score += 150 + cpuBonus;
+      if (pkt.verdict !== "ALLOW") state.blockedThreats += 1;
+      addLog("EVT-" + pkt.id + " (" + pkt.src + ") -> " + action + " verified (+" + (150 + cpuBonus) + " pts).", "ok");
+      playTone(action === "ALLOW" ? 560 : 680, 0.08, "sine");
+    } else if (pkt.verdict === "ALLOW") {
+      state.integrity -= 8;
+      addLog("FALSE POSITIVE! EVT-" + pkt.id + " benign traffic hit with " + action + " (-8% Cluster SLA).", "warn");
+      playTone(250, 0.14, "sawtooth");
+    } else {
+      const dmg = (pkt.verdict === "DROP" && action === "ALLOW") ? 20 : 12;
+      state.integrity -= dmg;
+      addLog("POLICY MISS! EVT-" + pkt.id + " required " + pkt.verdict + ", applied " + action + " (-" + dmg + "% Integrity).", "err");
+      playTone(150, 0.22, "sawtooth");
+    }
+
+    state.selectedId = state.activePackets.length ? state.activePackets[0].id : null;
+    updateHud();
+    renderInspector();
+    checkProgress();
+  }
+
+  function drawTopology(now) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = "#0e1d33";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 36) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 36) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    const lanesY = [105, 180, 255];
+    for (const ly of lanesY) {
+      ctx.strokeStyle = "#223b5c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(76, ly);
+      ctx.lineTo(836, ly);
+      ctx.stroke();
+    }
+
+    const nodes = [
+      { x: 76,  lbl: "NIC RX",   sub: "RINGBUF", col: "#22d3ee", active: true },
+      { x: 222, lbl: "L1 XDP",   sub: "EARLY",   col: HOOKS.xdp.color,  active: HOOKS.xdp.on },
+      { x: 372, lbl: "L2 TC",    sub: "CILIUM",  col: HOOKS.tc.color,   active: HOOKS.tc.on },
+      { x: 522, lbl: "L3 LSM",   sub: "SYSCALL", col: HOOKS.lsm.color,  active: HOOKS.lsm.on },
+      { x: 672, lbl: "L4 mTLS",  sub: "SPIFFE",  col: HOOKS.mtls.color, active: HOOKS.mtls.on },
+      { x: 822, lbl: "PROD POD", sub: "K8S 1.32", col: "#34d399", active: true }
+    ];
+
+    for (const n of nodes) {
+      ctx.fillStyle = n.active ? "#0d1f36" : "#0a101a";
+      ctx.strokeStyle = n.active ? n.col : "#334155";
+      ctx.lineWidth = n.active ? 2 : 1;
+      ctx.beginPath();
+      ctx.roundRect(n.x - 46, 52, 92, 256, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = n.active ? n.col : "#64748b";
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(n.lbl, n.x, 74);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px monospace";
+      ctx.fillText(n.active ? n.sub : "BYPASS", n.x, 294);
+    }
+
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+    for (const pkt of state.activePackets) {
+      const px = 76 + pkt.progress * (822 - 76);
+      const py = lanesY[pkt.lane];
+      const revealed = HOOKS[pkt.req].on;
+      let col = "#94a3b8";
+      if (revealed) {
+        col = pkt.verdict === "ALLOW" ? "#34d399" : (pkt.verdict === "QUARANTINE" ? "#fbbf24" : "#fb7185");
+      }
+      const isSel = pkt.id === state.selectedId;
+      if (isSel) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(px, py, 19 + pulse * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#04080f";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(String(pkt.id), px, py + 4);
+    }
+  }
+
+  function tick(now) {
+    if (!state.lastTick) state.lastTick = now;
+    const dt = Math.min(0.08, (now - state.lastTick) / 1000);
+    state.lastTick = now;
+
+    if (state.running && !state.paused) {
+      const w = WAVES[state.waveIdx];
+      state.spawnTimer -= dt * 1000;
+      if (state.spawnTimer <= 0 && state.spawnedInWave < w.count) {
+        spawnPacket();
+        state.spawnTimer = w.spawnMs;
+      }
+
+      const cpuFactor = Math.max(0.75, 1.0 - (calcCpu() - 1.5) * 0.08);
+      const expired = [];
+      for (const pkt of state.activePackets) {
+        pkt.progress += pkt.speed * cpuFactor * dt * 0.36;
+        if (pkt.progress >= 1.0) expired.push(pkt);
+      }
+
+      for (const pkt of expired) {
+        state.activePackets = state.activePackets.filter((p) => p.id !== pkt.id);
+        state.resolvedInWave += 1;
+        state.total += 1;
+        if (pkt.verdict === "ALLOW") {
+          state.correct += 1;
+          state.score += 60;
+          addLog("EVT-" + pkt.id + " auto-admitted clean pod traffic (+60 pts).", "ok");
+        } else if (pkt.verdict === "QUARANTINE") {
+          state.integrity -= 14;
+          addLog("UNCONTAINED DRIFT! EVT-" + pkt.id + " entered prod pod (-14% Integrity).", "err");
+          playTone(190, 0.2, "sawtooth");
+        } else {
+          state.integrity -= 22;
+          addLog("KERNEL BREACH! EVT-" + pkt.id + " (" + pkt.signals[0] + ") hit Prod Pod (-22% Integrity)!", "err");
+          playTone(135, 0.28, "sawtooth");
+        }
+        if (state.selectedId === pkt.id) {
+          state.selectedId = state.activePackets.length ? state.activePackets[0].id : null;
+        }
+        checkProgress();
+      }
+      if (expired.length > 0) {
+        renderInspector();
+        updateHud();
+      }
+    }
+
+    drawTopology(now);
+    requestAnimationFrame(tick);
+  }
+
+  function toggleHook(key) {
+    HOOKS[key].on = !HOOKS[key].on;
+    const btn = document.querySelector('.hook-btn[data-hook="' + key + '"]');
+    if (btn) btn.classList.toggle("active", HOOKS[key].on);
+    playTone(HOOKS[key].on ? 640 : 330, 0.06, "sine");
+    renderInspector();
+    updateHud();
+  }
+
+  function exportReport() {
+    const payload = {
+      game: "eBPF PACKET SENTINEL 2027 (ITCH77)",
+      publisher: "Laabe Studio / QuanTong Master Inc",
+      score: state.score,
+      cluster_integrity_pct: Math.max(0, Math.round(state.integrity)),
+      decisions_correct: state.correct,
+      decisions_total: state.total,
+      threats_neutralized: state.blockedThreats,
+      audit_log: state.auditHistory
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ebpf_packet_sentinel_2027_audit.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function startGame() {
+    state = {
+      running: true,
+      paused: false,
+      muted: state.muted,
+      waveIdx: 0,
+      spawnedInWave: 0,
+      resolvedInWave: 0,
+      integrity: 100,
+      score: 0,
+      correct: 0,
+      total: 0,
+      blockedThreats: 0,
+      pktSeq: 1,
+      activePackets: [],
+      selectedId: null,
+      auditHistory: [],
+      lastTick: 0,
+      spawnTimer: 400
+    };
+    elAuditLog.innerHTML = "";
+    document.getElementById("startOverlay").classList.add("hidden");
+    document.getElementById("endOverlay").classList.add("hidden");
+    addLog("eBPF programs attached (XDP/TC/LSM). Zero-Trust ring buffer streaming.", "ok");
+    updateHud();
+    renderInspector();
+  }
+
+  document.getElementById("btnStart").addEventListener("click", startGame);
+  document.getElementById("btnRestart").addEventListener("click", startGame);
+  document.getElementById("btnAllow").addEventListener("click", () => resolvePacket("ALLOW"));
+  document.getElementById("btnQuarantine").addEventListener("click", () => resolvePacket("QUARANTINE"));
+  document.getElementById("btnDrop").addEventListener("click", () => resolvePacket("DROP"));
+  document.getElementById("btnExport").addEventListener("click", exportReport);
+  document.getElementById("btnEndExport").addEventListener("click", exportReport);
+  document.getElementById("btnPause").addEventListener("click", () => {
+    state.paused = !state.paused;
+    document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+  });
+  document.getElementById("btnMute").addEventListener("click", () => {
+    state.muted = !state.muted;
+    document.getElementById("btnMute").textContent = state.muted ? "SFX: OFF [M]" : "SFX: ON [M]";
+  });
+
+  document.querySelectorAll(".hook-btn").forEach((btn) => {
+    btn.addEventListener("click", () => toggleHook(btn.getAttribute("data-hook")));
+  });
+
+  canvas.addEventListener("click", (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (ev.clientX - rect.left) * (canvas.width / rect.width);
+    const cy = (ev.clientY - rect.top) * (canvas.height / rect.height);
+    const lanesY = [105, 180, 255];
+    for (const pkt of state.activePackets) {
+      const px = 76 + pkt.progress * (822 - 76);
+      const py = lanesY[pkt.lane];
+      if (Math.hypot(cx - px, cy - py) <= 22) {
+        state.selectedId = pkt.id;
+        renderInspector();
+        break;
+      }
+    }
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    const k = ev.key.toLowerCase();
+    if (k === "a") resolvePacket("ALLOW");
+    else if (k === "q") resolvePacket("QUARANTINE");
+    else if (k === "d") resolvePacket("DROP");
+    else if (k === "1") toggleHook("xdp");
+    else if (k === "2") toggleHook("tc");
+    else if (k === "3") toggleHook("lsm");
+    else if (k === "4") toggleHook("mtls");
+    else if (k === " ") {
+      ev.preventDefault();
+      state.paused = !state.paused;
+      document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+    } else if (k === "m") {
+      state.muted = !state.muted;
+      document.getElementById("btnMute").textContent = state.muted ? "SFX: OFF [M]" : "SFX: ON [M]";
+    }
+  });
+
+  updateHud();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 76,
+  "totalGames": 77,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -840,6 +840,17 @@
       "url": "games/itch76/index.html",
       "cover": "games/itch76/cover.png",
       "sizeKb": 34.2
+    },
+    {
+      "num": 77,
+      "code": "ITCH77",
+      "slug": "itch77",
+      "title": "eBPF PACKET SENTINEL 2027 — Zero-Trust Micro-Segmentation Sim",
+      "category": "Cloud & K8s",
+      "tagline": "Offline Linux kernel eBPF Zero-Trust micro-segmentation sim — command a 4-stage kernel defense pipeline (L1 XDP NIC Early Drop, L2 TC Cilium L3/L4 Policy, L3 eBPF LSM Syscall Guard & L4 SPIFFE mTLS L7 Inspector) across 5 escalating cluster siege waves to neutralize volumetric SYN floods, east-west lateral probes, DNS exfil tunnels, nsenter/ptrace/memfd container escapes & forged sidecar headers (zero CDN).",
+      "url": "games/itch77/index.html",
+      "cover": "games/itch77/cover.png",
+      "sizeKb": 32.2
     }
   ]
 }
