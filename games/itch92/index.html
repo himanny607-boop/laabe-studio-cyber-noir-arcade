@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>WEBHOOK-OPS 2027: Payment Idempotency & S3 Egress Defense Sim</title>
+<style>
+  :root{--bg:#0b1120;--panel:#111a2e;--line:#233252;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:14px 18px;border-radius:10px;margin-bottom:16px}
+  h1{font-size:18px;margin:0;color:var(--accent)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .k{font-size:11px;color:#94a3b8;text-transform:uppercase}.v{font-size:20px;font-weight:700;margin-top:4px}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+  button{cursor:pointer;background:#1d2d4e;color:var(--txt);border:1px solid var(--accent);border-radius:6px;padding:10px 12px;width:100%;text-align:left;margin-top:8px;font-size:13px}
+  button:hover{background:#253b66}
+  .log{height:240px;overflow:auto;background:#080d18;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+  .promo{margin-top:14px;font-size:12px;color:#94a3b8;border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>WEBHOOK-OPS 2027 // Payment Idempotency & S3 Egress Defense Sim</h1>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px">Wave-99 ITCH92 Offline Edition | Zero-CDN | Pairs with LS-240 & LS-241</div>
+    </div>
+    <button style="width:auto;margin:0" onclick="resetSim()">Reset Shift</button>
+  </header>
+  <div class="stats">
+    <div class="card"><div class="k">S3 Egress Burn ($/mo)</div><div class="v" id="egress">$84,000</div></div>
+    <div class="card"><div class="k">Idempotency Integrity</div><div class="v" id="idemp">74%</div></div>
+    <div class="card"><div class="k">FinOps Guard Score</div><div class="v" id="finops">66 / 100</div></div>
+    <div class="card"><div class="k">Wave Turn</div><div class="v" id="turn">1 / 6</div></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="k">Incoming Incident Ticket</div>
+      <h2 id="incTitle" style="font-size:15px;color:#f8fafc;margin:8px 0">Loading...</h2>
+      <p id="incDesc" style="font-size:13px;color:#cbd5e1;line-height:1.5"></p>
+      <div id="choices"></div>
+    </div>
+    <div class="card">
+      <div class="k" style="margin-bottom:8px">Webhook & Storage Telemetry Console</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+  <div class="promo">Laabe Studio / QuanTong Master Inc · 100% Non-Exclusive Offline HTML5 · Companion CLI #62: s92_webhook_s3_guard92.py (626 Vault Rules) · Wave-99 LS-240 & LS-241</div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "Duplicate Stripe & Paddle Webhook Retry Storm",
+    desc: "Gateway timeout triggered 4x webhook retries for checkout.session.completed without an idempotency key ledger.",
+    opts: [
+      { label: "Enforce atomic event_id UNIQUE constraint + transactional outbox", egress: -2000, idemp: +14, finops: +6, note: "Zero duplicate fulfillment; retry storm absorbed cleanly." },
+      { label: "Deduplicate only in volatile in-memory LRU cache", egress: +4000, idemp: -18, finops: -4, note: "Pod restart wiped cache; 37 double-credits issued!" }
+    ]
+  },
+  {
+    title: "Unverified HMAC Signature Replay Window",
+    desc: "Stale webhook timestamp (>300s) replayed against billing endpoint lacking constant-time HMAC verification.",
+    opts: [
+      { label: "Enforce constant-time HMAC-SHA256 + <= 300s replay timestamp guard", egress: -1000, idemp: +8, finops: +10, note: "Replay payload rejected at edge with HTTP 401." },
+      { label: "Allow 24h timestamp skew to avoid clock-drift support tickets", egress: +2000, idemp: -15, finops: -12, note: "Replay attack re-triggered paid license provisioning." }
+    ]
+  },
+  {
+    title: "Direct S3 Public Asset Downloads Spiking Egress Bill",
+    desc: "45 TB/mo of digital download ZIPs served directly from us-east-1 S3 at $0.09/GB egress.",
+    opts: [
+      { label: "Route public assets via Cloudflare R2 zero-egress + Origin Shield", egress: -38000, idemp: +2, finops: +14, note: "Monthly egress dropped by $38k with 97% cache hit ratio." },
+      { label: "Keep direct S3 pre-signed URLs without CDN caching", egress: +22000, idemp: 0, finops: -8, note: "Launch spike pushed S3 data-transfer bill over $100k/mo." }
+    ]
+  },
+  {
+    title: "Orphaned S3 Multipart Uploads & Unexpired Noncurrent Versions",
+    desc: "Failed CI uploads left 19 TB of incomplete multipart parts and 90-day old build artifacts on S3 Standard.",
+    opts: [
+      { label: "Apply 7-day AbortIncompleteMultipartUpload + Intelligent-Tiering", egress: -14000, idemp: +1, finops: +8, note: "Reclaimed 19 TB immediately; storage spend cut 41%." },
+      { label: "Disable lifecycle rules to preserve infinite raw versions", egress: +9000, idemp: 0, finops: -10, note: "Ghost multipart storage silently compounded." }
+    ]
+  },
+  {
+    title: "Webhook Dead-Letter Queue (DLQ) & Backoff Saturation",
+    desc: "Downstream ledger outage caused synchronous retry loop to exhaust worker pool threads.",
+    opts: [
+      { label: "Route 5xx failures to bounded DLQ + exponential jitter backoff", egress: -4000, idemp: +5, finops: +6, note: "Workers freed immediately; DLQ drained smoothly after recovery." },
+      { label: "Retry synchronously inside HTTP request thread", egress: +7000, idemp: -9, finops: -9, note: "Worker pool deadlocked; webhook gateway timed out." }
+    ]
+  },
+  {
+    title: "Pre-Production Release Gate Audit (CLI #62 Sign-off)",
+    desc: "Final shift sign-off before Wave-99 checkout & asset delivery cluster goes live.",
+    opts: [
+      { label: "Run s92_webhook_s3_guard92.py --mode both (626 Rules)", egress: -9000, idemp: +6, finops: +10, note: "All 14 Wave-99 rules verified PASS. Production green!" },
+      { label: "Ship without running automated Webhook + S3 FinOps gate", egress: +12000, idemp: -12, finops: -14, note: "Production drift triggered P1 billing & egress alert." }
+    ]
+  }
+];
+let state = {};
+function resetSim() {
+  state = { turn: 0, egress: 84000, idemp: 74, finops: 66, logs: ["[BOOT] WEBHOOK-OPS 2027 shift initialized. Wave-99 LS-240/241 online."] };
+  render();
+}
+function pick(i) {
+  const sc = SCENARIOS[state.turn];
+  const o = sc.opts[i];
+  state.egress = Math.max(12000, state.egress + o.egress);
+  state.idemp = Math.max(0, Math.min(100, state.idemp + o.idemp));
+  state.finops = Math.max(0, Math.min(100, state.finops + o.finops));
+  state.logs.unshift(`[T${state.turn + 1}] ${o.note}`);
+  state.turn += 1;
+  render();
+}
+function render() {
+  document.getElementById("egress").textContent = "$" + state.egress.toLocaleString();
+  document.getElementById("idemp").textContent = state.idemp + "%";
+  document.getElementById("finops").textContent = state.finops + " / 100";
+  document.getElementById("turn").textContent = Math.min(state.turn + 1, SCENARIOS.length) + " / " + SCENARIOS.length;
+  document.getElementById("log").innerHTML = state.logs.map(x => `<div>${x}</div>`).join("");
+  const c = document.getElementById("choices");
+  if (state.turn >= SCENARIOS.length) {
+    document.getElementById("incTitle").textContent = state.finops >= 85 && state.idemp >= 90 ? "SHIFT COMPLETE: ZERO-DUPLICATE & LOW-EGRESS PASS" : "SHIFT COMPLETE: FINOPS & IDEMPOTENCY REVIEW NEEDED";
+    document.getElementById("incDesc").textContent = `Final Egress Burn: $${state.egress.toLocaleString()}/mo | Idempotency: ${state.idemp}% | Guard Score: ${state.finops}/100.`;
+    c.innerHTML = `<button onclick="resetSim()">Play Another Shift</button>`;
+    return;
+  }
+  const sc = SCENARIOS[state.turn];
+  document.getElementById("incTitle").textContent = sc.title;
+  document.getElementById("incDesc").textContent = sc.desc;
+  c.innerHTML = sc.opts.map((o, i) => `<button onclick="pick(${i})">${o.label}</button>`).join("");
+}
+resetSim();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 91,
+  "totalGames": 92,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1005,6 +1005,17 @@
       "url": "games/itch91/index.html",
       "cover": "games/itch91/cover.png",
       "sizeKb": 8.3
+    },
+    {
+      "num": 92,
+      "code": "ITCH92",
+      "slug": "itch92",
+      "title": "WEBHOOK-OPS 2027: Payment Idempotency & S3 Egress Defense Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "WEBHOOK-OPS 2027: Payment Idempotency & S3 Egress Defense Sim",
+      "url": "games/itch92/index.html",
+      "cover": "games/itch92/cover.png",
+      "sizeKb": 8.2
     }
   ]
 }
