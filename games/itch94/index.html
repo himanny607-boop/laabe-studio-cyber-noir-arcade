@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SHADOW-AI 2027: SaaS Seat Recovery &amp; Zero-Bloat Container Defense</title>
+<style>
+  :root{--bg:#090f1d;--panel:#111a2e;--line:#233554;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:14px 18px;border-radius:10px;margin-bottom:16px}
+  h1{font-size:18px;margin:0;color:var(--accent)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .k{font-size:11px;color:#94a3b8;text-transform:uppercase}.v{font-size:20px;font-weight:700;margin-top:4px}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+  button{cursor:pointer;background:#1d2d4e;color:var(--txt);border:1px solid var(--accent);border-radius:6px;padding:10px 12px;width:100%;text-align:left;margin-top:8px;font-size:13px}
+  button:hover{background:#253b66}
+  .log{height:240px;overflow:auto;background:#070b14;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+  .promo{margin-top:14px;font-size:12px;color:#94a3b8;border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>SHADOW-AI 2027: SaaS Seat Recovery &amp; Zero-Bloat Container Defense</h1><div style="font-size:12px;color:#94a3b8">ITCH94 (94th Release) | 100% Offline Zero-CDN Simulation | Paired with Wave-101 LS-247 &amp; LS-248</div></div>
+    <button style="width:auto;margin:0" onclick="resetSim()">Reset Audit</button>
+  </header>
+  <div class="stats">
+    <div class="card"><div class="k">Shadow SaaS Burn</div><div class="v" id="burn">$82,000/mo</div></div>
+    <div class="card"><div class="k">Container CVE Risk</div><div class="v" id="cve">94%</div></div>
+    <div class="card"><div class="k">Guard Score</div><div class="v" id="guard">62 / 100</div></div>
+    <div class="card"><div class="k">Incident Turn</div><div class="v" id="turn">1 / 6</div></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="k">Active Incident Briefing</div>
+      <h2 id="incTitle" style="font-size:16px;margin:8px 0;color:var(--warn)"></h2>
+      <p id="incDesc" style="font-size:13px;line-height:1.5;color:#cbd5e1"></p>
+      <div id="choices"></div>
+    </div>
+    <div class="card">
+      <div class="k">Remediation &amp; FinOps Telemetry Log</div>
+      <div class="log" id="log"></div>
+      <div class="promo">Companion Toolkit: Wave-101 LS-247 (Shadow AI FinOps), LS-248 (Zero-Bloat CVE Guard) &amp; Substack94 CLI #64 (s94_shadow_cve_guard94.py | 654 Rules).</div>
+    </div>
+  </div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "1. Rogue AI Seat Sprawl Across 410 Corporate Cards",
+    desc: "Procurement flags 318 unapproved AI copilot & meeting-bot subscriptions billed to department cards with 68% zero-login seats.",
+    opts: [
+      { label: "[FinOps] Enforce SSO SCIM de-provisioning + auto-reclaim 30-day idle AI seats", dburn: -34000, dcve: -6, dguard: 10, msg: "Reclaimed 318 idle AI seats via SCIM policy (-$34,000/mo burn)." },
+      { label: "[Ad-Hoc] Send a Slack reminder asking managers to cancel unused seats", dburn: -4000, dcve: 2, dguard: 1, msg: "Voluntary reminder recovered only 14 seats; shadow cards keep renewing." }
+    ]
+  },
+  {
+    title: "2. Wildcard OAuth Token Scopes on Third-Party AI Bots",
+    desc: "29 unvetted Chrome/Slack AI extensions hold offline_access and Files.Read.All OAuth tokens.",
+    opts: [
+      { label: "[Zero-Trust] Revoke non-allowlisted OAuth grants & require admin consent workflow", dburn: -12000, dcve: -18, dguard: 10, msg: "Revoked 29 rogue OAuth apps and enforced SSO allowlist (-$12,000/mo)." },
+      { label: "[Defer] Log OAuth grants to spreadsheet for next quarter review", dburn: 0, dcve: 8, dguard: -5, msg: "Unchecked OAuth bots continue exfiltrating meeting transcripts." }
+    ]
+  },
+  {
+    title: "3. 980 MB Ubuntu/Debian Fat Containers with 142 CVEs",
+    desc: "Production AI inference microservices ship gcc, curl, and bash inside root-owned runtime containers.",
+    opts: [
+      { label: "[Distroless] Switch to multi-stage non-root scratch/distroless images (< 25 MB)", dburn: -6500, dcve: -32, dguard: 10, msg: "Shrank runtime image 980 MB -> 19 MB; eliminated 138 OS package CVEs." },
+      { label: "[Patch] Run apt-get upgrade in Dockerfile while keeping full OS shell", dburn: -500, dcve: -8, dguard: 2, msg: "Image remains 920 MB with shell attack surface intact." }
+    ]
+  },
+  {
+    title: "4. Unpinned Latest Tags & Missing Cosign SBOM Attestation",
+    desc: "CI deploys `:latest` base images without CycloneDX SBOM or cryptographic signature verification.",
+    opts: [
+      { label: "[Supply Chain] Pin immutable sha256 digests + enforce Cosign SBOM admission gate", dburn: -4500, dcve: -18, dguard: 8, msg: "Admission controller blocks unsigned or unpinned container digests." },
+      { label: "[Bypass] Allow :latest tags on staging clusters only", dburn: 0, dcve: 5, dguard: -4, msg: "Staging drift leaks unverified base layers into release branches." }
+    ]
+  },
+  {
+    title: "5. Duplicate Multi-Vendor LLM API Keys in Dev Laptops",
+    desc: "Engineers run personal OpenAI/Anthropic keys bypassing the centralized enterprise AI gateway and prompt cache.",
+    opts: [
+      { label: "[Gateway] Route all calls via central FinOps AI proxy with token caps & prefix cache", dburn: -16000, dcve: -8, dguard: 8, msg: "Centralized AI gateway cut duplicate API spend by $16,000/mo." },
+      { label: "[Ignore] Reimburse individual developer API receipts via expense reports", dburn: 4000, dcve: 4, dguard: -5, msg: "Shadow API spend spikes and loses audit trail." }
+    ]
+  },
+  {
+    title: "6. Read-Only RootFS & Critical CVE SLA Breach Gate",
+    desc: "A new Critical glibc CVE drops; runtime pods still mount writable root filesystems with NET_RAW capability.",
+    opts: [
+      { label: "[Harden] Enforce readOnlyRootFilesystem + drop ALL capabilities + 24h CVE SLA gate", dburn: -5000, dcve: -12, dguard: 6, msg: "Zero-bloat runtime hardened; CI auto-blocks Critical CVEs > 24h." },
+      { label: "[Snooze] Add 90-day CVE exception waiver for core inference pods", dburn: 0, dcve: 6, dguard: -6, msg: "Compliance audit flags unmitigated Critical CVE exposure." }
+    ]
+  }
+];
+
+let state = {};
+function resetSim() {
+  state = { turn: 0, burn: 82000, cve: 94, guard: 62, logs: ["[BOOT] SHADOW-AI 2027 Audit Console ready (Wave-101 LS-247/LS-248 linked)."] };
+  render();
+}
+function pick(idx) {
+  const sc = SCENARIOS[state.turn];
+  const o = sc.opts[idx];
+  state.burn = Math.max(4000, state.burn + o.dburn);
+  state.cve = Math.max(0, Math.min(100, state.cve + o.dcve));
+  state.guard = Math.max(0, Math.min(100, state.guard + o.dguard));
+  state.logs.unshift(`[T${state.turn + 1}] ${o.msg}`);
+  state.turn += 1;
+  render();
+}
+function render() {
+  document.getElementById("burn").textContent = "$" + state.burn.toLocaleString() + "/mo";
+  document.getElementById("cve").textContent = state.cve + "%";
+  document.getElementById("guard").textContent = state.guard + " / 100";
+  document.getElementById("turn").textContent = Math.min(state.turn + 1, SCENARIOS.length) + " / " + SCENARIOS.length;
+  document.getElementById("log").innerHTML = state.logs.map(x => `<div>${x}</div>`).join("");
+  const c = document.getElementById("choices");
+  if (state.turn >= SCENARIOS.length) {
+    document.getElementById("incTitle").textContent = state.guard >= 90 && state.cve <= 10 ? "WAVE-101 PASS: SHADOW AI RECLAIMED & CONTAINERS ZERO-BLOAT" : "AUDIT COMPLETE: REMEDIATE REMAINING SHADOW AI & CVE GAPS";
+    document.getElementById("incDesc").textContent = `Final Shadow Burn: $${state.burn.toLocaleString()}/mo | Container CVE Risk: ${state.cve}% | Guard Score: ${state.guard}/100.`;
+    c.innerHTML = `<button onclick="resetSim()">Run Another Audit</button>`;
+    return;
+  }
+  const sc = SCENARIOS[state.turn];
+  document.getElementById("incTitle").textContent = sc.title;
+  document.getElementById("incDesc").textContent = sc.desc;
+  c.innerHTML = sc.opts.map((o, i) => `<button onclick="pick(${i})">${o.label}</button>`).join("");
+}
+resetSim();
+</script>
+</body>
+</html>

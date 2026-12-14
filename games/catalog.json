@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 93,
+  "totalGames": 94,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1027,6 +1027,17 @@
       "url": "games/itch93/index.html",
       "cover": "games/itch93/cover.png",
       "sizeKb": 8.2
+    },
+    {
+      "num": 94,
+      "code": "ITCH94",
+      "slug": "itch94",
+      "title": "SHADOW-AI 2027: SaaS Seat Recovery & Zero-Bloat Container Defense",
+      "category": "AI & MCP",
+      "tagline": "SHADOW-AI 2027: SaaS Seat Recovery & Zero-Bloat Container Defense",
+      "url": "games/itch94/index.html",
+      "cover": "games/itch94/cover.png",
+      "sizeKb": 8.5
     }
   ]
 }
