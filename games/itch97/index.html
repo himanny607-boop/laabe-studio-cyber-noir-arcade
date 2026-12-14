@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>KMS-ZERO 2027: Cloud Spot Arbitrage &amp; Zero-Outage Secrets Rotation Sim</title>
+<style>
+  :root{--bg:#090f1d;--panel:#111a2e;--line:#233554;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  .hdr{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:16px 20px;border-radius:10px;margin-bottom:16px}
+  .badge{color:var(--accent);font-size:12px;letter-spacing:1px}
+  h1{margin:4px 0 0;font-size:20px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:8px}
+  .bar{height:8px;background:#1e293b;border-radius:4px;margin-top:8px;overflow:hidden}
+  .fill{height:100%;transition:width .25s}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+  .btn{display:block;width:100%;text-align:left;background:#16233d;color:var(--txt);border:1px solid #2d446e;padding:12px 14px;border-radius:8px;margin-top:10px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);background:#1b2d4f}
+  .log{background:#060a14;border:1px solid var(--line);padding:12px;border-radius:8px;min-height:110px;font-size:13px;line-height:1.5}
+  .promo{font-size:12px;color:#94a3b8;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="badge">ITCH97 // WAVE-104 ZERO-CDN TACTICAL DEFENSE SIM</div>
+      <h1>KMS-ZERO 2027: Cloud Spot Arbitrage &amp; Zero-Outage Secrets Rotation Sim</h1>
+    </div>
+    <div id="turnBadge">TURN 1 / 6</div>
+  </div>
+  <div class="grid">
+    <div class="stat">Cloud Waste Index: <strong id="vWaste">46%</strong><div class="bar"><div id="bWaste" class="fill" style="width:46%;background:var(--warn)"></div></div></div>
+    <div class="stat">Outage &amp; Key Risk: <strong id="vRisk">38%</strong><div class="bar"><div id="bRisk" class="fill" style="width:38%;background:var(--bad)"></div></div></div>
+    <div class="stat">Zero-Outage SLA: <strong id="vSla">64%</strong><div class="bar"><div id="bSla" class="fill" style="width:64%;background:var(--good)"></div></div></div>
+  </div>
+  <div class="card" id="stageCard"></div>
+  <div class="log" id="logBox">[BOOT] KMS-ZERO 2027 loaded 100% offline. Neutralize Spot preemption storms and zero-outage KMS/TLS rotations.</div>
+  <div class="promo">Laabe Studio / QuanTong Master Inc · Paired with Wave-104 LS-256 &amp; LS-257 + Substack97 CLI #67 (s97_spot_kms_guard97.py)</div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "1. Multi-AZ Spot GPU Preemption Cascade",
+    desc: "AWS Spot interruption notice hits 68% of inference nodes in us-east-1a with a 120-second eviction window.",
+    opts: [
+      { label: "Trigger price-capacity-optimized multi-AZ rebalance + on-demand fallback floor >= 25%", dw: -18, dr: -12, ds: +12, msg: "Pods drained cleanly onto diverse Spot pools and baseline On-Demand floor; zero dropped requests." },
+      { label: "Lock cluster to single Spot instance family for lowest sticker price", dw: +14, dr: +22, ds: -16, msg: "Pool exhaustion caused 9 minutes of 503 errors across production traffic." }
+    ]
+  },
+  {
+    title: "2. 1-Year All-Upfront RI Overcommit Trap",
+    desc: "Finance proposes buying 100% 1-year Compute Savings Plans right before a 40% ARM64 Graviton migration.",
+    opts: [
+      { label: "Cap commitment coverage at 65% P10 baseline + enforce FinOps tag attribution >= 98%", dw: -20, dr: -6, ds: +10, msg: "Avoided $340k stranded RI waste during Graviton cutover." },
+      { label: "Pre-purchase 100% non-convertible RI capacity immediately", dw: +24, dr: +4, ds: -8, msg: "Idle x86 commitments burned $28,000/month post-migration." }
+    ]
+  },
+  {
+    title: "3. Dual-Key Envelope KMS Rotation Window",
+    desc: "Compliance requires rotating the primary AES-256-GCM customer data-encryption KEK across 400M rows.",
+    opts: [
+      { label: "Enable dual-active key IDs (N and N-1) with lazy re-wrap and 72h overlap window", dw: -6, dr: -18, ds: +14, msg: "Zero-outage KMS rotation verified; old decrypt keys retained cleanly during grace window." },
+      { label: "Delete old KEK immediately after issuing new primary key version", dw: +4, dr: +30, ds: -22, msg: "Cached JWTs and un-migrated rows failed decryption with P0 outage!" }
+    ]
+  },
+  {
+    title: "4. Expiring Ingress mTLS Leaf Certificate",
+    desc: "Internal payment service mesh mTLS leaf certificates expire in 14 hours across 120 microservices.",
+    opts: [
+      { label: "Enforce automated ACME/SPIFFE 24h short-lived certs + hot-reload SIGHUP verification", dw: -4, dr: -16, ds: +12, msg: "Mesh rotated leaf certs seamlessly with zero TCP handshake drops." },
+      { label: "SSH manually into nodes to swap static 1-year PEM files", dw: +6, dr: +20, ds: -14, msg: "Two nodes missed the reload window and dropped east-west gRPC calls." }
+    ]
+  },
+  {
+    title: "5. Orphaned EBS Volumes & Cross-AZ NAT Egress Spike",
+    desc: "Spot churn left 1,400 unattached gp3 volumes and cross-AZ Kafka traffic costing $19,500/month.",
+    opts: [
+      { label: "Automate 7-day unattached EBS snapshot-and-reap + co-locate AZ-local consumer routing", dw: -22, dr: -6, ds: +10, msg: "Reclaimed 18 TB orphaned storage and slashed cross-AZ egress by 74%." },
+      { label: "Ignore orphaned storage to preserve manual forensic convenience", dw: +18, dr: +6, ds: -6, msg: "Monthly FinOps burn breached quarterly margin ceiling." }
+    ]
+  },
+  {
+    title: "6. Break-Glass Secret Leak & CI OIDC Enforcement",
+    desc: "Audit discovers long-lived static IAM keys inside three CI pipelines instead of short-lived OIDC tokens.",
+    opts: [
+      { label: "Migrate CI to 15-min OIDC federation + revoke static keys + verify audit trail", dw: -8, dr: -20, ds: +14, msg: "Zero static cloud keys left in CI; cryptographic provenance locked." },
+      { label: "Rotate static keys annually via shared spreadsheet", dw: +8, dr: +24, ds: -18, msg: "Leaked runner env token triggered unauthorized S3 list probes." }
+    ]
+  }
+];
+
+let turn = 0, waste = 46, risk = 38, sla = 64;
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function renderStats(){
+  document.getElementById("vWaste").textContent = waste + "%";
+  document.getElementById("bWaste").style.width = waste + "%";
+  document.getElementById("vRisk").textContent = risk + "%";
+  document.getElementById("bRisk").style.width = risk + "%";
+  document.getElementById("vSla").textContent = sla + "%";
+  document.getElementById("bSla").style.width = sla + "%";
+}
+function renderTurn(){
+  renderStats();
+  const card = document.getElementById("stageCard");
+  if(turn >= SCENARIOS.length){
+    const grade = (sla >= 90 && risk <= 15) ? "S-RANK ZERO-OUTAGE FINOPS ARCHITECT" : (sla >= 70 ? "A-RANK RESILIENT OPERATOR" : "NEEDS KMS HARDENING");
+    document.getElementById("turnBadge").textContent = "MISSION COMPLETE";
+    card.innerHTML = "<h2>Simulation Complete: " + grade + "</h2><p>Final SLA: " + sla + "% | Cloud Waste: " + waste + "% | Outage Risk: " + risk + "%</p><p>Pair with <strong>Wave-104 LS-256 / LS-257</strong> and <strong>s97_spot_kms_guard97.py</strong> (CLI #67, 696 cumulative rules).</p><button class='btn' onclick='resetGame()'>Replay KMS-ZERO 2027</button>";
+    return;
+  }
+  const sc = SCENARIOS[turn];
+  document.getElementById("turnBadge").textContent = "TURN " + (turn + 1) + " / " + SCENARIOS.length;
+  let html = "<h2>" + sc.title + "</h2><p>" + sc.desc + "</p>";
+  sc.opts.forEach((o, i) => {
+    html += "<button class='btn' onclick='pick(" + i + ")'>" + o.label + "</button>";
+  });
+  card.innerHTML = html;
+}
+function pick(i){
+  const o = SCENARIOS[turn].opts[i];
+  waste = clamp(waste + o.dw);
+  risk = clamp(risk + o.dr);
+  sla = clamp(sla + o.ds);
+  const log = document.getElementById("logBox");
+  log.innerHTML = "[TURN " + (turn + 1) + "] " + o.msg + "<br>" + log.innerHTML;
+  turn += 1;
+  renderTurn();
+}
+function resetGame(){
+  turn = 0; waste = 46; risk = 38; sla = 64;
+  document.getElementById("logBox").textContent = "[REBOOT] KMS-ZERO 2027 reset.";
+  renderTurn();
+}
+renderTurn();
+</script>
+</body>
+</html>
