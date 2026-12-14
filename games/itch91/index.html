@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>GPU-FINOPS 2027: Cloud AI Cluster & GDPR Privacy Shield Commander</title>
+<style>
+  :root{--bg:#0b1120;--panel:#111a2e;--line:#233252;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:14px 18px;border-radius:10px;margin-bottom:16px}
+  h1{font-size:18px;margin:0;color:var(--accent)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .k{font-size:11px;color:#94a3b8;text-transform:uppercase}.v{font-size:20px;font-weight:700;margin-top:4px}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+  button{cursor:pointer;background:#1d2d4e;color:var(--txt);border:1px solid var(--accent);border-radius:6px;padding:10px 12px;width:100%;text-align:left;margin-top:8px;font-size:13px}
+  button:hover{background:#253b66}
+  .log{height:240px;overflow:auto;background:#080d18;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+  .promo{margin-top:14px;font-size:12px;color:#94a3b8;border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>GPU-FINOPS 2027 // Cloud AI Cluster & GDPR Privacy Shield Commander</h1>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px">Wave-98 ITCH91 Offline Edition | Zero-CDN | Pairs with LS-238 & LS-239</div>
+    </div>
+    <button style="width:auto;margin:0" onclick="resetSim()">Reset Shift</button>
+  </header>
+  <div class="stats">
+    <div class="card"><div class="k">Quarterly Burn ($/mo)</div><div class="v" id="burn">$148,000</div></div>
+    <div class="card"><div class="k">GPU Utilization</div><div class="v" id="util">31%</div></div>
+    <div class="card"><div class="k">GDPR / DSAR Score</div><div class="v" id="gdpr">62 / 100</div></div>
+    <div class="card"><div class="k">Wave Turn</div><div class="v" id="turn">1 / 6</div></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="k">Incoming Incident Ticket</div>
+      <h2 id="incTitle" style="font-size:15px;color:#f8fafc;margin:8px 0">Loading...</h2>
+      <p id="incDesc" style="font-size:13px;color:#cbd5e1;line-height:1.5"></p>
+      <div id="choices"></div>
+    </div>
+    <div class="card">
+      <div class="k" style="margin-bottom:8px">Telemetry & Audit Console</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+  <div class="promo">Laabe Studio / QuanTong Master Inc · 100% Non-Exclusive Offline HTML5 · Companion CLI #61: s91_gpu_gdpr_guard91.py (612 Vault Rules) · Wave-98 LS-238 & LS-239</div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "Idle 8x H100 Reservation Running FP16 Debug Pod",
+    desc: "Dev team left an interactive Jupyter pod pinned to 8x H100 nodes at 9% SM occupancy over the weekend.",
+    opts: [
+      { label: "Enforce 15m idle auto-reap + MIG 3g.40gb slicing", burn: -34000, util: +22, gdpr: +4, note: "Reclaimed 6 idle slices; GPU utilization jumped +22%." },
+      { label: "Leave reserved for Monday morning convenience", burn: +18000, util: -4, gdpr: 0, note: "Burn spiked +$18k/mo with zero throughput gain." }
+    ]
+  },
+  {
+    title: "EU Customer DSAR Erasure Request Hits LoRA Fine-Tune Lake",
+    desc: "A Frankfurt enterprise tenant exercised GDPR Art. 17 right-to-erasure across raw prompt logs and embeddings.",
+    opts: [
+      { label: "Run cryptographic HMAC shred + 72h DSAR pipeline SLA", burn: -4000, util: +2, gdpr: +16, note: "Verified erasure proof signed; regulator audit risk cleared." },
+      { label: "Defer erasure to next quarterly cold-backup rotation", burn: +9000, util: 0, gdpr: -22, note: "DPA 30-day statutory clock breached; penalty exposure!" }
+    ]
+  },
+  {
+    title: "Unquantized 70B Inference Replica Spike During EU Peak",
+    desc: "Traffic surged 3x and autoscaler spun up full FP16 replicas without FP8 KV-cache quantization.",
+    opts: [
+      { label: "Switch to vLLM FP8 KV-cache + continuous batching + Spot fallback", burn: -42000, util: +19, gdpr: +2, note: "Cut VRAM footprint 48% and dropped cost/1M tokens by 51%." },
+      { label: "Provision 16 on-demand A100-80GB instances", burn: +31000, util: +5, gdpr: 0, note: "Latency stabilized but quarterly cloud bill exploded." }
+    ]
+  },
+  {
+    title: "Cross-Region EU PII Prompt Telemetry Leaked to US-East Bucket",
+    desc: "Gateway observability sink forwarded unredacted EU user prompts containing IBANs to us-east-1.",
+    opts: [
+      { label: "Block cross-border egress + inline Presidio PII scrubbing + EU KMS", burn: -6000, util: +1, gdpr: +15, note: "Schrems-II residency locked to eu-central-1 KMS keys." },
+      { label: "Keep global log stream for unified debugging", burn: +5000, util: 0, gdpr: -25, note: "Cross-border GDPR Art. 44 transfer violation logged." }
+    ]
+  },
+  {
+    title: "Missing FinOps Cost Allocation Tags & Orphaned Egress Snapshots",
+    desc: "42 TB of stale checkpoint weights and untagged GPU pods lack tenant cost-center ownership.",
+    opts: [
+      { label: "Enforce OPA cost-center tag gate + S3 Intelligent-Tiering archive", burn: -21000, util: +10, gdpr: +3, note: "Purged orphan snapshots; 100% GPU spend attributed." },
+      { label: "Bill all unallocated GPU hours to shared platform overhead", burn: +11000, util: -3, gdpr: -2, note: "Shadow GPU waste grew 14% across teams." }
+    ]
+  },
+  {
+    title: "Pre-Production Release Gate Audit (CLI #61 Sign-off)",
+    desc: "Final shift gate before deploying 2027 multi-tenant AI cluster into regulated EU/US production.",
+    opts: [
+      { label: "Run s91_gpu_gdpr_guard91.py --mode both (612 Rules)", burn: -12000, util: +9, gdpr: +10, note: "All 14 Wave-98 rules verified PASS. Production green!" },
+      { label: "Bypass automated FinOps + GDPR gate to ship 2h faster", burn: +15000, util: -5, gdpr: -18, note: "Post-deploy drift alert triggered P1 incident." }
+    ]
+  }
+];
+let state = {};
+function resetSim(){
+  state = { turn: 0, burn: 148000, util: 31, gdpr: 62, done: false };
+  document.getElementById("log").innerHTML = "<div>[BOOT] GPU-FINOPS 2027 offline engine ready. Zero CDN verified.</div>";
+  render();
+}
+function logMsg(msg){
+  const el = document.getElementById("log");
+  el.innerHTML = "<div>" + msg + "</div>" + el.innerHTML;
+}
+function choose(idx){
+  if(state.done) return;
+  const sc = SCENARIOS[state.turn];
+  const opt = sc.opts[idx];
+  state.burn = Math.max(18000, state.burn + opt.burn);
+  state.util = Math.min(99, Math.max(5, state.util + opt.util));
+  state.gdpr = Math.min(100, Math.max(0, state.gdpr + opt.gdpr));
+  logMsg(`[T${state.turn+1}] ${opt.note}`);
+  state.turn += 1;
+  if(state.turn >= SCENARIOS.length){ state.done = true; }
+  render();
+}
+function render(){
+  document.getElementById("burn").textContent = "$" + state.burn.toLocaleString();
+  document.getElementById("util").textContent = state.util + "%";
+  document.getElementById("gdpr").textContent = state.gdpr + " / 100";
+  document.getElementById("turn").textContent = Math.min(state.turn + 1, SCENARIOS.length) + " / " + SCENARIOS.length;
+  const ch = document.getElementById("choices");
+  if(state.done){
+    const grade = (state.burn <= 65000 && state.util >= 75 && state.gdpr >= 90) ? "S-TIER ARCHITECT" : (state.gdpr >= 70 ? "COMPLIANT OPERATOR" : "AUDIT AT RISK");
+    document.getElementById("incTitle").textContent = "Shift Complete: " + grade;
+    document.getElementById("incDesc").textContent = `Final Monthly Burn: $${state.burn.toLocaleString()} | GPU Util: ${state.util}% | GDPR Score: ${state.gdpr}/100.`;
+    ch.innerHTML = '<button onclick="resetSim()">Play Another Shift</button>';
+    return;
+  }
+  const sc = SCENARIOS[state.turn];
+  document.getElementById("incTitle").textContent = sc.title;
+  document.getElementById("incDesc").textContent = sc.desc;
+  ch.innerHTML = sc.opts.map((o, i) => `<button onclick="choose(${i})">${o.label}</button>`).join("");
+}
+resetSim();
+</script>
+</body>
+</html>
