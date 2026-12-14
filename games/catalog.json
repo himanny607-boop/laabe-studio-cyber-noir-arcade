@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 103,
+  "totalGames": 104,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1137,6 +1137,17 @@
       "url": "games/itch103/index.html",
       "cover": "games/itch103/cover.png",
       "sizeKb": 3.5
+    },
+    {
+      "num": 104,
+      "code": "ITCH104",
+      "slug": "itch104",
+      "title": "FAILOVER-OPS 2027: Multi-Region Cloud DR Failover & Usage-Metering Defense Command",
+      "category": "Cloud & K8s",
+      "tagline": "FAILOVER-OPS 2027: Multi-Region Cloud DR Failover & Usage-Metering Defense Command",
+      "url": "games/itch104/index.html",
+      "cover": "games/itch104/cover.png",
+      "sizeKb": 3.6
     }
   ]
 }
