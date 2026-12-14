@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 78,
+  "totalGames": 79,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -861,6 +861,17 @@
       "tagline": "Offline zero-trust AI coding-agent sandbox & supply-chain firewall sim — command a 4-stage defense pipeline (L1 MCP Schema & Arg Guard, L2 Firecracker Seccomp Jail, L3 OIDC Ephemeral Token Gate & L4 Egress DLP & Exfil Inspector) across 5 escalating breach waves to stop indirect prompt injections, IMDS SSRF, docker.sock host breakouts, mutable CI tags & covert secret exfiltration (zero CDN).",
       "url": "games/itch78/index.html",
       "cover": "games/itch78/cover.png",
+      "sizeKb": 34.6
+    },
+    {
+      "num": 79,
+      "code": "ITCH79",
+      "slug": "itch79",
+      "title": "EDGE WAF BOT STORM 2027 — DDoS & Rate-Limit Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "Offline Global Anycast Edge WAF, DDoS & Rate-Limit defense sim — command a 4-stage edge defense pipeline (L4 SYN/QUIC Anycast Scrub, L7 JA4/TLS Fingerprint Engine, Token-Bucket Rate Limiter & Origin Shield PoW Gate) across 5 escalating bot-storm waves protecting a 10M RPS SaaS API and multi-region PostgreSQL origin from HTTP/2 Rapid Reset floods, credential stuffing, GraphQL recursion bombs & origin-IP bypasses (zero CDN).",
+      "url": "games/itch79/index.html",
+      "cover": "games/itch79/cover.png",
       "sizeKb": 34.6
     }
   ]

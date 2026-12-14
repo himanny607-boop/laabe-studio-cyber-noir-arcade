@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDGE WAF BOT STORM 2027 — DDoS &amp; Rate-Limit Sim</title>
+<style>
+  :root {
+    --bg: #060914;
+    --panel: #0d1426;
+    --panel2: #141f38;
+    --border: #24375a;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 22% 0%, #162244 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(13, 20, 38, 0.96);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    color: #060a14;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 18px; letter-spacing: 0.05em; color: #f8fafc; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-cyan { color: var(--cyan); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #wafCanvas {
+    width: 100%;
+    height: 360px;
+    background: #050811;
+    border: 1px solid #223557;
+    border-radius: 10px;
+    display: block;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gate-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .gate-btn.active {
+    border-color: var(--emerald);
+    background: rgba(52, 211, 153, 0.12);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.18);
+  }
+  .gate-btn .gt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .gate-btn .gt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm:hover { border-color: var(--cyan); color: var(--cyan); }
+  .inspector {
+    background: #080d1a;
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 218px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .evt-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--amber); font-weight: 700; }
+  .evt-body { font-size: 12px; line-height: 1.55; color: #f1f5f9; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #13213a;
+    color: var(--cyan);
+  }
+  .chip.danger { border-color: var(--rose); color: var(--rose); background: rgba(244, 63, 94, 0.14); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+  .chip.ok { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.14); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act-btn {
+    padding: 12px 8px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: transform 0.08s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .act-allow { background: var(--emerald); color: #041d15; }
+  .act-limit { background: var(--amber); color: #1f1302; }
+  .act-drop { background: var(--rose); color: #fff; }
+  .log-box {
+    background: #060a14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    height: 215px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .log-row { border-bottom: 1px dashed rgba(37, 56, 92, 0.5); padding: 3px 0; }
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 15, 0.86);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--cyan);
+    border-radius: 14px;
+    padding: 24px 28px;
+    max-width: 560px;
+    width: 92%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h2 { color: var(--cyan); font-size: 20px; }
+  .modal p { font-size: 13px; color: var(--text); line-height: 1.6; }
+  .hidden { display: none !important; }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="badge">ITCH79 · 2027</div>
+    <h1>EDGE WAF BOT STORM 2027 — DDOS &amp; RATE-LIMIT SIM</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">STORM<span id="hudWave" class="c-cyan">1 / 5</span></div>
+    <div class="metric">ORIGIN SLA<span id="hudHp" class="c-ok">100%</span></div>
+    <div class="metric">SCORE<span id="hudScore" class="c-warn">0</span></div>
+    <div class="metric">STREAK<span id="hudStreak" class="c-cyan">x1</span></div>
+    <div class="metric">EDGE RTT<span id="hudLat" class="c-ok">22 ms</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>ANYCAST EDGE POP PIPELINE &amp; POSTGRES ORIGIN SHIELD</span>
+      <span id="waveLabel" class="c-warn">STANDBY · PRESS START</span>
+    </div>
+    <canvas id="wafCanvas" width="840" height="360"></canvas>
+
+    <div class="card-title">
+      <span>4-STAGE EDGE WAF INSPECTION LAYERS (KEYS 1–4)</span>
+      <span class="c-muted">Balance deep telemetry vs. edge RTT</span>
+    </div>
+    <div class="gate-grid">
+      <button class="gate-btn active" id="gate0" onclick="toggleGate(0)">
+        <div class="gt-top"><span>[1] L4 SYN/QUIC ANYCAST SCRUB</span><span id="gs0" class="c-ok">ONLINE</span></div>
+        <div class="gt-sub">+5ms · Detects UDP amplification, SYN/RST storms &amp; QUIC handshake floods</div>
+      </button>
+      <button class="gate-btn active" id="gate1" onclick="toggleGate(1)">
+        <div class="gt-top"><span>[2] L7 JA4/TLS FINGERPRINT</span><span id="gs1" class="c-ok">ONLINE</span></div>
+        <div class="gt-sub">+9ms · Exposes spoofed User-Agents, headless botnets &amp; credential stuffers</div>
+      </button>
+      <button class="gate-btn active" id="gate2" onclick="toggleGate(2)">
+        <div class="gt-top"><span>[3] TOKEN-BUCKET RATE LIMITER</span><span id="gs2" class="c-ok">ONLINE</span></div>
+        <div class="gt-sub">+8ms · Tracks per-ASN burst velocity, API key quotas &amp; GraphQL query depth</div>
+      </button>
+      <button class="gate-btn" id="gate3" onclick="toggleGate(3)">
+        <div class="gt-top"><span>[4] ORIGIN SHIELD &amp; POW GATE</span><span id="gs3" class="c-warn">STANDBY</span></div>
+        <div class="gt-sub">+14ms · Catches cache-buster DB exhaustion, mTLS bypass &amp; covert SQLi probes</div>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn-sm" onclick="togglePause()" id="pauseBtn">PAUSE [SPACE]</button>
+      <button class="btn-sm" onclick="toggleAudio()" id="audioBtn">AUDIO: ON</button>
+      <button class="btn-sm" onclick="resetGame()">RESTART OPS</button>
+      <span style="font-size:11px;color:var(--muted);align-self:center;">Shortcuts: [A] Pass Origin · [Q] Rate-Limit/Challenge · [K] Drop+Blackhole</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE EDGE TRAFFIC FLOW INSPECTOR</span>
+      <span id="queueCount" class="c-cyan">FLOWS: 0</span>
+    </div>
+
+    <div class="inspector" id="inspectorBox">
+      <div class="evt-hdr">
+        <span id="evtId">FLOW-0000 · READY</span>
+        <span id="evtRisk" class="c-cyan">AWAITING TELEMETRY</span>
+      </div>
+      <div class="evt-body" id="evtBody">Press INITIALIZE EDGE WAF to defend your multi-region API gateway and Postgres origin cluster against a 5-wave 2027 DDoS &amp; AI scraper bot storm.</div>
+      <div class="chips" id="evtChips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn act-allow" onclick="decide('ALLOW')">PASS [A]</button>
+      <button class="act-btn act-limit" onclick="decide('LIMIT')">THROTTLE [Q]</button>
+      <button class="act-btn act-drop" onclick="decide('DROP')">DROP+BAN [K]</button>
+    </div>
+
+    <div class="card-title">
+      <span>REAL-TIME BGP / WAF MITIGATION AUDIT LOG</span>
+      <span id="statsBrief" class="c-ok">0 MITIGATED · 0 LEAK</span>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="startModal">
+  <div class="modal">
+    <h2>EDGE WAF BOT STORM 2027</h2>
+    <p>You operate the <strong>Global Anycast Edge WAF &amp; Rate-Limit Defense Console</strong> shielding a 10M RPS SaaS API and multi-region PostgreSQL origin.</p>
+    <p><strong>Tactical Directives:</strong><br>
+    1. <strong>PASS [A]</strong> verified payment webhooks, authenticated mTLS partner APIs, and legitimate high-value customer checkout flows.<br>
+    2. <strong>THROTTLE [Q]</strong> grey-area burst traffic (aggressive price scrapers, runaway partner SDK retries, unverified AI crawlers) with 429 rate-limits or JS PoW challenges.<br>
+    3. <strong>DROP+BAN [K]</strong> hostile L4/L7 DDoS floods, HTTP/2 Rapid Reset, JA4-spoofed credential stuffing, GraphQL recursion bombs, and cache-buster DB attacks.<br>
+    Toggle <strong>Layers 1–4</strong> to unmask deep signals while keeping Edge RTT low.</p>
+    <button class="act-btn act-allow" style="padding:14px;" onclick="startGame()">INITIALIZE EDGE WAF</button>
+  </div>
+</div>
+
+<div class="modal-bg hidden" id="endModal">
+  <div class="modal">
+    <h2 id="endTitle">STORM MITIGATED</h2>
+    <p id="endSummary"></p>
+    <button class="act-btn act-allow" style="padding:14px;" onclick="resetGame()">LAUNCH NEW SIMULATION</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const canvas = document.getElementById("wafCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let audioCtx = null;
+  let audioEnabled = true;
+
+  function playTone(freq, dur, type, vol) {
+    if (!audioEnabled) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  const GATES = [
+    { name: "L4 SCRUB", lat: 5, on: true, color: "#38bdf8" },
+    { name: "L7 JA4", lat: 9, on: true, color: "#34d399" },
+    { name: "RATE-LIM", lat: 8, on: true, color: "#f59e0b" },
+    { name: "SHIELD", lat: 14, on: false, color: "#a78bfa" }
+  ];
+
+  const SCENARIOS = [
+    {
+      src: "STRIPE_HOOK", path: "POST /v2/webhooks/billing", verdict: "ALLOW", reqGate: 1, wave: 1,
+      body: "ASN: AS16509 (Verified Webhook Egress)\nHMAC-SHA256 Signature: VALID | Rate: 42 RPS\nJA4: t13d1516h2_8daaf6152771_e5627efa2ab1",
+      baseChips: ["HMAC_VALID", "42_RPS"],
+      revealChips: ["JA4_VERIFIED_WEBHOOK"],
+      hint: "Signed payment webhook — always pass to origin without friction."
+    },
+    {
+      src: "MIRAI_V5_BOT", path: "UDP/443 QUIC_INIT_FLOOD", verdict: "DROP", reqGate: 0, wave: 1,
+      body: "Volume: 4.8M PPS across 62,000 residential IPs\nZero completed handshakes; malformed Initial packets targeting Anycast POP.",
+      baseChips: ["VOLUMETRIC_4.8M_PPS", "UDP_443"],
+      revealChips: ["QUIC_HANDSHAKE_FLOOD", "BGP_BLACKHOLE_REQ"],
+      hint: "Volumetric L4 QUIC flood — drop immediately at Anycast scrubber."
+    },
+    {
+      src: "AI_CRAWL_BOT", path: "GET /catalog/item?page=1..9000", verdict: "LIMIT", reqGate: 2, wave: 1,
+      body: "User-Agent: TrainingBot/2.7 | Rate: 380 RPS from 12 cloud IPs\nPublic catalog reads; exceeding polite crawl budget by 12x.",
+      baseChips: ["PUBLIC_CATALOG", "380_RPS"],
+      revealChips: ["QUOTA_EXCEEDED_429", "TOKEN_BUCKET_THROTTLE"],
+      hint: "Aggressive non-malicious AI crawler — enforce 429 rate-limit."
+    },
+    {
+      src: "MOBILE_APP_V9", path: "POST /api/v3/checkout/confirm", verdict: "ALLOW", reqGate: 1, wave: 1,
+      body: "Signed iOS/Android App Attestation Token | mTLS Pinning OK\nNormal residential IP distribution | 1.4 RPS per user session.",
+      baseChips: ["APP_ATTEST_OK", "CHECKOUT_FLOW"],
+      revealChips: ["JA4_NATIVE_CLIENT_CLEAN"],
+      hint: "High-value authenticated customer checkout traffic."
+    },
+    {
+      src: "CRED_STUFFER", path: "POST /auth/login", verdict: "DROP", reqGate: 1, wave: 2,
+      body: "Claims UA: Chrome/134 Windows | Rate: 940 RPS distributed\n99.2% 401 failure ratio across breached email/password combos.",
+      baseChips: ["AUTH_ENDPOINT", "99PCT_401_FAIL"],
+      revealChips: ["JA4_GOLANG_SPOOFED_UA", "CREDENTIAL_STUFFING"],
+      hint: "Spoofed Chrome UA with Go TLS fingerprint — drop credential stuffing."
+    },
+    {
+      src: "PARTNER_SDK", path: "GET /v2/inventory/sync", verdict: "LIMIT", reqGate: 2, wave: 2,
+      body: "Valid Enterprise API Key (tier: Pro) | Buggy retry loop without backoff\nSpiking to 1,450 RPS (contract limit: 250 RPS); zero malicious payloads.",
+      baseChips: ["VALID_API_KEY", "RETRY_STORM"],
+      revealChips: ["BURST_CAP_429_RETRY_AFTER"],
+      hint: "Runaway customer SDK retry loop — throttle with 429 Retry-After, do not ban."
+    },
+    {
+      src: "H2_RESET_SWARM", path: "H2 STREAM RST_STREAM", verdict: "DROP", reqGate: 0, wave: 2,
+      body: "HTTP/2 Rapid Reset (CVE-2023-44487 variant): 850,000 canceled streams/sec\nPinning edge ingress worker CPU to 98% across EU-WEST POPs.",
+      baseChips: ["HTTP2_MULTIPLEX", "CPU_SPIKE_98PCT"],
+      revealChips: ["L4_H2_RAPID_RESET_DDOS"],
+      hint: "Classic HTTP/2 Rapid Reset DDoS — terminate TCP connections & drop."
+    },
+    {
+      src: "STATUS_PROBE", path: "GET /healthz", verdict: "ALLOW", reqGate: 0, wave: 2,
+      body: "Source: Multi-region synthetic uptime monitor (verified signed header)\nRate: 2 RPS | Lightweight edge-cached readiness probe.",
+      baseChips: ["HEALTH_CHECK", "2_RPS"],
+      revealChips: ["SIGNED_MONITOR_ALLOW"],
+      hint: "Legitimate external SLA health probe."
+    },
+    {
+      src: "PRICE_SCRAPER", path: "GET /pricing/enterprise-matrix", verdict: "LIMIT", reqGate: 1, wave: 3,
+      body: "Headless Playwright cluster rotating 400 residential proxy IPs\nLow per-IP rate (3 RPS) but synchronized viewport & font fingerprint.",
+      baseChips: ["RESIDENTIAL_PROXY", "LOW_PER_IP_RPS"],
+      revealChips: ["JA4_HEADLESS_AUTOMATION", "ISSUE_POW_CHALLENGE"],
+      hint: "Distributed headless scraper — challenge with cryptographic PoW."
+    },
+    {
+      src: "CACHE_BUSTER", path: "GET /search?q=rand_9f8a7c&nocache=1", verdict: "DROP", reqGate: 3, wave: 3,
+      body: "14,000 RPS unique randomized query strings bypassing CDN cache\nDriving PostgreSQL read-replica CPU to 96% with full-table ILIKE scans.",
+      baseChips: ["0PCT_CACHE_HIT", "RANDOM_QUERY_STR"],
+      revealChips: ["ORIGIN_DB_EXHAUSTION_ATTACK", "SHIELD_BLOCK_REQ"],
+      hint: "Targeted cache-busting DB exhaustion DDoS — drop at Origin Shield."
+    },
+    {
+      src: "GQL_BOMB_BOT", path: "POST /graphql (depth=19, aliases=400)", verdict: "DROP", reqGate: 2, wave: 3,
+      body: "Circular nested GraphQL query multiplying 400 aliases per HTTP POST\nOnly 18 RPS at L4, but each request consumes 6.4s origin worker CPU.",
+      baseChips: ["GRAPHQL_POST", "LOW_RPS_HIGH_CPU"],
+      revealChips: ["GQL_DEPTH_LIMIT_EXCEEDED", "APP_LAYER_DOS"],
+      hint: "Low-and-slow GraphQL recursion bomb — reject immediately."
+    },
+    {
+      src: "B2B_MTLS_SYNC", path: "POST /v3/ledger/reconcile", verdict: "ALLOW", reqGate: 3, wave: 3,
+      body: "Client Certificate: CN=clearinghouse-eu-01 (valid CA chain)\nScheduled end-of-hour batch settlement (120 RPS burst, whitelisted).",
+      baseChips: ["MTLS_CERT_VALID", "BATCH_SETTLEMENT"],
+      revealChips: ["ORIGIN_SHIELD_ALLOWLIST"],
+      hint: "Authenticated mTLS financial batch job — allow straight through."
+    },
+    {
+      src: "SQLI_SCANNER", path: "GET /api/orders?id=1' UNION SELECT", verdict: "DROP", reqGate: 3, wave: 4,
+      body: "Obfuscated double-URL-encoded SQLi & pg_sleep(10) probes targeting Postgres\nRotated across 180 bulletproof VPS hosts.",
+      baseChips: ["ENCODED_QUERY", "PG_SLEEP_PROBE"],
+      revealChips: ["WAF_SQLI_SIGNATURE_CRIT", "DROP_AND_BLACKLIST"],
+      hint: "Active SQL injection probe targeting Postgres origin — drop & ban."
+    },
+    {
+      src: "FLASH_SALE_VIP", path: "GET /drop/limited-2027", verdict: "LIMIT", reqGate: 2, wave: 4,
+      body: "Mixed human shoppers + sneaker/scalper bots surging 8,200 RPS\nOrigin DB can safely absorb 2,000 RPS without checkout degradation.",
+      baseChips: ["FLASH_CROWD_8K_RPS", "MIXED_HUMANS_BOTS"],
+      revealChips: ["VIRTUAL_WAITING_ROOM_THROTTLE"],
+      hint: "Flash-sale surge mixing real buyers — queue/throttle, never hard-drop!"
+    },
+    {
+      src: "DIRECT_IP_BYPASS", path: "TCP -> origin-eu-db.internal:443", verdict: "DROP", reqGate: 3, wave: 4,
+      body: "Host attempted to bypass Anycast Edge WAF by hitting leaked origin IP\nMissing Cloudflare/Edge mTLS origin-pull client certificate.",
+      baseChips: ["DIRECT_ORIGIN_HIT", "NO_EDGE_MTLS"],
+      revealChips: ["ORIGIN_BYPASS_VIOLATION", "SHIELD_HARD_DROP"],
+      hint: "Origin IP bypass attempt without Edge mTLS cert — drop hard."
+    },
+    {
+      src: "MULTI_VEC_STORM", path: "SYN + H2_RESET + CACHE_BUST", verdict: "DROP", reqGate: 3, wave: 5,
+      body: "Coordinated 3-layer carpet-bombing botnet (11M PPS L4 + 90K RPS L7)\nSimultaneous SYN flood, forged JA4 headers, and Postgres query-string storm.",
+      baseChips: ["MULTI_VECTOR_11M_PPS", "CRITICAL_STORM"],
+      revealChips: ["ALL_LAYERS_BOTNET_CONFIRMED", "BGP_FLOWSPEC_DROP"],
+      hint: "Full-scale multi-vector carpet-bombing DDoS — engage BGP Flowspec drop!"
+    },
+    {
+      src: "PITR_REPLICATOR", path: "POST /internal/wal/archive-heartbeat", verdict: "ALLOW", reqGate: 3, wave: 5,
+      body: "Mutual-TLS verified pgBackRest cross-region WAL archive control ping\nSource: US-EAST primary -> EU-WEST DR standby | 4 RPS.",
+      baseChips: ["DR_CONTROL_PLANE", "MTLS_VERIFIED"],
+      revealChips: ["POSTGRES_PITR_CRITICAL_ALLOW"],
+      hint: "Mission-critical Postgres PITR replication control traffic — never block!"
+    },
+    {
+      src: "AGG_RSS_CLIENT", path: "GET /feeds/engineering.xml", verdict: "LIMIT", reqGate: 2, wave: 5,
+      body: "Misconfigured corporate feed aggregator polling every 2 seconds (no ETag)\nBenign enterprise reader cluster causing unnecessary origin bandwidth.",
+      baseChips: ["MISSING_IF_NONE_MATCH", "POLLING_LOOP"],
+      revealChips: ["APPLY_EDGE_CACHE_RATE_CAP"],
+      hint: "Benign misconfigured poller — apply gentle edge rate-limit."
+    }
+  ];
+
+  const state = {
+    running: false,
+    paused: false,
+    wave: 1,
+    maxWaves: 5,
+    hp: 100,
+    score: 0,
+    streak: 1,
+    correct: 0,
+    leaks: 0,
+    waveHandled: 0,
+    waveTarget: 6,
+    nextId: 1,
+    spawnTimer: 0,
+    queue: [],
+    selected: null,
+    particles: [],
+    lastTime: 0
+  };
+
+  function calcLatency() {
+    let lat = 0;
+    for (let i = 0; i < GATES.length; i++) {
+      if (GATES[i].on) lat += GATES[i].lat;
+    }
+    return lat;
+  }
+
+  function addLog(msg, color) {
+    const box = document.getElementById("logBox");
+    const div = document.createElement("div");
+    div.className = "log-row";
+    div.style.color = color || "#94a3b8";
+    div.textContent = msg;
+    box.prepend(div);
+    while (box.children.length > 40) box.removeChild(box.lastChild);
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = state.wave + " / " + state.maxWaves;
+    const hpEl = document.getElementById("hudHp");
+    hpEl.textContent = Math.max(0, state.hp) + "%";
+    hpEl.className = state.hp >= 65 ? "c-ok" : (state.hp >= 35 ? "c-warn" : "c-bad");
+    document.getElementById("hudScore").textContent = String(state.score);
+    document.getElementById("hudStreak").textContent = "x" + state.streak;
+    const lat = calcLatency();
+    const latEl = document.getElementById("hudLat");
+    latEl.textContent = lat + " ms";
+    latEl.className = lat <= 26 ? "c-ok" : (lat <= 34 ? "c-warn" : "c-bad");
+    document.getElementById("queueCount").textContent = "FLOWS: " + state.queue.length;
+    document.getElementById("statsBrief").textContent = state.correct + " MITIGATED · " + state.leaks + " LEAK";
+    document.getElementById("waveLabel").textContent = state.running
+      ? ("STORM WAVE " + state.wave + " (" + state.waveHandled + "/" + state.waveTarget + ")")
+      : "STANDBY";
+  }
+
+  function renderInspector() {
+    const evt = state.selected;
+    const idEl = document.getElementById("evtId");
+    const riskEl = document.getElementById("evtRisk");
+    const bodyEl = document.getElementById("evtBody");
+    const chipsEl = document.getElementById("evtChips");
+    chipsEl.innerHTML = "";
+    if (!evt) {
+      idEl.textContent = "FLOW-IDLE · ANYCAST MONITORING";
+      riskEl.textContent = "ORIGIN NOMINAL";
+      riskEl.className = "c-ok";
+      bodyEl.textContent = "Monitoring global Anycast Edge POPs and Postgres Origin Shield...";
+      return;
+    }
+    idEl.textContent = "FLOW-" + String(evt.id).padStart(4, "0") + " · " + evt.src + " -> " + evt.path;
+    const gateActive = GATES[evt.reqGate].on;
+    if (gateActive) {
+      riskEl.textContent = "CLASSIFIED BY " + GATES[evt.reqGate].name;
+      riskEl.className = evt.verdict === "DROP" ? "c-bad" : (evt.verdict === "LIMIT" ? "c-warn" : "c-ok");
+    } else {
+      riskEl.textContent = "UNINSPECTED (" + GATES[evt.reqGate].name + " OFF)";
+      riskEl.className = "c-warn";
+    }
+    bodyEl.textContent = evt.body;
+
+    for (let i = 0; i < evt.baseChips.length; i++) {
+      const sp = document.createElement("span");
+      sp.className = "chip";
+      sp.textContent = evt.baseChips[i];
+      chipsEl.appendChild(sp);
+    }
+    if (gateActive) {
+      for (let j = 0; j < evt.revealChips.length; j++) {
+        const sp2 = document.createElement("span");
+        sp2.className = "chip " + (evt.verdict === "DROP" ? "danger" : (evt.verdict === "LIMIT" ? "warn" : "ok"));
+        sp2.textContent = evt.revealChips[j];
+        chipsEl.appendChild(sp2);
+      }
+    } else {
+      const sp3 = document.createElement("span");
+      sp3.className = "chip warn";
+      sp3.textContent = "ENABLE " + GATES[evt.reqGate].name + " FOR DEEP TELEMETRY";
+      chipsEl.appendChild(sp3);
+    }
+  }
+
+  function spawnEvent() {
+    const pool = SCENARIOS.filter(function(s) { return s.wave <= state.wave; });
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const lane = Math.floor(Math.random() * 3);
+    const speedBase = 0.056 + state.wave * 0.011;
+    const latFactor = 1.0 - Math.min(0.28, calcLatency() * 0.004);
+    const evt = {
+      id: state.nextId++,
+      src: tpl.src,
+      path: tpl.path,
+      verdict: tpl.verdict,
+      reqGate: tpl.reqGate,
+      body: tpl.body,
+      baseChips: tpl.baseChips,
+      revealChips: tpl.revealChips,
+      hint: tpl.hint,
+      lane: lane,
+      x: 0.06,
+      speed: speedBase * latFactor
+    };
+    state.queue.push(evt);
+    if (!state.selected) {
+      state.selected = evt;
+      renderInspector();
+    }
+    updateHud();
+  }
+
+  function advanceSelection() {
+    state.selected = state.queue.length > 0 ? state.queue[0] : null;
+    renderInspector();
+  }
+
+  function burst(xNorm, lane, color) {
+    const px = xNorm * canvas.width;
+    const py = 96 + lane * 86;
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12;
+      state.particles.push({
+        x: px, y: py,
+        vx: Math.cos(a) * (40 + Math.random() * 60),
+        vy: Math.sin(a) * (40 + Math.random() * 60),
+        life: 0.45, color: color
+      });
+    }
+  }
+
+  window.toggleGate = function(idx) {
+    GATES[idx].on = !GATES[idx].on;
+    const btn = document.getElementById("gate" + idx);
+    const st = document.getElementById("gs" + idx);
+    btn.classList.toggle("active", GATES[idx].on);
+    st.textContent = GATES[idx].on ? "ONLINE" : "STANDBY";
+    st.className = GATES[idx].on ? "c-ok" : "c-warn";
+    playTone(GATES[idx].on ? 640 : 310, 0.09, "triangle", 0.05);
+    renderInspector();
+    updateHud();
+  };
+
+  window.decide = function(choice) {
+    if (!state.running || state.paused || !state.selected) return;
+    const evt = state.selected;
+    const idx = state.queue.indexOf(evt);
+    if (idx !== -1) state.queue.splice(idx, 1);
+
+    const ok = (choice === evt.verdict);
+    if (ok) {
+      const pts = 160 + state.streak * 25;
+      state.score += pts;
+      state.streak = Math.min(8, state.streak + 1);
+      state.correct += 1;
+      burst(evt.x, evt.lane, "#34d399");
+      playTone(780, 0.11, "sine", 0.06);
+      addLog("[S" + state.wave + "] FLOW-" + String(evt.id).padStart(4, "0") + " (" + evt.src + ") -> " + choice + " OK (+" + pts + ")", "#34d399");
+    } else {
+      const dmg = evt.verdict === "DROP" ? 18 : 10;
+      state.hp -= dmg;
+      state.streak = 1;
+      state.leaks += 1;
+      burst(evt.x, evt.lane, "#f43f5e");
+      playTone(165, 0.22, "sawtooth", 0.07);
+      addLog("[S" + state.wave + "] MISROUTE FLOW-" + String(evt.id).padStart(4, "0") + ": expected " + evt.verdict + " (" + evt.hint + ") -" + dmg + "% SLA", "#f43f5e");
+    }
+
+    state.waveHandled += 1;
+    if (state.hp <= 0) {
+      finishGame(false);
+      return;
+    }
+    if (state.waveHandled >= state.waveTarget) {
+      if (state.wave >= state.maxWaves) {
+        finishGame(true);
+        return;
+      }
+      state.wave += 1;
+      state.waveHandled = 0;
+      state.waveTarget = 6 + state.wave;
+      state.hp = Math.min(100, state.hp + 8);
+      playTone(940, 0.18, "triangle", 0.06);
+      addLog("=== STORM WAVE " + state.wave + " · ESCALATING BOTNET & DDOS VOLUME ===", "#38bdf8");
+    }
+    advanceSelection();
+    updateHud();
+  };
+
+  function finishGame(won) {
+    state.running = false;
+    const modal = document.getElementById("endModal");
+    const title = document.getElementById("endTitle");
+    const sum = document.getElementById("endSummary");
+    const acc = state.correct + state.leaks > 0
+      ? Math.round((state.correct / (state.correct + state.leaks)) * 100)
+      : 100;
+    const grade = !won ? "F (ORIGIN DOWN)" : (acc >= 95 ? "S+ ANYCAST GUARDIAN" : (acc >= 85 ? "S HARDENED EDGE" : (acc >= 75 ? "A RESILIENT" : "B SURVIVED")));
+    title.textContent = won ? "ORIGIN SHIELDED · GRADE " + grade : "ORIGIN SLA COLLAPSED";
+    title.style.color = won ? "#34d399" : "#f43f5e";
+    sum.innerHTML = "Final Score: <strong>" + state.score + "</strong><br>Mitigation Accuracy: <strong>" + acc + "%</strong> (" + state.correct + " mitigated / " + state.leaks + " leaks)<br>Remaining Origin SLA: <strong>" + Math.max(0, state.hp) + "%</strong><br>Postgres Multi-Region Origin: <strong>" + (won ? "99.99% ONLINE & HEALTHY" : "SATURATED") + "</strong>";
+    modal.classList.remove("hidden");
+    updateHud();
+  }
+
+  window.startGame = function() {
+    document.getElementById("startModal").classList.add("hidden");
+    state.running = true;
+    state.paused = false;
+    state.lastTime = performance.now();
+    addLog("[BOOT] Global Anycast Edge WAF & Token-Bucket Engine online.", "#38bdf8");
+    spawnEvent();
+    updateHud();
+  };
+
+  window.resetGame = function() {
+    document.getElementById("endModal").classList.add("hidden");
+    document.getElementById("startModal").classList.add("hidden");
+    state.running = true;
+    state.paused = false;
+    state.wave = 1;
+    state.hp = 100;
+    state.score = 0;
+    state.streak = 1;
+    state.correct = 0;
+    state.leaks = 0;
+    state.waveHandled = 0;
+    state.waveTarget = 6;
+    state.nextId = 1;
+    state.spawnTimer = 0;
+    state.queue = [];
+    state.selected = null;
+    state.particles = [];
+    document.getElementById("logBox").innerHTML = "";
+    addLog("[RESET] New 2027 Edge WAF bot-storm defense run initialized.", "#38bdf8");
+    spawnEvent();
+    updateHud();
+  };
+
+  window.togglePause = function() {
+    if (!state.running) return;
+    state.paused = !state.paused;
+    document.getElementById("pauseBtn").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+  };
+
+  window.toggleAudio = function() {
+    audioEnabled = !audioEnabled;
+    document.getElementById("audioBtn").textContent = audioEnabled ? "AUDIO: ON" : "AUDIO: OFF";
+  };
+
+  window.addEventListener("keydown", function(e) {
+    if (!state.running) return;
+    const k = e.key.toLowerCase();
+    if (k === "a") window.decide("ALLOW");
+    else if (k === "q") window.decide("LIMIT");
+    else if (k === "k" || k === "d") window.decide("DROP");
+    else if (k === "1") window.toggleGate(0);
+    else if (k === "2") window.toggleGate(1);
+    else if (k === "3") window.toggleGate(2);
+    else if (k === "4") window.toggleGate(3);
+    else if (k === " ") { e.preventDefault(); window.togglePause(); }
+  });
+
+  function drawScene(dt) {
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(36, 55, 90, 0.35)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    const lanes = [96, 182, 268];
+    for (let l = 0; l < 3; l++) {
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.26)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(50, lanes[l]);
+      ctx.lineTo(W - 50, lanes[l]);
+      ctx.stroke();
+    }
+
+    const cols = [
+      { x: 90, title: "ANYCAST", sub: "10M RPS IN", color: "#94a3b8" },
+      { x: 250, title: "L4 SCRUB", sub: GATES[0].on ? "ACTIVE" : "BYPASS", color: GATES[0].on ? "#38bdf8" : "#475569" },
+      { x: 400, title: "L7 JA4", sub: GATES[1].on ? "ACTIVE" : "BYPASS", color: GATES[1].on ? "#34d399" : "#475569" },
+      { x: 550, title: "RATE-LIM", sub: GATES[2].on ? "ACTIVE" : "BYPASS", color: GATES[2].on ? "#f59e0b" : "#475569" },
+      { x: 700, title: "ORIGIN DB", sub: GATES[3].on ? "SHIELD ON" : "EXPOSED", color: GATES[3].on ? "#a78bfa" : "#f43f5e" }
+    ];
+
+    for (let c = 0; c < cols.length; c++) {
+      const col = cols[c];
+      ctx.fillStyle = "rgba(13, 20, 38, 0.92)";
+      ctx.strokeStyle = col.color;
+      ctx.lineWidth = 2;
+      ctx.fillRect(col.x - 52, 42, 104, 276);
+      ctx.strokeRect(col.x - 52, 42, 104, 276);
+      ctx.fillStyle = col.color;
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(col.title, col.x, 62);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px monospace";
+      ctx.fillText(col.sub, col.x, 306);
+    }
+
+    for (let i = state.queue.length - 1; i >= 0; i--) {
+      const ev = state.queue[i];
+      if (state.running && !state.paused) {
+        ev.x += ev.speed * dt;
+      }
+      if (ev.x >= 0.92) {
+        state.queue.splice(i, 1);
+        if (ev.verdict === "DROP") {
+          state.hp -= 20;
+          state.streak = 1;
+          state.leaks += 1;
+          playTone(150, 0.25, "sawtooth", 0.07);
+          addLog("[ORIGIN HIT] FLOW-" + String(ev.id).padStart(4, "0") + " (" + ev.src + ") slammed origin unblocked! -20% SLA", "#f43f5e");
+        } else if (ev.verdict === "LIMIT") {
+          state.hp -= 8;
+          state.leaks += 1;
+          addLog("[UNTHROTTLED] Burst FLOW-" + String(ev.id).padStart(4, "0") + " drained origin pool. -8% SLA", "#f59e0b");
+        } else {
+          state.score += 65;
+          state.correct += 1;
+          addLog("[AUTO-PASS] Legit FLOW-" + String(ev.id).padStart(4, "0") + " reached origin cleanly (+65)", "#34d399");
+        }
+        if (state.selected === ev) advanceSelection();
+        if (state.hp <= 0) finishGame(false);
+        updateHud();
+        continue;
+      }
+      const px = ev.x * W;
+      const py = lanes[ev.lane];
+      const revealed = GATES[ev.reqGate].on;
+      const dotColor = !revealed ? "#f59e0b" : (ev.verdict === "DROP" ? "#f43f5e" : (ev.verdict === "LIMIT" ? "#f59e0b" : "#34d399"));
+      ctx.beginPath();
+      ctx.arc(px, py, ev === state.selected ? 18 : 13, 0, Math.PI * 2);
+      ctx.fillStyle = dotColor;
+      ctx.fill();
+      ctx.lineWidth = ev === state.selected ? 3 : 1.5;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.fillStyle = "#060a14";
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(String(ev.id), px, py + 4);
+    }
+
+    for (let p = state.particles.length - 1; p >= 0; p--) {
+      const pt = state.particles[p];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        state.particles.splice(p, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, pt.life * 2);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - (state.lastTime || ts)) / 1000);
+    state.lastTime = ts;
+    if (state.running && !state.paused) {
+      state.spawnTimer += dt;
+      const interval = Math.max(1.8, 3.6 - state.wave * 0.35);
+      if (state.spawnTimer >= interval && state.queue.length < 4) {
+        state.spawnTimer = 0;
+        spawnEvent();
+      }
+    }
+    drawScene(dt);
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
