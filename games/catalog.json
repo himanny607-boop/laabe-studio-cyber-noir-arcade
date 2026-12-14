@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 80,
+  "totalGames": 81,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -884,6 +884,17 @@
       "url": "games/itch80/index.html",
       "cover": "games/itch80/cover.png",
       "sizeKb": 30.6
+    },
+    {
+      "num": 81,
+      "code": "ITCH81",
+      "slug": "itch81",
+      "title": "IAC DRIFT DEFENDER 2027 — Terraform State Lock & JWKS Sim",
+      "category": "Cloud & K8s",
+      "tagline": "Offline IaC State & Identity Signing Defense sim — operate a 4-layer defense center (DynamoDB State Lock Gate, Drift & OPA Gate, KMS State Vault & JWKS KID Rotator) across 5 escalating waves to stop -lock=false / force-unlock split-brain state corruption, ClickOps console drift, plaintext state secrets & JWT alg=none / jku header injection attacks (zero CDN).",
+      "url": "games/itch81/index.html",
+      "cover": "games/itch81/cover.png",
+      "sizeKb": 30.4
     }
   ]
 }

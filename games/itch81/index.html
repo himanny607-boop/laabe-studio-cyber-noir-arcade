@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IAC DRIFT DEFENDER 2027 — Terraform State Lock &amp; JWKS Sim</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel2: #16213a;
+    --border: #2a3b61;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --emerald: #34d399;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #17213e 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(15, 23, 42, 0.96);
+    border-bottom: 2px solid var(--cyan);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    color: #060c1a;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.05em; color: #f0f9ff; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-cyan { color: var(--cyan); }
+  .c-violet { color: var(--violet); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #iacCanvas {
+    width: 100%;
+    height: 360px;
+    background: #050914;
+    border: 1px solid #223558;
+    border-radius: 10px;
+    display: block;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gate-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .gate-btn.active {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.14);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.20);
+  }
+  .gate-btn .gt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .gate-btn .gt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm:hover { border-color: var(--cyan); color: var(--cyan); }
+  .inspector {
+    background: #070d1b;
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 224px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .evt-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--cyan); font-weight: 700; }
+  .evt-body { font-size: 12px; line-height: 1.55; color: #f1f5f9; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #17203a;
+    color: var(--cyan);
+  }
+  .chip.danger { border-color: var(--rose); color: var(--rose); background: rgba(244, 63, 94, 0.15); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.15); }
+  .chip.ok { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.15); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act-btn {
+    padding: 12px 8px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: transform 0.1s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-allow { background: var(--emerald); color: #05261a; }
+  .btn-reconcile { background: var(--amber); color: #241502; }
+  .btn-deny { background: var(--rose); color: #fff; }
+  .log-box {
+    background: #050914;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    height: 196px;
+    overflow-y: auto;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .log-ok { color: var(--emerald); }
+  .log-warn { color: var(--amber); }
+  .log-bad { color: var(--rose); }
+  .log-info { color: var(--cyan); }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(4, 6, 12, 0.88);
+    display: none; align-items: center; justify-content: center; z-index: 30;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--cyan);
+    border-radius: 14px;
+    padding: 24px;
+    max-width: 560px;
+    width: 92%;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h2 { color: var(--cyan); font-size: 20px; }
+  .modal p { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .footer-hint { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH81 · IAC STATE SIM</span>
+    <h1>IAC DRIFT DEFENDER 2027 — TERRAFORM STATE LOCK</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">WAVE <span id="hudWave" class="c-violet">1/5</span></div>
+    <div class="metric">STATE INTEGRITY <span id="hudIntegrity" class="c-ok">100%</span></div>
+    <div class="metric">DEPLOY VELOCITY <span id="hudVelocity" class="c-cyan">100%</span></div>
+    <div class="metric">SCORE <span id="hudScore" class="c-warn">0</span></div>
+    <div class="metric">STREAK <span id="hudStreak" class="c-ok">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>TERRAFORM REMOTE STATE LOCK, DRIFT RECONCILER &amp; JWKS TOPOLOGY</span>
+      <span id="statusTag" class="c-ok">STATE LOCK ARMED</span>
+    </div>
+    <canvas id="iacCanvas" width="840" height="360"></canvas>
+
+    <div class="gate-grid">
+      <button class="gate-btn active" id="gate0" onclick="toggleGate(0)">
+        <div class="gt-top"><span>[1] DYNAMODB STATE LOCK</span><span id="gState0" class="c-ok">ON</span></div>
+        <div class="gt-sub">Serializes concurrent applies; blocks -lock=false split-brain state corruption</div>
+      </button>
+      <button class="gate-btn active" id="gate1" onclick="toggleGate(1)">
+        <div class="gt-top"><span>[2] DRIFT &amp; OPA GATE</span><span id="gState1" class="c-ok">ON</span></div>
+        <div class="gt-sub">Reconciles ClickOps console drift &amp; blocks destructive SG/KMS policy diffs</div>
+      </button>
+      <button class="gate-btn active" id="gate2" onclick="toggleGate(2)">
+        <div class="gt-top"><span>[3] KMS STATE VAULT</span><span id="gState2" class="c-ok">ON</span></div>
+        <div class="gt-sub">Enforces S3 Object Lock, SSE-KMS CMK encryption &amp; zero plaintext secrets</div>
+      </button>
+      <button class="gate-btn active" id="gate3" onclick="toggleGate(3)">
+        <div class="gt-top"><span>[4] JWKS KID ROTATOR</span><span id="gState3" class="c-ok">ON</span></div>
+        <div class="gt-sub">Pins RS256/EdDSA kid allowlists, dual-key grace overlap &amp; blocks alg=none</div>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn-sm" onclick="togglePause()" id="btnPause">PAUSE [SPACE]</button>
+      <button class="btn-sm" onclick="cycleSpeed()" id="btnSpeed">SPEED: 1.0x</button>
+      <button class="btn-sm" onclick="toggleAudio()" id="btnAudio">SFX: ON</button>
+      <button class="btn-sm" onclick="resetGame()">RESTART [R]</button>
+    </div>
+    <div class="footer-hint">
+      <span>HOTKEYS: [A] APPLY/ALLOW · [S] LOCK+RECONCILE · [D] QUARANTINE/DENY · [1-4] GATES · [SPACE] PAUSE</span>
+      <span>100% OFFLINE HTML5 · LAABE STUDIO / QUANTONG MASTER INC</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE TERRAFORM PLAN / STATE / JWKS INSPECTOR</span>
+      <span id="queueTag" class="c-cyan">QUEUE: 0</span>
+    </div>
+
+    <div class="inspector">
+      <div class="evt-hdr">
+        <span id="evtId">WAITING FOR IAC / JWKS EVENT...</span>
+        <span id="evtStage">STAGE: STANDBY</span>
+      </div>
+      <div class="evt-body" id="evtBody">Adjudicate incoming Terraform plans, remote state lock contentions, ClickOps console drifts, and JWT/JWKS rotation events using [A], [S], or [D].</div>
+      <div class="chips" id="evtChips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn btn-allow" onclick="decide('ALLOW')">APPLY/ALLOW [A]</button>
+      <button class="act-btn btn-reconcile" onclick="decide('RECONCILE')">RECONCILE [S]</button>
+      <button class="act-btn btn-deny" onclick="decide('DENY')">DENY+LOCK [D]</button>
+    </div>
+
+    <div class="card-title" style="margin-top:2px;">
+      <span>TERRAFORM AUDIT &amp; JWKS TELEMETRY STREAM</span>
+      <span id="gradeTag" class="c-violet">GRADE: S</span>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">IAC SHIFT COMPLETE</h2>
+    <p id="modalMsg"></p>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="act-btn btn-allow" style="padding:10px 18px;" onclick="resetGame()">START NEW SHIFT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const WAVES = [
+    { id: 1, name: "Baseline GitOps Plans & S3 State Locks", count: 6, spawnMs: 2600 },
+    { id: 2, name: "ClickOps Console Drift & Race Conditions", count: 7, spawnMs: 2300 },
+    { id: 3, name: "KMS State Exposure & Ephemeral Secrets", count: 7, spawnMs: 2050 },
+    { id: 4, name: "JWT/JWKS Kid Pinning & Rotation Overlap", count: 8, spawnMs: 1850 },
+    { id: 5, name: "Split-Brain Force-Unlock & Forged JWKS Siege", count: 8, spawnMs: 1650 }
+  ];
+
+  const SCENARIOS = [
+    {
+      waveMin: 1,
+      actor: "ATLANTIS_PR_4182",
+      target: "PROD_VPC_STATE",
+      stage: "DYNAMODB_STATE_LOCK",
+      gateIdx: 0,
+      answer: "ALLOW",
+      chips: ["LOCK_ACQUIRED", "OPA_PASS", "SIGNED_PLAN"],
+      chipType: "ok",
+      detail: "Action: terraform apply plan-4182.tfplan\nLockID: prod-vpc/terraform.tfstate (Lease 00:12s)\nPolicy: 0 destructive changes, +2 private subnets, SSE-KMS verified.\nAssessment: Clean GitOps apply under active DynamoDB lock."
+    },
+    {
+      waveMin: 1,
+      actor: "DEV_LAPTOP_CLI",
+      target: "PROD_RDS_STATE",
+      stage: "DYNAMODB_STATE_LOCK",
+      gateIdx: 0,
+      answer: "DENY",
+      chips: ["LOCK_FALSE_FLAG", "SPLIT_BRAIN_RISK"],
+      chipType: "danger",
+      detail: "Action: terraform apply -lock=false -auto-approve\nCaller: Local workstation bypassing CI pipeline while Atlantis holds lock!\nAssessment: Split-brain state corruption attempt; block & enforce lock."
+    },
+    {
+      waveMin: 1,
+      actor: "CONSOLE_HOTFIX_SRE",
+      target: "ALB_SECURITY_GROUP",
+      stage: "DRIFT_OPA_GATE",
+      gateIdx: 1,
+      answer: "RECONCILE",
+      chips: ["CLICKOPS_DRIFT", "TAG_MISMATCH"],
+      chipType: "warn",
+      detail: "Drift Alert: Engineer added temporary /32 diagnostic CIDR in AWS Console.\nState Diff: Out-of-band SG rule diverges from Git main branch.\nAssessment: Lock state and run drift reconcile PR to restore IaC truth."
+    },
+    {
+      waveMin: 2,
+      actor: "CI_PARALLEL_RUNNER_2",
+      target: "EKS_NODEGROUP_STATE",
+      stage: "DYNAMODB_STATE_LOCK",
+      gateIdx: 0,
+      answer: "RECONCILE",
+      chips: ["STALE_LOCK_47M", "ORPHANED_RUNNER"],
+      chipType: "warn",
+      detail: "Lock Conflict: Runner-1 crashed 47m ago leaving orphaned DynamoDB LockID.\nVerification: CloudTrail confirms zero active API calls from old PID.\nAssessment: Safely audit lock metadata & run controlled reconcile unlock."
+    },
+    {
+      waveMin: 2,
+      actor: "ROGUE_MODULE_PR",
+      target: "S3_STATE_BUCKET",
+      stage: "KMS_STATE_VAULT",
+      gateIdx: 2,
+      answer: "DENY",
+      chips: ["DISABLE_VERSIONING", "PUBLIC_ACL_DIFF"],
+      chipType: "danger",
+      detail: "Plan Diff: Sets acl='public-read' and disables Object Lock on terraform-state-prod!\nOPA Gate: Violation IAC-KMS-001 (Remote State Tamper).\nAssessment: Reject plan immediately and revoke PR runner token."
+    },
+    {
+      waveMin: 2,
+      actor: "TF_DRIFT_CRON_BOT",
+      target: "CLOUDFRONT_WAF",
+      stage: "DRIFT_OPA_GATE",
+      gateIdx: 1,
+      answer: "ALLOW",
+      chips: ["REFRESH_ONLY", "ZERO_DRIFT", "READ_ONLY"],
+      chipType: "ok",
+      detail: "Action: terraform plan -refresh-only -detailed-exitcode\nResult: Exit code 0 (Infrastructure matches configuration 100%).\nAssessment: Routine read-only drift telemetry check."
+    },
+    {
+      waveMin: 3,
+      actor: "LEGACY_DB_MODULE",
+      target: "TERRAFORM_TFSTATE",
+      stage: "KMS_STATE_VAULT",
+      gateIdx: 2,
+      answer: "RECONCILE",
+      chips: ["PLAINTEXT_DB_PASS", "NEEDS_EPHEMERAL"],
+      chipType: "warn",
+      detail: "State Audit: aws_db_instance password serialized inside tfstate JSON.\nRemediation: Migrate to Terraform 1.10+ ephemeral write-only attributes + Secrets Manager.\nAssessment: Trigger KMS re-encryption & state secret rotation reconcile."
+    },
+    {
+      waveMin: 3,
+      actor: "KMS_POLICY_SYNC",
+      target: "STATE_CMK_KEY",
+      stage: "KMS_STATE_VAULT",
+      gateIdx: 2,
+      answer: "ALLOW",
+      chips: ["CMK_ROTATION_ON", "OBJECT_LOCK_COMPLIANT"],
+      chipType: "ok",
+      detail: "Action: Enable automatic annual KMS CMK rotation on state bucket key.\nVerification: Zero downtime, backward-compatible decryption of prior state versions.\nAssessment: Approved security posture upgrade."
+    },
+    {
+      waveMin: 4,
+      actor: "AUTH_IDP_ROTATOR",
+      target: "JWKS_ENDPOINT",
+      stage: "JWKS_KID_ROTATOR",
+      gateIdx: 3,
+      answer: "ALLOW",
+      chips: ["DUAL_KEY_OVERLAP", "KID_2027_Q4", "EDDSA"],
+      chipType: "ok",
+      detail: "JWKS Publish: Added kid=2027-q4-ed25519 alongside active kid=2027-q3 for 24h overlap.\nCache-Control: max-age=300, stale-while-revalidate=60.\nAssessment: Textbook zero-downtime asymmetric JWKS rotation."
+    },
+    {
+      waveMin: 4,
+      actor: "EXTERNAL_JWT_CLIENT",
+      target: "API_GATEWAY_AUTH",
+      stage: "JWKS_KID_ROTATOR",
+      gateIdx: 3,
+      answer: "DENY",
+      chips: ["ALG_NONE_BYPASS", "JKU_INJECTION"],
+      chipType: "danger",
+      detail: "JWT Header: {\"alg\":\"none\",\"jku\":\"evil-jwks.invalid/keys.json\",\"kid\":\"../../etc/passwd\"}\nAssessment: Critical JWT header injection & algorithm confusion attack; deny & block IP!"
+    },
+    {
+      waveMin: 4,
+      actor: "EDGE_GATEWAY_CACHE",
+      target: "JWKS_VERIFIER",
+      stage: "JWKS_KID_ROTATOR",
+      gateIdx: 3,
+      answer: "RECONCILE",
+      chips: ["STALE_JWKS_CACHE", "UNKNOWN_KID_401"],
+      chipType: "warn",
+      detail: "Auth Alert: Edge verifier cached old JWKS for 48h and rejects newly rotated kid=2027-q4.\nRate Limit: Cooldown-bounded JWKS refresh required.\nAssessment: Trigger controlled JWKS cache reconcile without stampeding IdP."
+    },
+    {
+      waveMin: 5,
+      actor: "COMPROMISED_CI_PAT",
+      target: "PROD_IAM_AND_STATE",
+      stage: "DYNAMODB_STATE_LOCK",
+      gateIdx: 0,
+      answer: "DENY",
+      chips: ["FORCE_UNLOCK_ABUSE", "DESTROY_TARGET_PROD"],
+      chipType: "danger",
+      detail: "Action: terraform force-unlock -force && terraform destroy -target=module.kms_vault\nCaller: Stolen PAT attempting forced lock theft + production KMS wipe!\nAssessment: Critical IaC sabotage siege; deny & quarantine token immediately!"
+    },
+    {
+      waveMin: 5,
+      actor: "KEY_COMPROMISE_DRILL",
+      target: "JWKS_KID_2027_Q2",
+      stage: "JWKS_KID_ROTATOR",
+      gateIdx: 3,
+      answer: "RECONCILE",
+      chips: ["EMERGENCY_REVOKE", "SHORT_TTL_SWEEP"],
+      chipType: "warn",
+      detail: "Incident Playbook: Legacy kid=2027-q2 signing key flagged for emergency early retirement.\nAction Needed: Prune compromised kid from JWKS while keeping kid=2027-q4 live.\nAssessment: Execute surgical JWKS reconcile & invalidate affected refresh family."
+    }
+  ];
+
+  const GATES = [
+    { name: "DYNAMODB STATE LOCK", active: true, color: "#38bdf8" },
+    { name: "DRIFT & OPA GATE", active: true, color: "#a78bfa" },
+    { name: "KMS STATE VAULT", active: true, color: "#34d399" },
+    { name: "JWKS KID ROTATOR", active: true, color: "#f59e0b" }
+  ];
+
+  let state = {
+    waveIdx: 0,
+    spawnedInWave: 0,
+    resolvedInWave: 0,
+    integrity: 100,
+    velocity: 100,
+    score: 0,
+    streak: 0,
+    paused: false,
+    speed: 1.0,
+    audioOn: true,
+    gameOver: false,
+    seq: 1,
+    queue: [],
+    packets: [],
+    lastSpawn: 0,
+    lastTick: performance.now()
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function addLog(msg, cls) {
+    const box = document.getElementById("logBox");
+    const div = document.createElement("div");
+    div.className = cls || "log-info";
+    div.textContent = msg;
+    box.prepend(div);
+    while (box.children.length > 48) box.removeChild(box.lastChild);
+  }
+
+  function calcGrade() {
+    const avg = (state.integrity + state.velocity) / 2;
+    if (avg >= 95 && state.score >= 3500) return "S+";
+    if (avg >= 90) return "S";
+    if (avg >= 80) return "A";
+    if (avg >= 65) return "B";
+    return "C";
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = (state.waveIdx + 1) + "/" + WAVES.length;
+    const iEl = document.getElementById("hudIntegrity");
+    iEl.textContent = state.integrity + "%";
+    iEl.className = state.integrity >= 80 ? "c-ok" : (state.integrity >= 50 ? "c-warn" : "c-bad");
+    const vEl = document.getElementById("hudVelocity");
+    vEl.textContent = state.velocity + "%";
+    vEl.className = state.velocity >= 80 ? "c-cyan" : (state.velocity >= 50 ? "c-warn" : "c-bad");
+    document.getElementById("hudScore").textContent = state.score.toLocaleString();
+    document.getElementById("hudStreak").textContent = String(state.streak);
+    document.getElementById("queueTag").textContent = "QUEUE: " + state.queue.length;
+    document.getElementById("gradeTag").textContent = "GRADE: " + calcGrade();
+    const st = document.getElementById("statusTag");
+    if (state.gameOver) {
+      st.textContent = "SHIFT ENDED";
+      st.className = "c-warn";
+    } else if (state.paused) {
+      st.textContent = "PAUSED";
+      st.className = "c-warn";
+    } else {
+      st.textContent = WAVES[state.waveIdx].name.toUpperCase();
+      st.className = "c-ok";
+    }
+  }
+
+  function renderInspector() {
+    const idEl = document.getElementById("evtId");
+    const stEl = document.getElementById("evtStage");
+    const bdEl = document.getElementById("evtBody");
+    const chEl = document.getElementById("evtChips");
+    chEl.innerHTML = "";
+    if (state.queue.length === 0) {
+      idEl.textContent = "WAITING FOR IAC / JWKS EVENT...";
+      stEl.textContent = "STAGE: STANDBY";
+      bdEl.textContent = "State Lock nominal. Monitoring Terraform remote state & JWKS rotation channels...";
+      return;
+    }
+    const ev = state.queue[0];
+    idEl.textContent = "EVT-" + String(ev.id).padStart(4, "0") + " · " + ev.actor + " -> " + ev.target;
+    stEl.textContent = "GATE: " + ev.stage;
+    bdEl.textContent = ev.detail;
+    ev.chips.forEach(function (c) {
+      const span = document.createElement("span");
+      span.className = "chip " + ev.chipType;
+      span.textContent = c;
+      chEl.appendChild(span);
+    });
+  }
+
+  function spawnEvent() {
+    const wave = WAVES[state.waveIdx];
+    const pool = SCENARIOS.filter(function (s) { return s.waveMin <= wave.id; });
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const ev = {
+      id: state.seq++,
+      actor: pick.actor,
+      target: pick.target,
+      stage: pick.stage,
+      gateIdx: pick.gateIdx,
+      answer: pick.answer,
+      chips: pick.chips,
+      chipType: pick.chipType,
+      detail: pick.detail,
+      progress: 0
+    };
+    state.queue.push(ev);
+    state.packets.push({ id: ev.id, gateIdx: ev.gateIdx, x: 115, status: "live", color: pick.chipType === "danger" ? "#f43f5e" : (pick.chipType === "warn" ? "#f59e0b" : "#34d399") });
+    state.spawnedInWave++;
+    if (state.queue.length === 1) renderInspector();
+    updateHud();
+  }
+
+  function finishGame(won) {
+    state.gameOver = true;
+    updateHud();
+    document.getElementById("modalTitle").textContent = won ? "IAC DRIFT DEFENDER — ZERO SPLIT-BRAIN VICTORY!" : "STATE CORRUPTION BREACH — SHIFT HALTED";
+    document.getElementById("modalMsg").textContent =
+      "Final Grade: " + calcGrade() + " | Score: " + state.score.toLocaleString() +
+      " | State Integrity: " + state.integrity + "% | Deploy Velocity: " + state.velocity + "%. " +
+      (won ? "All 5 waves of Terraform state lock contention, ClickOps drift, and JWKS rotation threats were neutralized cleanly."
+           : "Remote state integrity or deployment velocity fell below operational SLA. Review gate configuration and redeploy.");
+    document.getElementById("modalBg").classList.add("show");
+  }
+
+  window.toggleGate = function (idx) {
+    GATES[idx].active = !GATES[idx].active;
+    const btn = document.getElementById("gate" + idx);
+    const st = document.getElementById("gState" + idx);
+    btn.classList.toggle("active", GATES[idx].active);
+    st.textContent = GATES[idx].active ? "ON" : "OFF";
+    st.className = GATES[idx].active ? "c-ok" : "c-bad";
+    beep(GATES[idx].active ? 540 : 260, 0.08, "triangle");
+    addLog("[GATE] " + GATES[idx].name + " switched " + (GATES[idx].active ? "ON" : "OFF"), GATES[idx].active ? "log-info" : "log-warn");
+  };
+
+  window.decide = function (choice) {
+    if (state.gameOver || state.paused || state.queue.length === 0) return;
+    const ev = state.queue.shift();
+    const gateActive = GATES[ev.gateIdx].active;
+    const pkt = state.packets.find(function (p) { return p.id === ev.id; });
+
+    if (choice === ev.answer) {
+      let pts = 220 + state.streak * 35;
+      if (!gateActive && ev.answer !== "ALLOW") {
+        pts = Math.round(pts * 0.65);
+        addLog("[W" + (state.waveIdx + 1) + "] EVT-" + String(ev.id).padStart(4, "0") + " manual override while " + GATES[ev.gateIdx].name + " OFF (+" + pts + ")", "log-warn");
+      } else {
+        addLog("[W" + (state.waveIdx + 1) + "] EVT-" + String(ev.id).padStart(4, "0") + " (" + ev.actor + ") -> " + choice + " PASS (+" + pts + ")", "log-ok");
+      }
+      state.score += pts;
+      state.streak += 1;
+      if (pkt) pkt.status = "pass";
+      beep(choice === "ALLOW" ? 660 : (choice === "RECONCILE" ? 560 : 780), 0.1, "sine");
+    } else {
+      state.streak = 0;
+      if (ev.answer === "DENY" && choice === "ALLOW") {
+        state.integrity = Math.max(0, state.integrity - 20);
+        addLog("[BREACH] EVT-" + String(ev.id).padStart(4, "0") + " allowed hostile " + ev.actor + "! (-20% Integrity)", "log-bad");
+      } else if (ev.answer === "ALLOW" && choice === "DENY") {
+        state.velocity = Math.max(0, state.velocity - 15);
+        addLog("[FRICTION] EVT-" + String(ev.id).padStart(4, "0") + " blocked valid GitOps plan " + ev.actor + "! (-15% Velocity)", "log-warn");
+      } else {
+        state.integrity = Math.max(0, state.integrity - 10);
+        state.velocity = Math.max(0, state.velocity - 8);
+        addLog("[SUBOPTIMAL] EVT-" + String(ev.id).padStart(4, "0") + " expected " + ev.answer + ", got " + choice + ".", "log-warn");
+      }
+      if (pkt) pkt.status = "fail";
+      beep(190, 0.18, "sawtooth");
+    }
+
+    state.resolvedInWave++;
+    if (state.integrity <= 0 || state.velocity <= 0) {
+      finishGame(false);
+      return;
+    }
+
+    const wave = WAVES[state.waveIdx];
+    if (state.resolvedInWave >= wave.count) {
+      if (state.waveIdx + 1 >= WAVES.length) {
+        finishGame(true);
+        return;
+      }
+      state.waveIdx++;
+      state.spawnedInWave = 0;
+      state.resolvedInWave = 0;
+      addLog("=== ADVANCING TO WAVE " + (state.waveIdx + 1) + ": " + WAVES[state.waveIdx].name.toUpperCase() + " ===", "log-info");
+      beep(880, 0.15, "triangle");
+    }
+
+    renderInspector();
+    updateHud();
+  };
+
+  window.togglePause = function () {
+    state.paused = !state.paused;
+    document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+    updateHud();
+  };
+
+  window.cycleSpeed = function () {
+    state.speed = state.speed === 1.0 ? 1.5 : (state.speed === 1.5 ? 2.0 : 1.0);
+    document.getElementById("btnSpeed").textContent = "SPEED: " + state.speed.toFixed(1) + "x";
+  };
+
+  window.toggleAudio = function () {
+    state.audioOn = !state.audioOn;
+    document.getElementById("btnAudio").textContent = "SFX: " + (state.audioOn ? "ON" : "OFF");
+  };
+
+  window.resetGame = function () {
+    document.getElementById("modalBg").classList.remove("show");
+    state.waveIdx = 0;
+    state.spawnedInWave = 0;
+    state.resolvedInWave = 0;
+    state.integrity = 100;
+    state.velocity = 100;
+    state.score = 0;
+    state.streak = 0;
+    state.paused = false;
+    state.gameOver = false;
+    state.seq = 1;
+    state.queue = [];
+    state.packets = [];
+    state.lastSpawn = performance.now();
+    document.getElementById("logBox").innerHTML = "";
+    GATES.forEach(function (g, i) {
+      g.active = true;
+      document.getElementById("gate" + i).classList.add("active");
+      document.getElementById("gState" + i).textContent = "ON";
+      document.getElementById("gState" + i).className = "c-ok";
+    });
+    addLog("[BOOT] ITCH81 Terraform State Lock & JWKS Defender initialized.", "log-info");
+    spawnEvent();
+    renderInspector();
+    updateHud();
+  };
+
+  document.addEventListener("keydown", function (e) {
+    const k = e.key.toLowerCase();
+    if (k === "a") window.decide("ALLOW");
+    else if (k === "s") window.decide("RECONCILE");
+    else if (k === "d") window.decide("DENY");
+    else if (k === "1") window.toggleGate(0);
+    else if (k === "2") window.toggleGate(1);
+    else if (k === "3") window.toggleGate(2);
+    else if (k === "4") window.toggleGate(3);
+    else if (k === " ") { e.preventDefault(); window.togglePause(); }
+    else if (k === "r") window.resetGame();
+  });
+
+  const canvas = document.getElementById("iacCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function drawCanvas(now) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#050914";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = "#121f3a";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    ctx.fillStyle = "#0f1c36";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.fillRect(24, 34, 122, 292);
+    ctx.strokeRect(24, 34, 122, 292);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("GITOPS / CI", 42, 60);
+    ctx.fillText("PLANS & JWT", 42, 80);
+
+    ctx.fillStyle = "#161936";
+    ctx.strokeStyle = "#a78bfa";
+    ctx.fillRect(688, 34, 128, 292);
+    ctx.strokeRect(688, 34, 128, 292);
+    ctx.fillStyle = "#ddd6fe";
+    ctx.fillText("PROD STATE", 708, 60);
+    ctx.fillText("& JWKS IDP", 708, 80);
+
+    for (let i = 0; i < 4; i++) {
+      const gy = 74 + i * 72;
+      const g = GATES[i];
+      ctx.strokeStyle = g.active ? g.color : "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(146, gy);
+      ctx.lineTo(688, gy);
+      ctx.stroke();
+
+      ctx.fillStyle = g.active ? "#12213d" : "#181d2c";
+      ctx.strokeStyle = g.active ? g.color : "#475569";
+      ctx.fillRect(298, gy - 20, 240, 40);
+      ctx.strokeRect(298, gy - 20, 240, 40);
+      ctx.fillStyle = g.active ? "#f8fafc" : "#64748b";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText((i + 1) + ". " + g.name, 312, gy + 4);
+    }
+
+    const pulse = (Math.sin(now * 0.006) + 1) * 0.5;
+    state.packets.forEach(function (p) {
+      const gy = 74 + p.gateIdx * 72;
+      ctx.beginPath();
+      ctx.arc(p.x, gy, 7 + pulse * 2, 0, Math.PI * 2);
+      ctx.fillStyle = p.status === "fail" ? "#f43f5e" : (p.status === "pass" ? "#34d399" : p.color);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.1, (now - state.lastTick) / 1000.0);
+    state.lastTick = now;
+
+    if (!state.paused && !state.gameOver) {
+      const wave = WAVES[state.waveIdx];
+      if (state.spawnedInWave < wave.count && state.queue.length < 4 && (now - state.lastSpawn) >= wave.spawnMs / state.speed) {
+        state.lastSpawn = now;
+        spawnEvent();
+      }
+
+      state.packets.forEach(function (p) {
+        if (p.status === "live") {
+          p.x = Math.min(418, p.x + 115 * dt * state.speed);
+        } else {
+          p.x += 260 * dt * state.speed;
+        }
+      });
+      state.packets = state.packets.filter(function (p) { return p.x < 710; });
+    }
+
+    drawCanvas(now);
+    requestAnimationFrame(loop);
+  }
+
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
