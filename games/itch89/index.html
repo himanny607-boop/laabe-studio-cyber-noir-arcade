@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM-ROUTER 2027: Prompt Cache & Supply-Chain Gatekeeper Sim</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #131e33;
+    --border: #284066;
+    --accent: #38bdf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --text: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+  .badge { background: #1e3a5f; color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .metric-val { font-size: 24px; font-weight: 800; color: var(--accent); }
+  .metric-lbl { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+  button { background: #1d3557; color: #f8fafc; border: 1px solid #3b82f6; border-radius: 8px; padding: 12px 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
+  button:hover { background: #264875; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .log { background: #080e1a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; height: 180px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 12px; margin-top: 14px; }
+  .footer { margin-top: 14px; font-size: 12px; color: #94a3b8; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h2 style="margin:0">LLM-ROUTER 2027: Multi-Model Prompt Cache &amp; Supply-Chain Gatekeeper</h2>
+      <div style="font-size:13px;color:#94a3b8;margin-top:4px">Defend production token margins &amp; block poisoned SBOM dependencies across 8 incident waves.</div>
+    </div>
+    <span class="badge">OFFLINE HTML5 | WAVE-96 LS-232/LS-233</span>
+  </div>
+
+  <div class="hud">
+    <div class="card"><div class="metric-lbl">Wave</div><div class="metric-val" id="m-wave">1 / 8</div></div>
+    <div class="card"><div class="metric-lbl">Cache Hit Rate</div><div class="metric-val" id="m-cache">62%</div></div>
+    <div class="card"><div class="metric-lbl">Security Integrity</div><div class="metric-val" id="m-sec">100%</div></div>
+    <div class="card"><div class="metric-lbl">FinOps Margin Score</div><div class="metric-val" id="m-score">1000</div></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:12px;color:var(--warn);font-weight:700" id="ev-tag">INCIDENT BRIEFING</div>
+    <h3 style="margin:6px 0 8px 0" id="ev-title">Loading incident...</h3>
+    <p style="margin:0;line-height:1.5;color:#cbd5e1" id="ev-desc"></p>
+    <div class="actions" id="btn-box"></div>
+    <div style="margin-top:12px;display:flex;gap:10px">
+      <button id="btn-restart" style="display:none;background:#0f766e;border-color:#14b8a6">Play New Simulation Run</button>
+    </div>
+  </div>
+
+  <div class="log" id="log-box"></div>
+  <div class="footer">
+    <span>Publisher: Laabe Studio / QuanTong Master Inc (100% Non-Exclusive)</span>
+    <span>Cross-Promo: Wave-96 LS-232 &amp; LS-233 + Substack89 CLI #59</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var INCIDENTS = [
+    {
+      tag: "WAVE 1 // PROMPT CACHE MISS STORM",
+      title: "Unstable System-Prompt Timestamp Busting KV Prefix Cache",
+      desc: "A dev injected per-request ISO timestamps at index 0 of the system prompt, dropping Anthropic/OpenAI prefix cache hits from 88% to 14%.",
+      choices: [
+        { label: "Move dynamic metadata to user-turn tail & freeze 4K-token system prefix", dCache: 18, dSec: 4, dScore: 320, msg: "Prefix stabilized! KV cache hit rate surged and TTFB dropped 44%." },
+        { label: "Disable caching and route all traffic to largest reasoning model", dCache: -22, dSec: 0, dScore: -240, msg: "Token spend spiked 5.2x; FinOps alert triggered." }
+      ]
+    },
+    {
+      tag: "WAVE 2 // CI/CD SBOM POISONING",
+      title: "Unsigned Transitive Wheel Package Detected in Runner Build",
+      desc: "CI/CD pipeline pulled a typosquatted tokenizer package lacking CycloneDX SBOM attestation and Sigstore Cosign signature.",
+      choices: [
+        { label: "Enforce SLSA-L3 + Cosign digest pinning & quarantine unverified artifact", dCache: 2, dSec: 12, dScore: 360, msg: "Supply-chain gatekeeper blocked unsigned transitive payload." },
+        { label: "Bypass SBOM gate with --no-verify to ship hotfix 3 minutes faster", dCache: 0, dSec: -34, dScore: -380, msg: "Credential exfil beacon landed in staging container!" }
+      ]
+    },
+    {
+      tag: "WAVE 3 // MULTI-MODEL ROUTING DRIFT",
+      title: "Simple JSON Extraction Tasks Hitting Frontier Reasoning Tier",
+      desc: "72% of incoming requests are deterministic schema classification, yet the router sends everything to a $15/1M-token frontier model.",
+      choices: [
+        { label: "Deploy semantic complexity router + distilled 8B tier with JSON schema guard", dCache: 10, dSec: 4, dScore: 340, msg: "72% workload shifted cleanly; gross margin recovered +$4,800/day." },
+        { label: "Keep single-model routing and raise customer prices mid-contract", dCache: -4, dSec: 0, dScore: -190, msg: "Enterprise churn risk elevated; latency SLA breached." }
+      ]
+    },
+    {
+      tag: "WAVE 4 // VEX TRIAGE & CVE GATE",
+      title: "Critical OpenSSL / Protobuf CVE Flagged in Production Base Image",
+      desc: "Container scanner flagged 19 CVEs across base layers; customers demand machine-readable VEX exploitability proof within 1 hour.",
+      choices: [
+        { label: "Emit signed OpenVEX statement & auto-rebuild distroless patched layer", dCache: 2, dSec: 14, dScore: 380, msg: "Distroless image rebuilt and signed; zero reachable CVEs verified." },
+        { label: "Suppress scanner alerts globally in CI YAML", dCache: 0, dSec: -32, dScore: -400, msg: "Audit compliance violation logged by enterprise SOC2 monitor." }
+      ]
+    },
+    {
+      tag: "WAVE 5 // CROSS-TENANT CACHE LEAK RISK",
+      title: "Shared Semantic Vector Cache Returning Tenant-A RAG Snippets to Tenant-B",
+      desc: "Embedding similarity threshold 0.94 matched another tenant's financial summary because tenant_id was omitted from the cache key.",
+      choices: [
+        { label: "Partition cache keys by HMAC(tenant_id + policy_ver + rbac_scope)", dCache: 6, dSec: 18, dScore: 410, msg: "Zero-trust tenant cache isolation enforced with negligible overhead." },
+        { label: "Lower similarity threshold to 0.85 without tenant namespace key", dCache: 8, dSec: -40, dScore: -450, msg: "SEVERE BREACH: Cross-tenant PII returned in cached completion!" }
+      ]
+    },
+    {
+      tag: "WAVE 6 // DEPENDENCY CONFUSION ATTACK",
+      title: "Public PyPI Namespace Collision Targeting Internal Package Name",
+      desc: "An external actor published v99.0.0 of your internal SDK name on public PyPI with a malicious setup.py install hook.",
+      choices: [
+        { label: "Lock private registry scope + hash-pinned lockfile (PEP 751 / pip --require-hashes)", dCache: 0, dSec: 15, dScore: 350, msg: "Hash verification rejected the rogue v99.0.0 wheel immediately." },
+        { label: "Allow fallback to public index-url on 404", dCache: 0, dSec: -36, dScore: -420, msg: "Build runner compromised during dependency resolution!" }
+      ]
+    },
+    {
+      tag: "WAVE 7 // TOKEN BUDGET CIRCUIT BREAKER",
+      title: "Infinite Retry Loop Between Tool-Calling Agents",
+      desc: "Two autonomous subagents entered a circular tool-retry loop, burning 14M tokens in 9 minutes without circuit breaker caps.",
+      choices: [
+        { label: "Activate per-trace token budget cap + idempotency cache key deduplication", dCache: 14, dSec: 6, dScore: 360, msg: "Runaway loop halted at 40K tokens; duplicate tool calls served from cache." },
+        { label: "Increase API rate limits so retries finish faster", dCache: -12, dSec: -8, dScore: -310, msg: "Monthly inference budget depleted before noon!" }
+      ]
+    },
+    {
+      tag: "WAVE 8 // RELEASE ATTESTATION AUDIT",
+      title: "Enterprise Buyer Demands Full Provenance & Prompt-Cache SLA Report",
+      desc: "Final audit gate before closing a $180K annual contract: verify SBOM completeness, signed provenance, and >85% cache efficiency.",
+      choices: [
+        { label: "Export CycloneDX 1.6 SBOM + SLSA provenance bundle & cache telemetry report", dCache: 8, dSec: 12, dScore: 450, msg: "Enterprise audit passed 100%! Contract signed and zero-trust pipeline certified." },
+        { label: "Send manual spreadsheet without cryptographic hashes", dCache: 0, dSec: -18, dScore: -260, msg: "Procurement rejected unverified attestation." }
+      ]
+    }
+  ];
+
+  var state = { idx: 0, cache: 62, sec: 100, score: 1000, done: false };
+  var elWave = document.getElementById("m-wave");
+  var elCache = document.getElementById("m-cache");
+  var elSec = document.getElementById("m-sec");
+  var elScore = document.getElementById("m-score");
+  var elTag = document.getElementById("ev-tag");
+  var elTitle = document.getElementById("ev-title");
+  var elDesc = document.getElementById("ev-desc");
+  var elBtns = document.getElementById("btn-box");
+  var elLog = document.getElementById("log-box");
+  var btnRestart = document.getElementById("btn-restart");
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function addLog(text, color) {
+    var d = document.createElement("div");
+    d.style.color = color || "#cbd5e1";
+    d.style.marginBottom = "4px";
+    d.textContent = text;
+    elLog.insertBefore(d, elLog.firstChild);
+  }
+
+  function render() {
+    elWave.textContent = Math.min(state.idx + 1, INCIDENTS.length) + " / " + INCIDENTS.length;
+    elCache.textContent = state.cache + "%";
+    elSec.textContent = state.sec + "%";
+    elScore.textContent = String(state.score);
+
+    elBtns.innerHTML = "";
+    if (state.done || state.sec <= 0) {
+      btnRestart.style.display = "inline-block";
+      var grade = (state.sec >= 85 && state.cache >= 80 && state.score >= 2500) ? "S-TIER ARCHITECT" :
+                  (state.sec >= 60 && state.score >= 1500) ? "A-TIER OPERATOR" : "NEEDS REMEDIATION";
+      elTag.textContent = "SIMULATION COMPLETE";
+      elTitle.textContent = "Final Rating: " + grade + " (" + state.score + " pts)";
+      elDesc.textContent = "Final Cache Hit Rate: " + state.cache + "% | Security Integrity: " + state.sec + "%. Pair this workflow with Substack89 CLI #59 (s89_llm_sbom_gate89.py) and Wave-96 LS-232/LS-233 toolkits.";
+      return;
+    }
+    btnRestart.style.display = "none";
+    var ev = INCIDENTS[state.idx];
+    elTag.textContent = ev.tag;
+    elTitle.textContent = ev.title;
+    elDesc.textContent = ev.desc;
+    ev.choices.forEach(function (ch) {
+      var b = document.createElement("button");
+      b.textContent = ch.label;
+      b.onclick = function () {
+        state.cache = clamp(state.cache + ch.dCache, 5, 99);
+        state.sec = clamp(state.sec + ch.dSec, 0, 100);
+        state.score = Math.max(0, state.score + ch.dScore);
+        addLog("[W" + (state.idx + 1) + "] " + ch.msg, ch.dScore > 0 ? "#34d399" : "#f87171");
+        state.idx += 1;
+        if (state.idx >= INCIDENTS.length || state.sec <= 0) {
+          state.done = true;
+        }
+        render();
+      };
+      elBtns.appendChild(b);
+    });
+  }
+
+  btnRestart.onclick = function () {
+    state = { idx: 0, cache: 62, sec: 100, score: 1000, done: false };
+    elLog.innerHTML = "";
+    addLog("[SYS] Simulation reset. Multi-LLM Cache & SBOM Gatekeeper online.", "#38bdf8");
+    render();
+  };
+
+  addLog("[SYS] LLM-ROUTER 2027 initialized. Zero-CDN offline engine active.", "#38bdf8");
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 88,
+  "totalGames": 89,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -972,6 +972,17 @@
       "url": "games/itch88/index.html",
       "cover": "games/itch88/cover.png",
       "sizeKb": 11.5
+    },
+    {
+      "num": 89,
+      "code": "ITCH89",
+      "slug": "itch89",
+      "title": "LLM-ROUTER 2027: Multi-Model Prompt Cache & Supply-Chain Gatekeeper Sim",
+      "category": "AI & MCP",
+      "tagline": "LLM-ROUTER 2027: Multi-Model Prompt Cache & Supply-Chain Gatekeeper Sim",
+      "url": "games/itch89/index.html",
+      "cover": "games/itch89/cover.png",
+      "sizeKb": 12.0
     }
   ]
 }
