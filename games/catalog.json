@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 86,
+  "totalGames": 87,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -950,6 +950,17 @@
       "url": "games/itch86/index.html",
       "cover": "games/itch86/cover.png",
       "sizeKb": 29.3
+    },
+    {
+      "num": 87,
+      "code": "ITCH87",
+      "slug": "itch87",
+      "title": "AI-ACT 2027 — EU Compliance & Cloud DB FinOps Audit Commander",
+      "category": "AI & MCP",
+      "tagline": "Offline EU AI Act 2027 Compliance & Cloud Database FinOps War Room sim — command a 4-stage Enterprise Compliance & DB FinOps Pipeline across 5 escalating audit waves to block Article 5 prohibited AI, gate Annex III/IV dossiers, enforce Article 50 C2PA watermarks, kill unbounded PostgreSQL 17 queries bypassing PgBouncer & clamp Snowflake 60s AUTO_SUSPEND and 250 GB scan caps (zero CDN).",
+      "url": "games/itch87/index.html",
+      "cover": "games/itch87/cover.png",
+      "sizeKb": 27.1
     }
   ]
 }

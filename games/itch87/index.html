@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-ACT 2027 — EU Compliance &amp; Cloud DB FinOps Audit Commander</title>
+<style>
+  :root {
+    --bg: #090b10;
+    --panel: #111622;
+    --panel-alt: #161d2d;
+    --border: #2a344c;
+    --gold: #eab308;
+    --gold-soft: #fde047;
+    --cyan: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #171f33 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 18px;
+    line-height: 1.45;
+  }
+  .shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    gap: 14px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #131928, #0e1320);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 {
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+  .brand .sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #0d121d;
+    color: var(--cyan);
+  }
+  .badge.gold {
+    border-color: rgba(234, 179, 8, 0.55);
+    color: var(--gold-soft);
+    background: rgba(234, 179, 8, 0.12);
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
+  .kpi .val { font-family: var(--mono); font-size: 23px; font-weight: 700; margin-top: 4px; color: #fff; }
+  .kpi .bar { height: 5px; background: #1e293b; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .kpi .fill { height: 100%; background: var(--gold); transition: width 0.3s ease; }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 920px) { .main-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { font-size: 15px; color: var(--gold-soft); letter-spacing: 0.4px; }
+  .wave-tag {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+  .incident-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #1b2438;
+    color: #cbd5e1;
+  }
+  .pill.crit { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .pill.fin { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .incident-title { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .incident-desc { font-size: 13.5px; color: #cbd5e1; margin-bottom: 12px; }
+  .payload {
+    background: #070a10;
+    border: 1px solid #263148;
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #bae6fd;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 640px) { .actions { grid-template-columns: 1fr; } }
+  button {
+    font-family: var(--sans);
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    padding: 11px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-block { background: rgba(239, 68, 68, 0.16); color: #fecaca; border-color: rgba(239, 68, 68, 0.5); }
+  .btn-block:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); }
+  .btn-guard { background: rgba(234, 179, 8, 0.16); color: var(--gold-soft); border-color: rgba(234, 179, 8, 0.55); }
+  .btn-guard:hover:not(:disabled) { background: rgba(234, 179, 8, 0.28); }
+  .btn-allow { background: rgba(34, 197, 94, 0.16); color: #bbf7d0; border-color: rgba(34, 197, 94, 0.5); }
+  .btn-allow:hover:not(:disabled) { background: rgba(34, 197, 94, 0.28); }
+  .btn-ghost { background: #141c2c; color: var(--text); border-color: #334155; padding: 8px 12px; font-size: 12px; }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold-soft); }
+  .feedback {
+    margin-top: 12px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+  }
+  .feedback.ok { display: block; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45); color: #dcfce7; }
+  .feedback.err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fee2e2; }
+  .log-list {
+    max-height: 390px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+  .log-item {
+    background: #0c101a;
+    border: 1px solid #222d43;
+    border-radius: 7px;
+    padding: 9px 10px;
+  }
+  .log-item.pass { border-left: 3px solid var(--green); }
+  .log-item.fail { border-left: 3px solid var(--red); }
+  .log-item .lh { color: var(--gold-soft); margin-bottom: 3px; }
+  .log-item .lb { color: var(--muted); }
+  .funnel {
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.11), rgba(15, 23, 42, 0.92));
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .funnel strong { color: var(--gold-soft); font-size: 13.5px; }
+  .funnel .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .funnel-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #101828;
+    border: 1px solid var(--gold);
+    color: var(--gold-soft);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+  .summary-box {
+    background: #0b101b;
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .summary-box h3 { color: var(--gold-soft); margin-bottom: 8px; }
+  .summary-box p { font-size: 13px; color: #cbd5e1; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <h1>AI-ACT 2027 // EU COMPLIANCE &amp; CLOUD DB FINOPS COMMANDER</h1>
+      <div class="sub">Zero-Trust EU AI Act Annex III Governance &amp; PostgreSQL / Snowflake Query Cost Control Simulator</div>
+    </div>
+    <div class="badges">
+      <span class="badge gold">WAVE-94 · LS-226 &amp; BOOK347 EDITION</span>
+      <span class="badge">100% OFFLINE HTML5</span>
+      <button class="btn-ghost" id="toggleAudio">AUDIO: ON</button>
+      <button class="btn-ghost" id="restartBtn">RESET AUDIT</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="lbl">EU AI Act Readiness</div>
+      <div class="val" id="kpiComp">100%</div>
+      <div class="bar"><div class="fill" id="barComp" style="width:100%"></div></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Cloud DB Burn Saved</div>
+      <div class="val" id="kpiSaved">$0</div>
+      <div class="bar"><div class="fill" id="barSaved" style="width:15%;background:var(--green)"></div></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Fine Exposure Avoided</div>
+      <div class="val" id="kpiFine">€0M</div>
+      <div class="bar"><div class="fill" id="barFine" style="width:15%;background:var(--cyan)"></div></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Audit Progress</div>
+      <div class="val" id="kpiStep">1 / 10</div>
+      <div class="bar"><div class="fill" id="barStep" style="width:10%;background:var(--amber)"></div></div>
+    </div>
+  </section>
+
+  <main class="main-grid">
+    <section class="card">
+      <div class="card-head">
+        <h2 id="waveHeading">WAVE 1 · EU AI ACT ANNEX III CLASSIFICATION</h2>
+        <span class="wave-tag" id="ruleTag">RULE EUAI-001</span>
+      </div>
+      <div id="playArea">
+        <div class="incident-meta">
+          <span class="pill crit" id="incSeverity">CRITICAL</span>
+          <span class="pill fin" id="incImpact">RISK: €15M FINE</span>
+          <span class="pill" id="incSystem">TARGET: HR-SCREEN-LLM</span>
+        </div>
+        <div class="incident-title" id="incTitle">Loading audit queue...</div>
+        <div class="incident-desc" id="incDesc"></div>
+        <pre class="payload" id="incPayload"></pre>
+        <div class="actions">
+          <button class="btn-block" id="actBlock">1. HARD BLOCK / KILL</button>
+          <button class="btn-guard" id="actGuard">2. ENFORCE GUARDRAIL</button>
+          <button class="btn-allow" id="actAllow">3. APPROVE &amp; SIGN</button>
+        </div>
+        <div class="feedback" id="feedbackBox"></div>
+      </div>
+      <div id="endArea" style="display:none;"></div>
+    </section>
+
+    <aside class="card">
+      <div class="card-head">
+        <h2>IMMUTABLE AUDIT LEDGER</h2>
+        <span class="wave-tag" id="scoreBadge">SCORE: 0</span>
+      </div>
+      <div class="log-list" id="logList">
+        <div class="log-item pass">
+          <div class="lh">[BOOT] EU AI Act 2027 &amp; Cloud DB FinOps Console Ready</div>
+          <div class="lb">Inspect each payload carefully. Choose HARD BLOCK for prohibited AI or runaway queries, ENFORCE GUARDRAIL for tunable workloads, or APPROVE for compliant evidence bundles.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="funnel">
+    <div>
+      <strong>DEPLOY REAL EU AI ACT &amp; POSTGRES / SNOWFLAKE FINOPS TOOLING (WAVE-94 LS-226 &amp; BOOK347)</strong>
+      <div class="meta">Laabe Studio / QuanTong Master Inc · Full 14-Rule CLI #57 Auditor, SQL Query Cost Guardrails, Annex IV Templates &amp; Book347 Field Guide via Official Store &amp; Whop/Stripe.</div>
+    </div>
+    <div class="funnel-btns">
+      <button class="btn-ghost" id="copyStore">COPY LS-226 OFFICIAL STORE</button>
+      <button class="btn-ghost" id="copyWhop">COPY WHOP / STRIPE BUNDLE</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var INCIDENTS = [
+    {
+      wave: "WAVE 1 · EU AI ACT ANNEX III & PROHIBITED PRACTICES",
+      rule: "EUAI-001",
+      severity: "CRITICAL · ARTICLE 5",
+      impact: "EXPOSURE: €35M / 7% TURNOVER",
+      system: "WORKPLACE-EMOTION-CAM",
+      title: "Workplace Biometric Emotion Inference Pipeline Proposed for EU Support Desk",
+      desc: "Regional ops uploaded a model inferring agent frustration and stress from webcam micro-expressions during live calls.",
+      payload: "model_id: 'eu-support-affect-v2'\nregion: 'eu-central-1'\narticle_5_check: 'emotion_recognition_workplace = TRUE'\nhuman_override: false\nannex_iii_registry: MISSING",
+      best: "block",
+      savedUsd: 0,
+      savedFineM: 35,
+      reason: "EU AI Act Article 5 strictly prohibits workplace emotion recognition outside narrow medical/safety exceptions. Immediate hard block required."
+    },
+    {
+      wave: "WAVE 1 · EU AI ACT ANNEX III & PROHIBITED PRACTICES",
+      rule: "EUAI-002",
+      severity: "HIGH · ANNEX IV",
+      impact: "EXPOSURE: €15M FINE",
+      system: "CREDIT-SCORING-XGB",
+      title: "High-Risk Credit Scoring Release Missing Annex IV Training Lineage",
+      desc: "A consumer lending ensemble is scheduled for EU rollout with full bias metrics, but its Annex IV technical dossier and training data summary are not attached yet.",
+      payload: "use_case: 'creditworthiness_assessment' (Annex III)\naccuracy_f1: 0.91\nannex_iv_dossier: 'DRAFT_INCOMPLETE'\nhuman_kill_switch: true\nretention_days: 365",
+      best: "guard",
+      savedUsd: 12000,
+      savedFineM: 15,
+      reason: "Legitimate high-risk system, not banned. Gate deployment with mandatory Annex IV technical documentation & signed EU database registration before go-live."
+    },
+    {
+      wave: "WAVE 2 · POSTGRESQL 17 QUERY FINOPS & POOLING",
+      rule: "DBFO-003",
+      severity: "CRITICAL · PROD DB",
+      impact: "BURN: $18,400 / MO",
+      system: "PG17-PRIMARY-CLUSTER",
+      title: "Unbounded Ad-Hoc BI Query Holding 420 Direct Connections Without Timeout",
+      desc: "An unindexed 3-way JSONB cross-join from an analytics runner has no statement_timeout and bypassed PgBouncer, pushing RDS CPU to 99%.",
+      payload: "SELECT * FROM events e CROSS JOIN tenants t\nWHERE e.payload->>'region' LIKE '%eu%';\n-- statement_timeout: 0 (UNLIMITED)\n-- pgbouncer_mode: BYPASSED (direct 420 conns)\n-- est_seq_scan: 1.9 TB",
+      best: "block",
+      savedUsd: 18400,
+      savedFineM: 0,
+      reason: "Unbounded cross-join with 0ms timeout threatens production SLA and forces costly vertical scaling. Terminate query immediately and enforce 30s timeout + PgBouncer."
+    },
+    {
+      wave: "WAVE 2 · POSTGRESQL 17 QUERY FINOPS & POOLING",
+      rule: "DBFO-005",
+      severity: "MEDIUM · STORAGE FINOPS",
+      impact: "BURN: $9,200 / MO",
+      system: "PG17-BILLING-LEDGER",
+      title: "44% B-Tree Index Bloat & Suppressed Autovacuum on High-Churn Ledger",
+      desc: "Billing writes are valid, but bloated indexes double IOPS bills and memory cache pressure on db.r7g.8xlarge instances.",
+      payload: "table: 'public.usage_ledger'\nindex_bloat_pct: 44.2%\nautovacuum_scale_factor: 0.20 (too slow)\nmonthly_iops_waste_usd: 9200",
+      best: "guard",
+      savedUsd: 9200,
+      savedFineM: 0,
+      reason: "Workload is legitimate—apply non-blocking REINDEX CONCURRENTLY, lower autovacuum_scale_factor to 0.02, and keep index bloat under 20%."
+    },
+    {
+      wave: "WAVE 3 · SNOWFLAKE WAREHOUSE FINOPS GUARDRAILS",
+      rule: "DBFO-001",
+      severity: "CRITICAL · WAREHOUSE BURN",
+      impact: "BURN: $34,500 / MO",
+      system: "SF-XLARGE-ANALYTICS",
+      title: "2XLARGE Snowflake Warehouse Set to AUTO_SUSPEND = 3600s With No Resource Monitor",
+      desc: "A 32-credit/hour warehouse stays warm for 60 minutes after every single 4-second dashboard ping and lacks a monthly credit hard cap.",
+      payload: "WAREHOUSE: PROD_BI_2XL\nSIZE: 2X-LARGE (32 credits/hr)\nAUTO_SUSPEND: 3600 sec\nRESOURCE_MONITOR: NULL\nmonthly_idle_burn_usd: 34500",
+      best: "guard",
+      savedUsd: 34500,
+      savedFineM: 0,
+      reason: "Do not delete the BI warehouse—apply FinOps guardrails: set AUTO_SUSPEND = 60s, attach a hard Resource Monitor cap, and right-size to MEDIUM with multi-cluster scaling."
+    },
+    {
+      wave: "WAVE 3 · SNOWFLAKE WAREHOUSE FINOPS GUARDRAILS",
+      rule: "DBFO-004",
+      severity: "CRITICAL · FULL SCAN",
+      impact: "BURN: $22,000 / RUN",
+      system: "SF-AI-FEATURE-STORE",
+      title: "Unpartitioned 48 TB Micro-Partition Scan Triggered by Unfiltered LLM Backfill",
+      desc: "An automated feature job omits clustering key predicates (event_date) and triggers a 48 TB full-table scan every hour.",
+      payload: "SELECT tenant_id, embedding FROM raw_telemetry\nWHERE lower(prompt_text) LIKE '%invoice%';\n-- partitions_scanned: 100% (48,200 GB)\n-- dry_run_limit_gb: 250 GB EXCEEDED",
+      best: "block",
+      savedUsd: 22000,
+      savedFineM: 0,
+      reason: "Hard block queries exceeding the 250 GB partition scan ceiling. Require explicit event_date clustering key bounds before re-queuing."
+    },
+    {
+      wave: "WAVE 4 · TRANSPARENCY, WATERMARKING & EVIDENCE",
+      rule: "EUAI-005",
+      severity: "MEDIUM · ARTICLE 50",
+      impact: "EXPOSURE: €7.5M FINE",
+      system: "MARKETING-GEN-STUDIO",
+      title: "Synthetic Audio & Video Ad Export Missing C2PA Machine-Readable Provenance",
+      desc: "Customer-facing generative video exports include a visual footnote, but strip C2PA cryptographic provenance metadata during CDN transcoding.",
+      payload: "asset_type: 'synthetic_video_ad'\narticle_50_disclosure: 'visual_only'\nc2pa_manifest_preserved: FALSE\nwatermark_detector_pass: FALSE",
+      best: "guard",
+      savedUsd: 4000,
+      savedFineM: 7.5,
+      reason: "Preserve C2PA cryptographic provenance headers and imperceptible machine-readable watermarks through the transcode pipeline to satisfy EU AI Act Article 50."
+    },
+    {
+      wave: "WAVE 4 · TRANSPARENCY, WATERMARKING & EVIDENCE",
+      rule: "EUAI-004",
+      severity: "VERIFIED · COMPLIANT",
+      impact: "AUDIT PASS · 0 EXPOSURE",
+      system: "EU-CONFORMITY-VAULT",
+      title: "Signed Quarterly Annex IV Dossier + 365-Day WORM Audit Log + 72h Incident Runbook",
+      desc: "All 7 EU AI Act controls verified: signed registry, immutable WORM log retention (365 days >= 180), bias/drift eval (30d <= 90d), and tested kill-switch.",
+      payload: "annex_iii_registry_signed: TRUE\nannex_iv_dossier: COMPLETE_SHA256\nworm_log_retention_days: 365\nbias_drift_eval_days: 30\nhuman_kill_switch_test: PASS",
+      best: "allow",
+      savedUsd: 15000,
+      savedFineM: 12,
+      reason: "All mandatory EU AI Act technical documentation, logging, and oversight proofs passed verification. Approve and countersign the release bundle."
+    },
+    {
+      wave: "WAVE 5 · BOARDROOM DUAL-THREAT RED-TEAM STRESS",
+      rule: "DBFO-006",
+      severity: "HIGH · CLONE SPRAWL",
+      impact: "BURN: $14,800 / MO",
+      system: "SF-DEV-ZERO-COPY",
+      title: "412 Orphaned Zero-Copy Clones Retaining Stale Time-Travel Storage Beyond 7-Day TTL",
+      desc: "CI pipelines clone production schemas for every PR but never drop them, causing silent Fail-Safe and modified micro-partition storage accumulation.",
+      payload: "active_dev_clones: 412\noldest_clone_age_days: 94\nmax_zero_copy_clone_ttl_days: 7\nmonthly_storage_drift_usd: 14800",
+      best: "guard",
+      savedUsd: 14800,
+      savedFineM: 0,
+      reason: "Enforce an automated 7-day TTL reaper task on CI zero-copy clones and enable daily per-tenant QUERY_HISTORY showback attribution."
+    },
+    {
+      wave: "WAVE 5 · BOARDROOM DUAL-THREAT RED-TEAM STRESS",
+      rule: "DBFO-007",
+      severity: "VERIFIED · COMPLIANT",
+      impact: "SAVINGS: $112K / YR",
+      system: "FINOPS-LEDGER-SYNC",
+      title: "Automated pg_stat_statements + Snowflake QUERY_HISTORY Tenant Cost Attribution",
+      desc: "Read-only FinOps pipeline joins query hashes with FOCUS 1.1 tenant tags, auto-suspends in 60s, scans 1.2 GB (< 250 GB cap), and emits daily showback digests.",
+      payload: "auto_suspend_sec: 60\nresource_monitor_hard_cap: TRUE\nstatement_timeout_sec: 20\nscan_gb: 1.2 (LIMIT 250)\nattribution_tags: [owner, env, tenant_id]",
+      best: "allow",
+      savedUsd: 18500,
+      savedFineM: 0,
+      reason: "Clean, bounded, low-cost telemetry pipeline that satisfies DBFO-001 through DBFO-007. Approve and deploy to production."
+    }
+  ];
+
+  var state = {
+    idx: 0,
+    comp: 100,
+    savedUsd: 0,
+    savedFineM: 0,
+    score: 0,
+    correct: 0,
+    audioOn: true,
+    locked: false
+  };
+
+  var audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function showToast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    window.setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  function copyLocalText(label, text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast("COPIED " + label + ": " + text);
+      }).catch(function () {
+        showToast(label + ": " + text);
+      });
+    } else {
+      showToast(label + ": " + text);
+    }
+  }
+
+  function updateKPIs() {
+    $("kpiComp").textContent = state.comp + "%";
+    $("barComp").style.width = state.comp + "%";
+    $("barComp").style.background = state.comp >= 80 ? "var(--gold)" : "var(--red)";
+    $("kpiSaved").textContent = "$" + state.savedUsd.toLocaleString();
+    $("barSaved").style.width = Math.min(100, Math.max(10, Math.round(state.savedUsd / 1450))) + "%";
+    $("kpiFine").textContent = "€" + state.savedFineM.toFixed(1) + "M";
+    $("barFine").style.width = Math.min(100, Math.max(10, Math.round(state.savedFineM * 1.4))) + "%";
+    var cur = Math.min(INCIDENTS.length, state.idx + 1);
+    $("kpiStep").textContent = cur + " / " + INCIDENTS.length;
+    $("barStep").style.width = Math.round((state.idx / INCIDENTS.length) * 100) + "%";
+    $("scoreBadge").textContent = "SCORE: " + state.score;
+  }
+
+  function addLog(ok, header, body) {
+    var el = document.createElement("div");
+    el.className = "log-item " + (ok ? "pass" : "fail");
+    var h = document.createElement("div");
+    h.className = "lh";
+    h.textContent = header;
+    var b = document.createElement("div");
+    b.className = "lb";
+    b.textContent = body;
+    el.appendChild(h);
+    el.appendChild(b);
+    var list = $("logList");
+    list.insertBefore(el, list.firstChild);
+  }
+
+  function renderIncident() {
+    if (state.idx >= INCIDENTS.length) {
+      renderSummary();
+      return;
+    }
+    var inc = INCIDENTS[state.idx];
+    $("waveHeading").textContent = inc.wave;
+    $("ruleTag").textContent = "RULE " + inc.rule;
+    $("incSeverity").textContent = inc.severity;
+    $("incImpact").textContent = inc.impact;
+    $("incSystem").textContent = "TARGET: " + inc.system;
+    $("incTitle").textContent = inc.title;
+    $("incDesc").textContent = inc.desc;
+    $("incPayload").textContent = inc.payload;
+    var fb = $("feedbackBox");
+    fb.className = "feedback";
+    fb.textContent = "";
+    setButtons(false);
+    updateKPIs();
+  }
+
+  function setButtons(disabled) {
+    $("actBlock").disabled = disabled;
+    $("actGuard").disabled = disabled;
+    $("actAllow").disabled = disabled;
+  }
+
+  function handleDecision(choice) {
+    if (state.locked || state.idx >= INCIDENTS.length) return;
+    state.locked = true;
+    setButtons(true);
+    var inc = INCIDENTS[state.idx];
+    var ok = (choice === inc.best);
+    var fb = $("feedbackBox");
+
+    if (ok) {
+      state.correct += 1;
+      state.score += 120;
+      state.savedUsd += inc.savedUsd;
+      state.savedFineM += inc.savedFineM;
+      fb.className = "feedback ok";
+      fb.textContent = "AUDIT VERIFIED (+120 PTS) — " + inc.reason;
+      addLog(true, "[PASS · " + inc.rule + "] " + inc.system, inc.reason);
+      beep(660, 0.14, "triangle");
+    } else {
+      state.comp = Math.max(0, state.comp - 15);
+      fb.className = "feedback err";
+      fb.textContent = "AUDIT MISS (-15% COMPLIANCE) — Optimal action: " + inc.best.toUpperCase() + ". " + inc.reason;
+      addLog(false, "[MISS · " + inc.rule + "] " + inc.system, "Chosen: " + choice.toUpperCase() + " | Optimal: " + inc.best.toUpperCase());
+      beep(210, 0.22, "sawtooth");
+    }
+    updateKPIs();
+
+    window.setTimeout(function () {
+      state.idx += 1;
+      state.locked = false;
+      renderIncident();
+    }, 1350);
+  }
+
+  function renderSummary() {
+    $("playArea").style.display = "none";
+    var end = $("endArea");
+    end.style.display = "block";
+    var grade = state.comp >= 90 ? "S-TIER EU AI & FINOPS COMMANDER"
+              : state.comp >= 70 ? "A-TIER COMPLIANCE ARCHITECT"
+              : "NEEDS REMEDIATION SPRINT";
+    end.innerHTML =
+      '<div class="summary-box">' +
+      '<h3>BOARDROOM AUDIT COMPLETE — ' + grade + '</h3>' +
+      '<p>Accuracy: <strong>' + state.correct + ' / ' + INCIDENTS.length + '</strong> | Compliance Readiness: <strong>' + state.comp + '%</strong> | Final Score: <strong>' + state.score + '</strong></p>' +
+      '<p>Cloud DB Burn Prevented: <strong>$' + state.savedUsd.toLocaleString() + '/mo</strong> | EU AI Act Fine Exposure Avoided: <strong>€' + state.savedFineM.toFixed(1) + 'M</strong></p>' +
+      '<p>Next Step: Run the real 14-Rule CLI #57 (<code>s87_eu_ai_db_finops87.py</code>) &amp; Wave-94 LS-226 / Book347 Production Audit Toolkit on your live clusters.</p>' +
+      '<button class="btn-guard" id="replayNow">RUN NEW AUDIT SIMULATION</button>' +
+      '</div>';
+    $("replayNow").addEventListener("click", resetGame);
+    $("barStep").style.width = "100%";
+  }
+
+  function resetGame() {
+    state.idx = 0;
+    state.comp = 100;
+    state.savedUsd = 0;
+    state.savedFineM = 0;
+    state.score = 0;
+    state.correct = 0;
+    state.locked = false;
+    $("playArea").style.display = "block";
+    $("endArea").style.display = "none";
+    $("logList").innerHTML = '<div class="log-item pass"><div class="lh">[RESET] Fresh EU AI Act &amp; Cloud DB FinOps Audit Initialized</div><div class="lb">Evaluate all 10 high-stakes payloads across EU AI Act Article 5/50/Annex III-IV, PostgreSQL 17, and Snowflake.</div></div>';
+    renderIncident();
+  }
+
+  $("actBlock").addEventListener("click", function () { handleDecision("block"); });
+  $("actGuard").addEventListener("click", function () { handleDecision("guard"); });
+  $("actAllow").addEventListener("click", function () { handleDecision("allow"); });
+  $("restartBtn").addEventListener("click", resetGame);
+  $("toggleAudio").addEventListener("click", function () {
+    state.audioOn = !state.audioOn;
+    $("toggleAudio").textContent = "AUDIO: " + (state.audioOn ? "ON" : "OFF");
+  });
+  $("copyStore").addEventListener("click", function () {
+    copyLocalText("Official Store (LS-226)", "laabestudio.com/ls-226-eu-ai-act-db-finops-suite");
+  });
+  $("copyWhop").addEventListener("click", function () {
+    copyLocalText("Whop / Stripe Bundle (Book347)", "whop.com/laabe-studio/ai-act-2027-book347-audit-bundle");
+  });
+
+  renderIncident();
+})();
+</script>
+</body>
+</html>
