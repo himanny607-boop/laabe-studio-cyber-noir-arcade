@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 109,
+  "totalGames": 110,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1203,6 +1203,17 @@
       "url": "games/itch109/index.html",
       "cover": "games/itch109/cover.png",
       "sizeKb": 3.8
+    },
+    {
+      "num": 110,
+      "code": "ITCH110",
+      "slug": "itch110",
+      "title": "SBOM-ZERO 2027: Supply-Chain CVE Firewall & High-Cardinality Log Defense Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "SBOM-ZERO 2027: Supply-Chain CVE Firewall & High-Cardinality Log Defense Sim",
+      "url": "games/itch110/index.html",
+      "cover": "games/itch110/cover.png",
+      "sizeKb": 4.2
     }
   ]
 }

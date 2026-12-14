@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>SBOM-ZERO 2027: Supply-Chain CVE Firewall &amp; High-Cardinality Log Defense Sim</title>
+  <style>
+    body{margin:0;background:#08101e;color:#e6f1ff;font-family:system-ui,-apple-system,sans-serif;padding:24px}
+    .wrap{max-width:960px;margin:0 auto} h1{color:#38bdf8;margin:0 0 8px}
+    #hud{background:#112038;border:1px solid #2b548a;padding:12px 16px;border-radius:8px;margin:14px 0;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+    .card{background:#13233d;border:1px solid #3c6ea8;border-radius:10px;padding:14px}
+    .card.safe{border-color:#34d399;background:#0f2b26}
+    button{background:#2563eb;color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600}
+    button:disabled{background:#10b981;cursor:default}
+    #resetBtn{background:#334155}
+    .promo{margin-top:18px;font-size:13px;color:#93c5fd;border-top:1px solid #1e3a5f;padding-top:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>SBOM-ZERO 2027: Supply-Chain CVE Firewall &amp; High-Cardinality Log Defense Sim</h1>
+    <p>Zero-CDN Tactical Simulator | Block Poisoned Container SBOMs &amp; Quarantine High-Cardinality OTel Log Explosions.</p>
+    <div id="hud"><span id="hudText">Loading telemetry...</span><button id="resetBtn" type="button">NEXT WAVE</button></div>
+    <div id="targets" class="grid"></div>
+    <p id="status"></p>
+    <div class="promo">Wave-117 Cross-Promo: LS-294 &amp; LS-295 Official Store + SBOM &amp; High-Cardinality Observability Guardrails | Laabe Studio / QuanTong Master Inc</div>
+  </div>
+  <script>
+(() => {
+  const NODES = [
+    { id: "sbom_cosign", name: "Unsigned Base Image Missing CycloneDX SBOM & Cosign Attestation", risk: 30, kind: "SBOM-GATE", hint: "Enforce SLSA Level-3 Provenance + Signed CycloneDX 1.6 SBOM Gate (SBOM-001/002)" },
+    { id: "cve_critical", name: "Transitive Log/Crypto Dependency Carrying Unpatched CVSS 9.8 Exploit", risk: 25, kind: "CVE-WALL", hint: "Block Critical/High Reachable CVEs & Pin Immutable Digest SHAs (SBOM-003/005)" },
+    { id: "otel_cardinality", name: "Unbounded user_id/request_uuid Labels Melting Prometheus & Datadog Bill", risk: 25, kind: "OBS-DROP", hint: "Drop High-Cardinality Labels at OTel Collector & Cap Series Budget (OBS-001/002)" },
+    { id: "tail_sampling", name: "100% Debug Healthcheck Traces Flooding Ingest & Storage Tiers", risk: 20, kind: "OTEL-TAIL", hint: "Enforce OTel Tail-Based Sampling: 100% Errors + <=5% Healthy Traffic (OBS-004/005)" }
+  ];
+  let budget = 100, risk = 100, wave = 1, mitigated = new Set();
+  const el = (id) => document.getElementById(id);
+  function render() {
+    const list = el("targets");
+    if (!list) return;
+    list.innerHTML = "";
+    NODES.forEach((n) => {
+      const done = mitigated.has(n.id);
+      const card = document.createElement("div");
+      card.className = "card" + (done ? " safe" : "");
+      card.innerHTML = `<strong>[${n.kind}] ${n.name}</strong><p>${n.hint}</p>` +
+        `<button data-id="${n.id}" ${done ? "disabled" : ""}>${done ? "SHIELDED" : "DEPLOY SHIELD (-20 OPS)"}</button>`;
+      list.appendChild(card);
+    });
+    el("hudText").textContent = `WAVE ${wave} | OPS BUDGET ${budget} | SBOM & LOG RISK ${risk}% | SHIELDED ${mitigated.size}/${NODES.length}`;
+    el("status").textContent = mitigated.size === NODES.length
+      ? "ALL SBOM-ZERO & OTEL FINOPS GATES ACTIVE — 0% SUPPLY-CHAIN BREACH & 100% CARDINALITY SHIELD."
+      : "";
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "resetBtn") {
+      mitigated.clear();
+      budget = 100;
+      risk = 100;
+      wave += 1;
+      render();
+      return;
+    }
+    const btn = e.target.closest("button[data-id]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-id");
+    const node = NODES.find((x) => x.id === id);
+    if (!node || mitigated.has(id) || budget < 20) return;
+    mitigated.add(id);
+    budget -= 20;
+    risk = Math.max(0, risk - node.risk);
+    render();
+  });
+  render();
+})();
+  </script>
+</body>
+</html>
