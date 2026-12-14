@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 81,
+  "totalGames": 82,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -895,6 +895,17 @@
       "url": "games/itch81/index.html",
       "cover": "games/itch81/cover.png",
       "sizeKb": 30.4
+    },
+    {
+      "num": 82,
+      "code": "ITCH82",
+      "slug": "itch82",
+      "title": "SECRET VAULT ROTATOR 2027 — KMS Envelope Cipher & DB Migration Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "Offline Multi-Cloud KMS Envelope Encryption & Zero-Downtime DB Migration sim — command a 4-layer defense center (KMS Envelope DEK, Multi-Cloud HSM Sync, Zero-Downtime DB Mig & Secret Lease Guard) across 5 escalating waves to enforce AES-256-GCM AAD rotation, dual-key CMK grace windows, Expand-Contract lock_timeout guards & dynamic short-TTL Vault leases while blocking key-wiper deletions and ACCESS EXCLUSIVE lock storms (zero CDN).",
+      "url": "games/itch82/index.html",
+      "cover": "games/itch82/cover.png",
+      "sizeKb": 30.2
     }
   ]
 }

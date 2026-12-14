@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SECRET VAULT ROTATOR 2027 — KMS Envelope Cipher &amp; DB Migration Sim</title>
+<style>
+  :root {
+    --bg: #070d12;
+    --panel: #0e1824;
+    --panel2: #152436;
+    --border: #25405c;
+    --teal: #2dd4bf;
+    --amber: #f59e0b;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --rose: #f43f5e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #102a38 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(14, 24, 36, 0.96);
+    border-bottom: 2px solid var(--teal);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--teal), var(--sky));
+    color: #05131a;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  h1 { font-size: 17px; letter-spacing: 0.05em; color: #f0fdfa; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-teal { color: var(--teal); }
+  .c-sky { color: var(--sky); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #vaultCanvas {
+    width: 100%;
+    height: 360px;
+    background: #050b11;
+    border: 1px solid #1e3a52;
+    border-radius: 10px;
+    display: block;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gate-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .gate-btn.active {
+    border-color: var(--teal);
+    background: rgba(45, 212, 191, 0.13);
+    box-shadow: 0 0 12px rgba(45, 212, 191, 0.18);
+  }
+  .gate-btn .gt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .gate-btn .gt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm:hover { border-color: var(--teal); color: var(--teal); }
+  .inspector {
+    background: #061019;
+    border: 1px solid var(--teal);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 224px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .evt-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--teal); font-weight: 700; }
+  .evt-body { font-size: 12px; line-height: 1.55; color: #f1f5f9; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #13283d;
+    color: var(--teal);
+  }
+  .chip.danger { border-color: var(--rose); color: var(--rose); background: rgba(244, 63, 94, 0.15); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.15); }
+  .chip.ok { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.15); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act-btn {
+    padding: 12px 8px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: transform 0.1s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-allow { background: var(--emerald); color: #05261a; }
+  .btn-rotate { background: var(--amber); color: #241502; }
+  .btn-deny { background: var(--rose); color: #fff; }
+  .log-box {
+    background: #050b11;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    height: 196px;
+    overflow-y: auto;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .log-ok { color: var(--emerald); }
+  .log-warn { color: var(--amber); }
+  .log-bad { color: var(--rose); }
+  .log-info { color: var(--teal); }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(4, 8, 12, 0.88);
+    display: none; align-items: center; justify-content: center; z-index: 30;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--teal);
+    border-radius: 14px;
+    padding: 24px;
+    max-width: 560px;
+    width: 92%;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h2 { color: var(--teal); font-size: 20px; }
+  .modal p { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .footer-hint { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH82 · KMS CIPHER SIM</span>
+    <h1>SECRET VAULT ROTATOR 2027 — KMS ENVELOPE CIPHER</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">WAVE <span id="hudWave" class="c-sky">1/5</span></div>
+    <div class="metric">CIPHER HEALTH <span id="hudHealth" class="c-ok">100%</span></div>
+    <div class="metric">DB UPTIME <span id="hudUptime" class="c-teal">100%</span></div>
+    <div class="metric">SCORE <span id="hudScore" class="c-warn">0</span></div>
+    <div class="metric">STREAK <span id="hudStreak" class="c-ok">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>MULTI-CLOUD KMS ENVELOPE CIPHER &amp; ZERO-DOWNTIME DB MIGRATION PIPELINE</span>
+      <span id="statusTag" class="c-ok">HSM VAULT SEALED</span>
+    </div>
+    <canvas id="vaultCanvas" width="840" height="360"></canvas>
+
+    <div class="gate-grid">
+      <button class="gate-btn active" id="gate0" onclick="toggleGate(0)">
+        <div class="gt-top"><span>[1] KMS ENVELOPE DEK</span><span id="gState0" class="c-ok">ON</span></div>
+        <div class="gt-sub">Wraps per-record AES-256-GCM DEKs with CMK; blocks raw plaintext key export</div>
+      </button>
+      <button class="gate-btn active" id="gate1" onclick="toggleGate(1)">
+        <div class="gt-top"><span>[2] MULTI-CLOUD HSM SYNC</span><span id="gState1" class="c-ok">ON</span></div>
+        <div class="gt-sub">Enforces dual-key grace rotation &amp; quorum lock against ScheduleKeyDeletion</div>
+      </button>
+      <button class="gate-btn active" id="gate2" onclick="toggleGate(2)">
+        <div class="gt-top"><span>[3] ZERO-DOWNTIME DB MIG</span><span id="gState2" class="c-ok">ON</span></div>
+        <div class="gt-sub">Enforces Expand-Contract + lock_timeout; rejects blocking ACCESS EXCLUSIVE DDL</div>
+      </button>
+      <button class="gate-btn active" id="gate3" onclick="toggleGate(3)">
+        <div class="gt-top"><span>[4] SECRET LEASE GUARD</span><span id="gState3" class="c-ok">ON</span></div>
+        <div class="gt-sub">Issues short-TTL dynamic DB creds &amp; revokes leaked static service tokens</div>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn-sm" onclick="togglePause()" id="btnPause">PAUSE [SPACE]</button>
+      <button class="btn-sm" onclick="cycleSpeed()" id="btnSpeed">SPEED: 1.0x</button>
+      <button class="btn-sm" onclick="toggleAudio()" id="btnAudio">SFX: ON</button>
+      <button class="btn-sm" onclick="resetGame()">RESTART [R]</button>
+    </div>
+    <div class="footer-hint">
+      <span>HOTKEYS: [A] APPROVE/WRAP · [S] ROTATE+REWRAP · [D] REVOKE/BLOCK · [1-4] GATES · [SPACE] PAUSE</span>
+      <span>100% OFFLINE HTML5 · LAABE STUDIO / QUANTONG MASTER INC</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE ENVELOPE CIPHER &amp; DDL MIGRATION INSPECTOR</span>
+      <span id="queueTag" class="c-teal">QUEUE: 0</span>
+    </div>
+
+    <div class="inspector">
+      <div class="evt-hdr">
+        <span id="evtId">WAITING FOR VAULT / DDL EVENT...</span>
+        <span id="evtStage">STAGE: STANDBY</span>
+      </div>
+      <div class="evt-body" id="evtBody">Inspect incoming KMS envelope decryptions, CMK rotation requests, dynamic Vault leases, and Postgres/MySQL schema DDL changes using [A], [S], or [D].</div>
+      <div class="chips" id="evtChips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn btn-allow" onclick="decide('ALLOW')">APPROVE [A]</button>
+      <button class="act-btn btn-rotate" onclick="decide('ROTATE')">ROTATE+MIG [S]</button>
+      <button class="act-btn btn-deny" onclick="decide('DENY')">REVOKE/DENY [D]</button>
+    </div>
+
+    <div class="card-title" style="margin-top:2px;">
+      <span>KMS ENVELOPE &amp; DB MIGRATION AUDIT LOG</span>
+      <span id="gradeTag" class="c-sky">GRADE: S</span>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">VAULT ROTATION SHIFT COMPLETE</h2>
+    <p id="modalMsg"></p>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="act-btn btn-allow" style="padding:10px 18px;" onclick="resetGame()">START NEW SHIFT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const WAVES = [
+    { id: 1, name: "Baseline KMS Envelope Wrapping & Leases", count: 6, spawnMs: 2600 },
+    { id: 2, name: "Multi-Cloud CMK Rotation & DEK Re-Wrap", count: 7, spawnMs: 2300 },
+    { id: 3, name: "Zero-Downtime Expand-Contract DB DDL", count: 7, spawnMs: 2050 },
+    { id: 4, name: "Vault Lease Leaks & Nonce Reuse Defense", count: 8, spawnMs: 1850 },
+    { id: 5, name: "HSM Deletion Siege & Lock-Storm Blitz", count: 8, spawnMs: 1650 }
+  ];
+
+  const SCENARIOS = [
+    {
+      waveMin: 1,
+      actor: "PAYMENTS_API_POD",
+      target: "AWS_KMS_CMK_V4",
+      stage: "KMS_ENVELOPE_DEK",
+      gateIdx: 0,
+      answer: "ALLOW",
+      chips: ["AES_256_GCM", "AAD_BOUND", "DEK_CACHE_5M"],
+      chipType: "ok",
+      detail: "Op: GenerateDataKey(KeyId=alias/pay-cmk-v4, EncryptionContext={tenant:'t-912'})\nCipher: AES-256-GCM with fresh 96-bit random IV; plaintext DEK zeroized after wrap.\nAssessment: Compliant KMS envelope encryption request."
+    },
+    {
+      waveMin: 1,
+      actor: "LEGACY_ETL_JOB",
+      target: "S3_PII_LAKE",
+      stage: "KMS_ENVELOPE_DEK",
+      gateIdx: 0,
+      answer: "DENY",
+      chips: ["STATIC_AES_KEY", "PLAINTEXT_DEK_LOG"],
+      chipType: "danger",
+      detail: "Op: Attempts to persist raw plaintext DEK inside S3 object metadata & app logs!\nViolation: KMS-ENV-001 (Zero plaintext key material at rest).\nAssessment: Block write immediately and deny IAM grant."
+    },
+    {
+      waveMin: 1,
+      actor: "VAULT_DYNAMIC_DB",
+      target: "POSTGRES_PRIMARY",
+      stage: "SECRET_LEASE_GUARD",
+      gateIdx: 3,
+      answer: "ALLOW",
+      chips: ["DYNAMIC_ROLE", "TTL_15M", "AUTO_REVOKE"],
+      chipType: "ok",
+      detail: "Lease: v-k8s-checkout-9a4f issued via Vault database engine (TTL 15m, max 60m).\nScope: Least-privilege SELECT/INSERT on orders schema only.\nAssessment: Safe short-lived dynamic database credential."
+    },
+    {
+      waveMin: 2,
+      actor: "KMS_ROTATION_CRON",
+      target: "MULTI_CLOUD_CMK",
+      stage: "MULTI_CLOUD_HSM_SYNC",
+      gateIdx: 1,
+      answer: "ROTATE",
+      chips: ["CMK_V4_TO_V5", "DUAL_DECRYPT_WINDOW"],
+      chipType: "warn",
+      detail: "Rotation Trigger: CMK v4 reached 90-day crypto-period across AWS KMS + GCP Cloud KMS.\nAction Needed: Promote v5 for new wraps while retaining v4 decrypt-only during DEK re-wrap.\nAssessment: Execute zero-downtime dual-key envelope rotation."
+    },
+    {
+      waveMin: 2,
+      actor: "DEK_AGE_SCANNER",
+      target: "BILLING_CIPHERTEXTS",
+      stage: "KMS_ENVELOPE_DEK",
+      gateIdx: 0,
+      answer: "ROTATE",
+      chips: ["DEK_400M_MSGS", "GCM_NONCE_LIMIT"],
+      chipType: "warn",
+      detail: "Crypto Alert: Cached DEK #8821 approaching AES-GCM invocation safety threshold.\nRemediation: Re-wrap ciphertext envelopes under fresh CMK v5 data key.\nAssessment: Trigger controlled background DEK re-wrap rotation."
+    },
+    {
+      waveMin: 2,
+      actor: "ROGUE_ADMIN_TOKEN",
+      target: "GCP_HSM_ROOT_KEY",
+      stage: "MULTI_CLOUD_HSM_SYNC",
+      gateIdx: 1,
+      answer: "DENY",
+      chips: ["DESTROY_KEY_VERSION", "NO_QUORUM"],
+      chipType: "danger",
+      detail: "API Call: ScheduleKeyDeletion(PendingWindowInDays=7) without 2-of-3 HSM quorum approval!\nBlast Radius: Permanent crypto-shredding of 14 TB encrypted customer ledgers.\nAssessment: Reject destructive KMS deletion call & alert SOC!"
+    },
+    {
+      waveMin: 3,
+      actor: "PR_SCHEMA_841",
+      target: "ORDERS_TABLE_900M",
+      stage: "ZERO_DOWNTIME_DB_MIG",
+      gateIdx: 2,
+      answer: "ALLOW",
+      chips: ["EXPAND_ADD_NULL", "CONCURRENT_INDEX", "LOCK_TIMEOUT_2S"],
+      chipType: "ok",
+      detail: "DDL Plan: ALTER TABLE orders ADD COLUMN tax_cents BIGINT NULL; CREATE INDEX CONCURRENTLY ...\nGuardrails: SET lock_timeout = '2s'; statement_timeout = '10s'; backward-compatible.\nAssessment: Textbook Phase-1 Expand zero-downtime migration."
+    },
+    {
+      waveMin: 3,
+      actor: "HOTFIX_MIGRATION_99",
+      target: "LEDGER_TABLE_1B",
+      stage: "ZERO_DOWNTIME_DB_MIG",
+      gateIdx: 2,
+      answer: "DENY",
+      chips: ["ACCESS_EXCLUSIVE", "TABLE_REWRITE_LOCK"],
+      chipType: "danger",
+      detail: "DDL Plan: ALTER TABLE ledger ALTER COLUMN amount TYPE NUMERIC(18,4) NOT NULL (no lock_timeout)!\nImpact: Acquires ACCESS EXCLUSIVE lock for ~28 minutes, halting all checkout writes.\nAssessment: Block blocking DDL immediately; require Expand-Contract rewrite!"
+    },
+    {
+      waveMin: 3,
+      actor: "BACKFILL_WORKER",
+      target: "USERS_V2_SHADOW",
+      stage: "ZERO_DOWNTIME_DB_MIG",
+      gateIdx: 2,
+      answer: "ROTATE",
+      chips: ["DUAL_WRITE_PARITY", "THROTTLED_BATCH"],
+      chipType: "warn",
+      detail: "Migration Phase 2: Dual-write active; 99.98% rows backfilled with 50ms replication lag cap.\nNext Step: Verify row checksums & atomically switch read path before Contract phase.\nAssessment: Trigger controlled shadow-column cutover & dual-write reconcile."
+    },
+    {
+      waveMin: 4,
+      actor: "CI_ARTIFACT_LEAK",
+      target: "PROD_DB_STATIC_PW",
+      stage: "SECRET_LEASE_GUARD",
+      gateIdx: 3,
+      answer: "DENY",
+      chips: ["STATIC_ROOT_CRED", "PUBLIC_LOG_MATCH"],
+      chipType: "danger",
+      detail: "DLP Alert: Long-lived static DB superuser password detected in CI debug build trace!\nExposure: Zero-TTL static credential bypasses Vault dynamic lease audit.\nAssessment: Revoke static credential immediately and deny deployment."
+    },
+    {
+      waveMin: 4,
+      actor: "VAULT_AGENT_SIDECAR",
+      target: "PAYMENT_DB_POOL",
+      stage: "SECRET_LEASE_GUARD",
+      gateIdx: 3,
+      answer: "ROTATE",
+      chips: ["LEASE_80PCT_TTL", "GRACEFUL_DRAIN"],
+      chipType: "warn",
+      detail: "Lease Lifecycle: Active DB lease reaches 80% TTL; connection pool holds 42 open sockets.\nAction Needed: Pre-issue overlapping dynamic credentials and drain old connections cleanly.\nAssessment: Execute zero-drop credential rotation & pool refresh."
+    },
+    {
+      waveMin: 5,
+      actor: "APT_CRYPTO_WIPER",
+      target: "MULTI_CLOUD_VAULT",
+      stage: "MULTI_CLOUD_HSM_SYNC",
+      gateIdx: 1,
+      answer: "DENY",
+      chips: ["DISABLE_CMK_ALL", "CROSS_REGION_WIPE"],
+      chipType: "danger",
+      detail: "Attack: Compromised automation role issuing DisableKey + PutKeyPolicy(DenyAll) across 3 clouds!\nImpact: Instant global decryption outage across AWS, GCP, and Azure replicas.\nAssessment: Critical ransomware/wiper siege; block & freeze IAM session!"
+    },
+    {
+      waveMin: 5,
+      actor: "CONTRACT_CLEANUP_JOB",
+      target: "LEGACY_COLUMN_V1",
+      stage: "ZERO_DOWNTIME_DB_MIG",
+      gateIdx: 2,
+      answer: "ROTATE",
+      chips: ["ZERO_READERS_72H", "SAFE_CONTRACT_DROP"],
+      chipType: "warn",
+      detail: "Phase 3 Contract Check: Zero queries read legacy_v1 column for 72h; dual-write disabled.\nAction Needed: Validate pg_stat_statements = 0 and execute lock-timeout-guarded drop.\nAssessment: Run final zero-downtime contract cutover."
+    }
+  ];
+
+  const GATES = [
+    { name: "KMS ENVELOPE DEK", active: true, color: "#2dd4bf" },
+    { name: "MULTI-CLOUD HSM SYNC", active: true, color: "#38bdf8" },
+    { name: "ZERO-DOWNTIME DB MIG", active: true, color: "#f59e0b" },
+    { name: "SECRET LEASE GUARD", active: true, color: "#34d399" }
+  ];
+
+  let state = {
+    waveIdx: 0,
+    spawnedInWave: 0,
+    resolvedInWave: 0,
+    health: 100,
+    uptime: 100,
+    score: 0,
+    streak: 0,
+    paused: false,
+    speed: 1.0,
+    audioOn: true,
+    gameOver: false,
+    seq: 1,
+    queue: [],
+    packets: [],
+    lastSpawn: 0,
+    lastTick: performance.now()
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function addLog(msg, cls) {
+    const box = document.getElementById("logBox");
+    const div = document.createElement("div");
+    div.className = cls || "log-info";
+    div.textContent = msg;
+    box.prepend(div);
+    while (box.children.length > 48) box.removeChild(box.lastChild);
+  }
+
+  function calcGrade() {
+    const avg = (state.health + state.uptime) / 2;
+    if (avg >= 95 && state.score >= 3500) return "S+";
+    if (avg >= 90) return "S";
+    if (avg >= 80) return "A";
+    if (avg >= 65) return "B";
+    return "C";
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = (state.waveIdx + 1) + "/" + WAVES.length;
+    const hEl = document.getElementById("hudHealth");
+    hEl.textContent = state.health + "%";
+    hEl.className = state.health >= 80 ? "c-ok" : (state.health >= 50 ? "c-warn" : "c-bad");
+    const uEl = document.getElementById("hudUptime");
+    uEl.textContent = state.uptime + "%";
+    uEl.className = state.uptime >= 80 ? "c-teal" : (state.uptime >= 50 ? "c-warn" : "c-bad");
+    document.getElementById("hudScore").textContent = state.score.toLocaleString();
+    document.getElementById("hudStreak").textContent = String(state.streak);
+    document.getElementById("queueTag").textContent = "QUEUE: " + state.queue.length;
+    document.getElementById("gradeTag").textContent = "GRADE: " + calcGrade();
+    const st = document.getElementById("statusTag");
+    if (state.gameOver) {
+      st.textContent = "SHIFT ENDED";
+      st.className = "c-warn";
+    } else if (state.paused) {
+      st.textContent = "PAUSED";
+      st.className = "c-warn";
+    } else {
+      st.textContent = WAVES[state.waveIdx].name.toUpperCase();
+      st.className = "c-ok";
+    }
+  }
+
+  function renderInspector() {
+    const idEl = document.getElementById("evtId");
+    const stEl = document.getElementById("evtStage");
+    const bdEl = document.getElementById("evtBody");
+    const chEl = document.getElementById("evtChips");
+    chEl.innerHTML = "";
+    if (state.queue.length === 0) {
+      idEl.textContent = "WAITING FOR VAULT / DDL EVENT...";
+      stEl.textContent = "STAGE: STANDBY";
+      bdEl.textContent = "Multi-Cloud KMS & Expand-Contract guardrails nominal. Monitoring envelope cipher traffic...";
+      return;
+    }
+    const ev = state.queue[0];
+    idEl.textContent = "EVT-" + String(ev.id).padStart(4, "0") + " · " + ev.actor + " -> " + ev.target;
+    stEl.textContent = "GATE: " + ev.stage;
+    bdEl.textContent = ev.detail;
+    ev.chips.forEach(function (c) {
+      const span = document.createElement("span");
+      span.className = "chip " + ev.chipType;
+      span.textContent = c;
+      chEl.appendChild(span);
+    });
+  }
+
+  function spawnEvent() {
+    const wave = WAVES[state.waveIdx];
+    const pool = SCENARIOS.filter(function (s) { return s.waveMin <= wave.id; });
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const ev = {
+      id: state.seq++,
+      actor: tpl.actor,
+      target: tpl.target,
+      stage: tpl.stage,
+      gateIdx: tpl.gateIdx,
+      answer: tpl.answer,
+      chips: tpl.chips,
+      chipType: tpl.chipType,
+      detail: tpl.detail
+    };
+    state.queue.push(ev);
+    state.spawnedInWave++;
+    state.packets.push({
+      id: ev.id,
+      gateIdx: ev.gateIdx,
+      x: 146,
+      color: GATES[ev.gateIdx].color,
+      status: "live"
+    });
+    renderInspector();
+    updateHud();
+  }
+
+  window.toggleGate = function (idx) {
+    GATES[idx].active = !GATES[idx].active;
+    const btn = document.getElementById("gate" + idx);
+    const lbl = document.getElementById("gState" + idx);
+    btn.classList.toggle("active", GATES[idx].active);
+    lbl.textContent = GATES[idx].active ? "ON" : "OFF";
+    lbl.className = GATES[idx].active ? "c-ok" : "c-bad";
+    beep(GATES[idx].active ? 680 : 310, 0.08, "triangle");
+    addLog("[GATE] " + GATES[idx].name + " -> " + (GATES[idx].active ? "ARMED" : "BYPASSED"), GATES[idx].active ? "log-info" : "log-warn");
+  };
+
+  window.togglePause = function () {
+    if (state.gameOver) return;
+    state.paused = !state.paused;
+    document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+    updateHud();
+  };
+
+  window.cycleSpeed = function () {
+    const speeds = [1.0, 1.5, 2.0];
+    const nxt = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
+    state.speed = nxt;
+    document.getElementById("btnSpeed").textContent = "SPEED: " + nxt.toFixed(1) + "x";
+  };
+
+  window.toggleAudio = function () {
+    state.audioOn = !state.audioOn;
+    document.getElementById("btnAudio").textContent = state.audioOn ? "SFX: ON" : "SFX: OFF";
+  };
+
+  function finishGame(victory) {
+    state.gameOver = true;
+    const title = document.getElementById("modalTitle");
+    const msg = document.getElementById("modalMsg");
+    title.textContent = victory ? "MULTI-CLOUD VAULT SHIFT COMPLETE — GRADE " + calcGrade() : "CRYPTO / DB INCIDENT — SHIFT TERMINATED";
+    msg.textContent = victory
+      ? "All 5 waves of KMS envelope encryption, HSM quorum rotations, dynamic Vault leases, and Expand-Contract DB migrations completed! Final Score: " + state.score.toLocaleString() + " | Cipher Health: " + state.health + "% | DB Uptime: " + state.uptime + "%."
+      : "Critical crypto key exposure or blocking DB migration outage breached SLA limits. Score: " + state.score.toLocaleString() + ". Re-arm all 4 gates and retry.";
+    document.getElementById("modalBg").classList.add("show");
+    updateHud();
+  }
+
+  window.decide = function (action) {
+    if (state.paused || state.gameOver || state.queue.length === 0) return;
+    const ev = state.queue.shift();
+    const gateArmed = GATES[ev.gateIdx].active;
+    const pkt = state.packets.find(function (p) { return p.id === ev.id; });
+    const correct = (action === ev.answer) && gateArmed;
+
+    if (correct) {
+      state.streak++;
+      const pts = 220 + Math.min(200, state.streak * 25);
+      state.score += pts;
+      state.health = Math.min(100, state.health + 1);
+      state.uptime = Math.min(100, state.uptime + 1);
+      if (pkt) pkt.status = "pass";
+      beep(880, 0.09, "sine");
+      addLog("[W" + (state.waveIdx + 1) + "] EVT-" + String(ev.id).padStart(4, "0") + " (" + ev.actor + ") -> " + action + " (+" + pts + ")", "log-ok");
+    } else {
+      state.streak = 0;
+      const reason = !gateArmed ? "GATE BYPASSED" : ("EXPECTED " + ev.answer);
+      if (ev.answer === "DENY") {
+        state.health = Math.max(0, state.health - 18);
+        state.uptime = Math.max(0, state.uptime - 10);
+      } else {
+        state.uptime = Math.max(0, state.uptime - 15);
+        state.health = Math.max(0, state.health - 8);
+      }
+      if (pkt) pkt.status = "fail";
+      beep(210, 0.16, "sawtooth");
+      addLog("[MISS] EVT-" + String(ev.id).padStart(4, "0") + " " + ev.actor + ": chose " + action + " (" + reason + ")", "log-bad");
+    }
+
+    state.resolvedInWave++;
+    if (state.health <= 0 || state.uptime <= 0) {
+      finishGame(false);
+      return;
+    }
+
+    const wave = WAVES[state.waveIdx];
+    if (state.resolvedInWave >= wave.count) {
+      if (state.waveIdx + 1 < WAVES.length) {
+        state.waveIdx++;
+        state.spawnedInWave = 0;
+        state.resolvedInWave = 0;
+        addLog("=== ENTERING WAVE " + (state.waveIdx + 1) + ": " + WAVES[state.waveIdx].name + " ===", "log-info");
+        beep(660, 0.12, "triangle");
+      } else {
+        finishGame(true);
+        return;
+      }
+    }
+
+    renderInspector();
+    updateHud();
+  };
+
+  window.resetGame = function () {
+    state.waveIdx = 0;
+    state.spawnedInWave = 0;
+    state.resolvedInWave = 0;
+    state.health = 100;
+    state.uptime = 100;
+    state.score = 0;
+    state.streak = 0;
+    state.paused = false;
+    state.gameOver = false;
+    state.seq = 1;
+    state.queue = [];
+    state.packets = [];
+    state.lastSpawn = performance.now();
+    document.getElementById("modalBg").classList.remove("show");
+    document.getElementById("btnPause").textContent = "PAUSE [SPACE]";
+    document.getElementById("logBox").innerHTML = "";
+    for (let i = 0; i < GATES.length; i++) {
+      GATES[i].active = true;
+      document.getElementById("gate" + i).classList.add("active");
+      document.getElementById("gState" + i).textContent = "ON";
+      document.getElementById("gState" + i).className = "c-ok";
+    }
+    addLog("[BOOT] SECRET VAULT ROTATOR 2027 (ITCH82) online. 4 KMS & DB Migration gates armed.", "log-info");
+    spawnEvent();
+    updateHud();
+  };
+
+  document.addEventListener("keydown", function (e) {
+    const k = e.key.toLowerCase();
+    if (k === "a") decide("ALLOW");
+    else if (k === "s") decide("ROTATE");
+    else if (k === "d") decide("DENY");
+    else if (k === "1") toggleGate(0);
+    else if (k === "2") toggleGate(1);
+    else if (k === "3") toggleGate(2);
+    else if (k === "4") toggleGate(3);
+    else if (k === " ") { e.preventDefault(); togglePause(); }
+    else if (k === "r") resetGame();
+  });
+
+  const canvas = document.getElementById("vaultCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function drawCanvas(now) {
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = "#050b11";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "#102234";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    ctx.fillStyle = "#0d2236";
+    ctx.strokeStyle = "#2dd4bf";
+    ctx.lineWidth = 2;
+    ctx.fillRect(24, 34, 122, H - 68);
+    ctx.strokeRect(24, 34, 122, H - 68);
+    ctx.fillStyle = "#2dd4bf";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("APPS / CI", 44, 62);
+    ctx.fillText("CALLERS", 48, 80);
+
+    ctx.fillStyle = "#10203a";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.fillRect(W - 152, 34, 128, H - 68);
+    ctx.strokeRect(W - 152, 34, 128, H - 68);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText("MULTI-CLOUD", W - 138, 62);
+    ctx.fillText("HSM & PROD DB", W - 142, 80);
+
+    for (let i = 0; i < 4; i++) {
+      const gy = 74 + i * 72;
+      const g = GATES[i];
+      ctx.strokeStyle = g.active ? g.color : "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(146, gy);
+      ctx.lineTo(688, gy);
+      ctx.stroke();
+
+      ctx.fillStyle = g.active ? "#0e2636" : "#181f2c";
+      ctx.strokeStyle = g.active ? g.color : "#475569";
+      ctx.fillRect(294, gy - 20, 248, 40);
+      ctx.strokeRect(294, gy - 20, 248, 40);
+      ctx.fillStyle = g.active ? "#f8fafc" : "#64748b";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText((i + 1) + ". " + g.name, 308, gy + 4);
+    }
+
+    const pulse = (Math.sin(now * 0.006) + 1) * 0.5;
+    state.packets.forEach(function (p) {
+      const gy = 74 + p.gateIdx * 72;
+      ctx.beginPath();
+      ctx.arc(p.x, gy, 7 + pulse * 2, 0, Math.PI * 2);
+      ctx.fillStyle = p.status === "fail" ? "#f43f5e" : (p.status === "pass" ? "#34d399" : p.color);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.1, (now - state.lastTick) / 1000.0);
+    state.lastTick = now;
+
+    if (!state.paused && !state.gameOver) {
+      const wave = WAVES[state.waveIdx];
+      if (state.spawnedInWave < wave.count && state.queue.length < 4 && (now - state.lastSpawn) >= wave.spawnMs / state.speed) {
+        state.lastSpawn = now;
+        spawnEvent();
+      }
+
+      state.packets.forEach(function (p) {
+        if (p.status === "live") {
+          p.x = Math.min(418, p.x + 115 * dt * state.speed);
+        } else {
+          p.x += 260 * dt * state.speed;
+        }
+      });
+      state.packets = state.packets.filter(function (p) { return p.x < 710; });
+    }
+
+    drawCanvas(now);
+    requestAnimationFrame(loop);
+  }
+
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
