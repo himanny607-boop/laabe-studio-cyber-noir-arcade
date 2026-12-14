@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 110,
+  "totalGames": 111,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1213,6 +1213,17 @@
       "tagline": "SBOM-ZERO 2027: Supply-Chain CVE Firewall & High-Cardinality Log Defense Sim",
       "url": "games/itch110/index.html",
       "cover": "games/itch110/cover.png",
+      "sizeKb": 4.2
+    },
+    {
+      "num": 111,
+      "code": "ITCH111",
+      "slug": "itch111",
+      "title": "VAULT-GUARD 2027: Secrets-Zero Rotation & Multi-Tenant Fair-Queue Defense Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "VAULT-GUARD 2027: Secrets-Zero Rotation & Multi-Tenant Fair-Queue Defense Sim",
+      "url": "games/itch111/index.html",
+      "cover": "games/itch111/cover.png",
       "sizeKb": 4.2
     }
   ]
