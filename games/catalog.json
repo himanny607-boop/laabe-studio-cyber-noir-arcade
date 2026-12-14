@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 92,
+  "totalGames": 93,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1015,6 +1015,17 @@
       "tagline": "WEBHOOK-OPS 2027: Payment Idempotency & S3 Egress Defense Sim",
       "url": "games/itch92/index.html",
       "cover": "games/itch92/cover.png",
+      "sizeKb": 8.2
+    },
+    {
+      "num": 93,
+      "code": "ITCH93",
+      "slug": "itch93",
+      "title": "OTEL-100: Centennial Observability & AI Agent SLA Defense Command",
+      "category": "AI & MCP",
+      "tagline": "OTEL-100: Centennial Observability & AI Agent SLA Defense Command",
+      "url": "games/itch93/index.html",
+      "cover": "games/itch93/cover.png",
       "sizeKb": 8.2
     }
   ]

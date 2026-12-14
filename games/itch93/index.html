@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OTEL-100: Centennial Observability &amp; AI Agent SLA Defense Command</title>
+<style>
+  :root{--bg:#090f1d;--panel:#111a2e;--line:#233554;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:14px 18px;border-radius:10px;margin-bottom:16px}
+  h1{font-size:18px;margin:0;color:var(--accent)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .k{font-size:11px;color:#94a3b8;text-transform:uppercase}.v{font-size:20px;font-weight:700;margin-top:4px}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+  button{cursor:pointer;background:#1d2d4e;color:var(--txt);border:1px solid var(--accent);border-radius:6px;padding:10px 12px;width:100%;text-align:left;margin-top:8px;font-size:13px}
+  button:hover{background:#253b66}
+  .log{height:240px;overflow:auto;background:#070b14;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+  .promo{margin-top:14px;font-size:12px;color:#94a3b8;border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>OTEL-100 // Centennial Observability &amp; AI Agent SLA Defense Command</h1>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px">Wave-100 ITCH93 Centennial Edition | Zero-CDN | Pairs with LS-244 &amp; LS-245</div>
+    </div>
+    <button style="width:auto;margin:0" onclick="resetSim()">Reset Shift</button>
+  </header>
+  <div class="stats">
+    <div class="card"><div class="k">OTel + Token Burn / mo</div><div class="v" id="burn">$96,000</div></div>
+    <div class="card"><div class="k">Agent SLA Attainment</div><div class="v" id="sla">76%</div></div>
+    <div class="card"><div class="k">Guard Score</div><div class="v" id="guard">68 / 100</div></div>
+    <div class="card"><div class="k">Shift Turn</div><div class="v" id="turn">1 / 6</div></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="k" style="color:var(--warn)">ACTIVE TELEMETRY &amp; AGENT INCIDENT</div>
+      <h2 id="incTitle" style="font-size:16px;margin:8px 0">Loading...</h2>
+      <p id="incDesc" style="font-size:13px;color:#cbd5e1;line-height:1.5"></p>
+      <div id="choices"></div>
+    </div>
+    <div class="card">
+      <div class="k" style="margin-bottom:8px">COMMAND AUDIT LOG</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+  <div class="promo">
+    <strong>Wave-100 Centennial Ecosystem:</strong> Pairs with <strong>LS-244 &amp; LS-245</strong> and <strong>Substack93 CLI #63</strong> (<code>s93_otel_agent_sla93.py</code> -- 640 Cumulative Rules). 100% Non-Exclusive.
+  </div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "High-Cardinality Prometheus Label Explosion",
+    desc: "An AI gateway emitted raw user_id and request_uuid into OTel metric attributes, spawning 14M active time-series.",
+    opts: [
+      { label: "Enforce OTel Collector attribute allowlist + drop high-cardinality labels", burn: -22000, sla: +6, guard: +9, note: "Cardinality capped at 85k series; Datadog/Grafana bill dropped 44%." },
+      { label: "Increase metric ingestion quota and keep raw UUID labels", burn: +18000, sla: -4, guard: -12, note: "Series count hit 28M; TSDB OOM-killed." }
+    ]
+  },
+  {
+    title: "100% Head-Based Trace Retention Overload",
+    desc: "Health-check spans and repetitive 200 OK agent heartbeats consume 88% of trace storage budget.",
+    opts: [
+      { label: "Switch to OTel tail-based sampling: 100% errors/slow spans, 2% baseline", burn: -16000, sla: +4, guard: +8, note: "Zero error traces lost; trace ingestion cut 79%." },
+      { label: "Sample 100% of all spans indefinitely on hot NVMe", burn: +14000, sla: 0, guard: -10, note: "Trace pipeline throttled during real P1 outage." }
+    ]
+  },
+  {
+    title: "Runaway Recursive AI Agent Tool Loop",
+    desc: "Autonomous multi-agent worker entered a retry loop calling a reasoning model 140 times per ticket.",
+    opts: [
+      { label: "Apply per-session token ceiling, max step depth <= 12 & circuit breaker", burn: -24000, sla: +7, guard: +10, note: "Runaway loop halted at step 12; $24k/mo LLM waste eliminated." },
+      { label: "Disable step limits so agents retry until budget exhausts", burn: +21000, sla: -8, guard: -14, note: "Single customer session burned $4,200 in 9 minutes." }
+    ]
+  },
+  {
+    title: "P99 TTFT Latency & SLA Tier Breach",
+    desc: "Enterprise tier AI support agents breached 1.8s Time-To-First-Token SLA during peak US market hours.",
+    opts: [
+      { label: "Enable semantic prompt prefix cache + tiered fast-model fallback", burn: -9000, sla: +9, guard: +8, note: "Prefix cache hit 68%; P99 TTFT recovered to 640ms." },
+      { label: "Route every trivial classification turn to largest frontier model", burn: +15000, sla: -6, guard: -9, note: "Queue depth spiked 6x; SLA credits triggered." }
+    ]
+  },
+  {
+    title: "Unstructured Debug Log Ingestion Flood",
+    desc: "Verbose debug payloads with full prompt transcripts flooded stdout and cost $1.90/GB to index.",
+    opts: [
+      { label: "Filter INFO/DEBUG at OTel edge + PII/prompt redaction + cold R2 archive", burn: -13000, sla: +3, guard: +7, note: "Log volume trimmed 71% with zero compliance exposure." },
+      { label: "Ingest raw unredacted prompt payloads into hot log index", burn: +11000, sla: -2, guard: -11, note: "PII audit warning + log bill surge." }
+    ]
+  },
+  {
+    title: "Centennial Wave-100 Release Sign-Off (CLI #63)",
+    desc: "Final production gate before Wave-100 LS-244/LS-245 AI SLA cluster goes live.",
+    opts: [
+      { label: "Run s93_otel_agent_sla93.py --mode both (640 Cumulative Rules)", burn: -8000, sla: +6, guard: +9, note: "All 14 Wave-100 OTel + Agent SLA rules PASS. Centennial green!" },
+      { label: "Deploy without automated OTel FinOps & Agent SLA gate", burn: +14000, sla: -10, guard: -12, note: "Unchecked telemetry drift triggered P1 budget breach." }
+    ]
+  }
+];
+let state = {};
+function resetSim() {
+  state = { turn: 0, burn: 96000, sla: 76, guard: 68, logs: ["[BOOT] OTEL-100 Centennial Command online. Wave-100 LS-244/245 ready."] };
+  render();
+}
+function pick(i) {
+  const sc = SCENARIOS[state.turn];
+  const o = sc.opts[i];
+  state.burn = Math.max(11000, state.burn + o.burn);
+  state.sla = Math.max(0, Math.min(100, state.sla + o.sla));
+  state.guard = Math.max(0, Math.min(100, state.guard + o.guard));
+  state.logs.unshift(`[T${state.turn + 1}] ${o.note}`);
+  state.turn += 1;
+  render();
+}
+function render() {
+  document.getElementById("burn").textContent = "$" + state.burn.toLocaleString();
+  document.getElementById("sla").textContent = state.sla + "%";
+  document.getElementById("guard").textContent = state.guard + " / 100";
+  document.getElementById("turn").textContent = Math.min(state.turn + 1, SCENARIOS.length) + " / " + SCENARIOS.length;
+  document.getElementById("log").innerHTML = state.logs.map(x => `<div>${x}</div>`).join("");
+  const c = document.getElementById("choices");
+  if (state.turn >= SCENARIOS.length) {
+    document.getElementById("incTitle").textContent = state.guard >= 85 && state.sla >= 92 ? "CENTENNIAL PASS: TELEMETRY LEAN & AGENT SLA GREEN" : "SHIFT COMPLETE: OTEL FINOPS & SLA REVIEW NEEDED";
+    document.getElementById("incDesc").textContent = `Final Monthly Burn: $${state.burn.toLocaleString()}/mo | Agent SLA: ${state.sla}% | Guard Score: ${state.guard}/100.`;
+    c.innerHTML = `<button onclick="resetSim()">Play Another Shift</button>`;
+    return;
+  }
+  const sc = SCENARIOS[state.turn];
+  document.getElementById("incTitle").textContent = sc.title;
+  document.getElementById("incDesc").textContent = sc.desc;
+  c.innerHTML = sc.opts.map((o, i) => `<button onclick="pick(${i})">${o.label}</button>`).join("");
+}
+resetSim();
+</script>
+</body>
+</html>
