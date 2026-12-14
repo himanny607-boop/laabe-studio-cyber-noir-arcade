@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 77,
+  "totalGames": 78,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -851,6 +851,17 @@
       "url": "games/itch77/index.html",
       "cover": "games/itch77/cover.png",
       "sizeKb": 32.2
+    },
+    {
+      "num": 78,
+      "code": "ITCH78",
+      "slug": "itch78",
+      "title": "AGENT SANDBOX BREACH 2027 — Tool-Auth Firewall Sim",
+      "category": "AI & MCP",
+      "tagline": "Offline zero-trust AI coding-agent sandbox & supply-chain firewall sim — command a 4-stage defense pipeline (L1 MCP Schema & Arg Guard, L2 Firecracker Seccomp Jail, L3 OIDC Ephemeral Token Gate & L4 Egress DLP & Exfil Inspector) across 5 escalating breach waves to stop indirect prompt injections, IMDS SSRF, docker.sock host breakouts, mutable CI tags & covert secret exfiltration (zero CDN).",
+      "url": "games/itch78/index.html",
+      "cover": "games/itch78/cover.png",
+      "sizeKb": 34.6
     }
   ]
 }
