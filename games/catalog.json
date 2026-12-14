@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 73,
+  "totalGames": 74,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -807,6 +807,17 @@
       "url": "games/itch73/index.html",
       "cover": "games/itch73/cover.png",
       "sizeKb": 26.5
+    },
+    {
+      "num": 74,
+      "code": "ITCH74",
+      "slug": "itch74",
+      "title": "SLSA SUPPLY CHAIN 2027 — Artifact Tamper Audit Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "Offline SLSA Level 3 supply-chain security & artifact tamper audit sim — inspect live in-toto provenance attestations, verify Sigstore / Cosign / Rekor transparency log inclusion proofs, catch typosquatted transitive SBOM wheels, revoke compromised self-hosted runners & pin mutable container tags before poisoned artifacts reach production clusters (zero CDN).",
+      "url": "games/itch74/index.html",
+      "cover": "games/itch74/cover.png",
+      "sizeKb": 21.8
     }
   ]
 }

@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLSA SUPPLY CHAIN 2027 — Artifact Tamper Audit Sim</title>
+<style>
+  :root {
+    --bg: #070c14;
+    --panel: #0e1726;
+    --panel2: #142238;
+    --border: #254063;
+    --cyan: #38d9ff;
+    --green: #3ee89b;
+    --amber: #ffb84d;
+    --red: #ff4f6d;
+    --text: #e6f0ff;
+    --muted: #8aa4c8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 10%, #10203a 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+  }
+  .shell {
+    width: 100%;
+    max-width: 1180px;
+    border: 1px solid var(--border);
+    background: rgba(11, 18, 30, 0.94);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    background: linear-gradient(90deg, #0c1729, #132540);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { font-size: 16px; font-weight: 700; color: var(--cyan); letter-spacing: 0.6px; }
+  .brand span { color: var(--amber); }
+  .hud { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+  }
+  .pill b { color: var(--green); }
+  .pill.warn b { color: var(--amber); }
+  .pill.danger b { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    padding: 14px;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .card h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--cyan);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  canvas {
+    width: 100%;
+    height: 290px;
+    background: #060b13;
+    border: 1px solid #1d3554;
+    border-radius: 6px;
+    display: block;
+  }
+  .manifest {
+    margin-top: 10px;
+    background: #08101c;
+    border: 1px solid #1d3554;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .kv { display: flex; justify-content: space-between; border-bottom: 1px dashed #1a2d47; padding: 3px 0; gap: 10px; }
+  .kv:last-child { border-bottom: none; }
+  .k { color: var(--muted); }
+  .v { color: var(--text); text-align: right; word-break: break-all; }
+  .v.ok { color: var(--green); }
+  .v.bad { color: var(--red); font-weight: 700; }
+  .v.warn { color: var(--amber); font-weight: 700; }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button {
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 11px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--cyan); background: #193152; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.approve { border-color: #298a5f; }
+  button.quarantine { border-color: #b53a50; }
+  button.revoke { border-color: #b87c2a; }
+  button.pin { border-color: #2c7fb8; }
+  .log {
+    height: 195px;
+    overflow-y: auto;
+    background: #060b13;
+    border: 1px solid #1d3554;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .log-entry { margin-bottom: 5px; }
+  .log-entry.good { color: var(--green); }
+  .log-entry.bad { color: var(--red); }
+  .log-entry.info { color: var(--cyan); }
+  .hint-box {
+    margin-top: 10px;
+    padding: 9px 10px;
+    border-radius: 6px;
+    background: rgba(56, 217, 255, 0.08);
+    border: 1px solid rgba(56, 217, 255, 0.28);
+    font-size: 11.5px;
+    color: #c8e7ff;
+    line-height: 1.45;
+  }
+  .footer-bar {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: #0a1220;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">SLSA SUPPLY CHAIN <span>2027</span> — Artifact Tamper Audit Sim</div>
+    <div class="hud">
+      <div class="pill">CASE <b id="hudWave">1 / 8</b></div>
+      <div class="pill">TRUST <b id="hudTrust">100%</b></div>
+      <div class="pill">SCORE <b id="hudScore">0</b></div>
+      <div class="pill">STREAK <b id="hudStreak">0</b></div>
+      <div class="pill warn">SLA <b id="hudTimer">45s</b></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>
+        <span>SLSA Level 3 Build &amp; Provenance Pipeline</span>
+        <span id="stageStatus" style="color:#3ee89b;">INSPECTING</span>
+      </h2>
+      <canvas id="pipeCanvas" width="680" height="290"></canvas>
+
+      <div class="manifest" id="manifestPanel">
+        <div class="kv"><span class="k">Artifact Image</span><span class="v" id="mArtifact">-</span></div>
+        <div class="kv"><span class="k">Build Digest (SHA-256)</span><span class="v" id="mDigest">-</span></div>
+        <div class="kv"><span class="k">Provenance Attestation</span><span class="v" id="mProv">-</span></div>
+        <div class="kv"><span class="k">Builder Identity (OIDC)</span><span class="v" id="mBuilder">-</span></div>
+        <div class="kv"><span class="k">Rekor Transparency Log</span><span class="v" id="mRekor">-</span></div>
+        <div class="kv"><span class="k">SBOM Dependency Diff</span><span class="v" id="mSbom">-</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Tactical Audit Console</span>
+        <span style="color:#8aa4c8;">Keys [1-4] · [R] Reset</span>
+      </h2>
+      <div class="hint-box" id="briefBox">
+        Loading SLSA Level 3 provenance telemetry...
+      </div>
+
+      <div class="actions">
+        <button class="approve" id="btnApprove" onclick="submitAction('approve')">[1] APPROVE RELEASE<br><small style="color:#8fd9b6;">Verified SLSA L3 Clean</small></button>
+        <button class="quarantine" id="btnQuarantine" onclick="submitAction('quarantine')">[2] QUARANTINE ARTIFACT<br><small style="color:#f59aaa;">Digest / SBOM Tampered</small></button>
+        <button class="revoke" id="btnRevoke" onclick="submitAction('revoke')">[3] REVOKE RUNNER CERT<br><small style="color:#ffd28c;">Compromised Builder OIDC</small></button>
+        <button class="pin" id="btnPin" onclick="submitAction('pin')">[4] PIN DIGEST &amp; REBUILD<br><small style="color:#8fd4ff;">Missing Rekor / Unpinned Tag</small></button>
+      </div>
+
+      <h2 style="margin-top:12px;">
+        <span>Forensic Audit Log</span>
+        <button style="padding:3px 9px;font-size:11px;" onclick="resetGame()">RESTART [R]</button>
+      </h2>
+      <div class="log" id="auditLog"></div>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <span>Laabe Studio / QuanTong Master Inc · 100% Offline HTML5 · Zero Telemetry</span>
+    <span id="audioToggle" style="cursor:pointer;color:#38d9ff;" onclick="toggleMute()">SFX: ON</span>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const STAGES = [
+  { id: "git", label: "Git Commit", x: 58, y: 145 },
+  { id: "runner", label: "Ephemeral Runner", x: 174, y: 145 },
+  { id: "sbom", label: "SBOM Builder", x: 290, y: 145 },
+  { id: "cosign", label: "Cosign / Rekor", x: 406, y: 145 },
+  { id: "oci", label: "OCI Registry", x: 522, y: 145 },
+  { id: "prod", label: "Prod Cluster", x: 626, y: 145 }
+];
+
+const CASES = [
+  {
+    id: 1,
+    artifact: "ghcr.io/quantong/payments-api:v4.8.2",
+    digest: "sha256:9f24a18c...e402 (MATCHES BUILD)",
+    prov: "in-toto v1 / SLSA Build L3 (VERIFIED)",
+    builder: "github-hosted-ephemeral-ubuntu-24.04 (OIDC OK)",
+    rekor: "LogIndex #189442108 (Inclusion Proof VALID)",
+    sbom: "0 unexpected packages | CycloneDX 1.6 signed",
+    anomalyStage: -1,
+    expected: "approve",
+    brief: "Routine release candidate for payments-api. Every digest, OIDC claim, CycloneDX SBOM, and Rekor inclusion proof aligns cleanly.",
+    explain: "Clean SLSA Level 3 release verified. Approved with zero delay."
+  },
+  {
+    id: 2,
+    artifact: "ghcr.io/quantong/auth-gateway:v2.11.0",
+    digest: "sha256:4c81e09b...77a1 (MISMATCH vs BUILD sha256:81bd...)",
+    prov: "in-toto v1 / Digest altered after push",
+    builder: "github-hosted-ephemeral-ubuntu-24.04 (OIDC OK)",
+    rekor: "LogIndex #189442304 (Signature INVALID for OCI blob)",
+    sbom: "1 injected binary layer (/usr/local/bin/.syncd)",
+    anomalyStage: 4,
+    expected: "quarantine",
+    brief: "ALERT: OCI registry blob digest diverges from the attested build output and adds an undocumented binary layer.",
+    explain: "Post-build OCI manifest tamper detected and quarantined before cluster admission."
+  },
+  {
+    id: 3,
+    artifact: "ghcr.io/quantong/billing-worker:v3.4.1",
+    digest: "sha256:72aa910d...c519 (Signed by runner)",
+    prov: "in-toto v1 / Non-ephemeral builder detected",
+    builder: "self-hosted-legacy-vm-09 (PERSISTENT ROOT, OIDC DRIFT)",
+    rekor: "LogIndex #189442419 (Cert SAN mismatch)",
+    sbom: "Matches manifest, but runner memory persisted across jobs",
+    anomalyStage: 1,
+    expected: "revoke",
+    brief: "ALERT: Artifact was compiled on a persistent self-hosted VM whose Fulcio cert SAN drifted from the protected workflow ref.",
+    explain: "Compromised persistent runner certificate revoked; isolated build environment enforced."
+  },
+  {
+    id: 4,
+    artifact: "ghcr.io/quantong/edge-proxy:latest",
+    digest: "MUTABLE TAG :latest (No immutable @sha256 digest pin)",
+    prov: "in-toto v1 / Missing Rekor Transparency entry",
+    builder: "github-hosted-ephemeral-ubuntu-24.04 (OIDC OK)",
+    rekor: "NOT FOUND — Offline/unlogged signature rejected",
+    sbom: "CycloneDX present, base image unpinned",
+    anomalyStage: 3,
+    expected: "pin",
+    brief: "POLICY VIOLATION: Release references mutable :latest tag and lacks a verifiable Rekor transparency log entry.",
+    explain: "Pinned base and output digests to immutable @sha256 and triggered logged SLSA L3 rebuild."
+  },
+  {
+    id: 5,
+    artifact: "ghcr.io/quantong/ml-inference:v6.1.4",
+    digest: "sha256:1b60ef34...90d2 (MATCHES BUILD)",
+    prov: "in-toto v1 / SLSA Build L3 (VERIFIED)",
+    builder: "github-hosted-ephemeral-ubuntu-24.04 (OIDC OK)",
+    rekor: "LogIndex #189442811 (Inclusion Proof VALID)",
+    sbom: "TYPOSQUAT ALERT: 'reqeusts-core==2.32.9' added in transitive wheel",
+    anomalyStage: 2,
+    expected: "quarantine",
+    brief: "CRITICAL: Transitive dependency confusion injected a typosquatted Python wheel into the SBOM during build.",
+    explain: "Poisoned SBOM artifact quarantined immediately; dependency lockfile preserved."
+  },
+  {
+    id: 6,
+    artifact: "ghcr.io/quantong/otel-collector:v1.9.7",
+    digest: "sha256:e49a120c...f310 (MATCHES BUILD)",
+    prov: "in-toto v1 / SLSA Build L3 (VERIFIED)",
+    builder: "github-hosted-ephemeral-ubuntu-24.04 (OIDC OK)",
+    rekor: "LogIndex #189443012 (Inclusion Proof VALID)",
+    sbom: "0 drift | All 42 Go modules hash-verified against go.sum",
+    anomalyStage: -1,
+    expected: "approve",
+    brief: "High-priority telemetry collector hotfix. Verify every SLSA L3 field carefully—do not block a legitimate clean patch.",
+    explain: "Verified SLSA L3 telemetry hotfix shipped cleanly with zero false-positive friction."
+  },
+  {
+    id: 7,
+    artifact: "ghcr.io/quantong/vault-kms-bridge:v5.0.3",
+    digest: "sha256:88cd401f...aa29 (Signed)",
+    prov: "in-toto v1 / Workflow ref forged (pull_request_target)",
+    builder: "fork-pr-runner-untrusted (OIDC sub=refs/pull/912/merge)",
+    rekor: "LogIndex #189443190 (Untrusted issuer claim)",
+    sbom: "No package diff, but signing identity is a forked PR runner",
+    anomalyStage: 1,
+    expected: "revoke",
+    brief: "EXPLOIT ATTEMPT: Forked pull_request_target workflow attempted to mint a production Fulcio signing certificate.",
+    explain: "Forked PR runner OIDC trust revoked and KMS bridge signing policy locked to protected tags."
+  },
+  {
+    id: 8,
+    artifact: "ghcr.io/quantong/ledger-settlement:v9.2.0",
+    digest: "MUTABLE BASE IMAGE python:3.12-slim (Unpinned digest)",
+    prov: "in-toto v1 / Attestation timestamp expired (>24h drift)",
+    builder: "github-hosted-ephemeral-ubuntu-24.04 (OIDC OK)",
+    rekor: "MISSING INCLUSION PROOF (Transient log timeout bypassed)",
+    sbom: "Base OS layer digest unresolved",
+    anomalyStage: 3,
+    expected: "pin",
+    brief: "FINAL AUDIT: Settlement service bypassed Rekor log verification on timeout and used an unpinned base image.",
+    explain: "Fail-closed Rekor gate restored, base image pinned by @sha256, clean rebuild queued."
+  }
+];
+
+let state = {
+  idx: 0,
+  trust: 100,
+  score: 0,
+  streak: 0,
+  timer: 45,
+  finished: false,
+  muted: false,
+  packetT: 0,
+  flashColor: null,
+  flashTicks: 0
+};
+
+let timerHandle = null;
+let audioCtx = null;
+
+function playTone(freq, dur, type) {
+  if (state.muted) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (_err) {
+    /* ignore audio autoplay blocks */
+  }
+}
+
+function toggleMute() {
+  state.muted = !state.muted;
+  document.getElementById("audioToggle").textContent = state.muted ? "SFX: OFF" : "SFX: ON";
+}
+
+function addLog(msg, cls) {
+  const box = document.getElementById("auditLog");
+  const el = document.createElement("div");
+  el.className = "log-entry " + (cls || "info");
+  el.textContent = "[" + new Date().toTimeString().slice(0, 8) + "] " + msg;
+  box.prepend(el);
+}
+
+function setField(id, text) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  const upper = text.toUpperCase();
+  if (upper.includes("MISMATCH") || upper.includes("TYPOSQUAT") || upper.includes("INVALID") || upper.includes("UNTRUSTED") || upper.includes("FORGED") || upper.includes("NOT FOUND") || upper.includes("INJECTED") || upper.includes("MISSING")) {
+    el.className = "v bad";
+  } else if (upper.includes("MUTABLE") || upper.includes("PERSISTENT") || upper.includes("EXPIRED")) {
+    el.className = "v warn";
+  } else {
+    el.className = "v ok";
+  }
+}
+
+function updateHUD() {
+  document.getElementById("hudWave").textContent = Math.min(state.idx + 1, CASES.length) + " / " + CASES.length;
+  document.getElementById("hudTrust").textContent = state.trust + "%";
+  document.getElementById("hudScore").textContent = String(state.score);
+  document.getElementById("hudStreak").textContent = String(state.streak);
+  document.getElementById("hudTimer").textContent = state.timer + "s";
+}
+
+function loadCase() {
+  if (state.idx >= CASES.length || state.trust <= 0) {
+    finishGame();
+    return;
+  }
+  const c = CASES[state.idx];
+  state.timer = 45;
+  state.packetT = 0;
+  setField("mArtifact", c.artifact);
+  setField("mDigest", c.digest);
+  setField("mProv", c.prov);
+  setField("mBuilder", c.builder);
+  setField("mRekor", c.rekor);
+  setField("mSbom", c.sbom);
+  document.getElementById("briefBox").textContent = "CASE #" + c.id + ": " + c.brief;
+  document.getElementById("stageStatus").textContent = c.anomalyStage === -1 ? "VERIFYING CLEAN" : "ANOMALY DETECTED";
+  document.getElementById("stageStatus").style.color = c.anomalyStage === -1 ? "#3ee89b" : "#ffb84d";
+  setButtonsDisabled(false);
+  updateHUD();
+}
+
+function setButtonsDisabled(flag) {
+  ["btnApprove", "btnQuarantine", "btnRevoke", "btnPin"].forEach(function (id) {
+    document.getElementById(id).disabled = flag;
+  });
+}
+
+function submitAction(action) {
+  if (state.finished) return;
+  const c = CASES[state.idx];
+  if (action === c.expected) {
+    const bonus = 150 + state.timer * 3 + state.streak * 25;
+    state.score += bonus;
+    state.streak += 1;
+    state.flashColor = "#3ee89b";
+    state.flashTicks = 18;
+    playTone(640, 0.14, "triangle");
+    addLog("PASS Case #" + c.id + " (+" + bonus + " pts): " + c.explain, "good");
+  } else {
+    state.trust = Math.max(0, state.trust - 25);
+    state.streak = 0;
+    state.flashColor = "#ff4f6d";
+    state.flashTicks = 22;
+    playTone(190, 0.22, "sawtooth");
+    addLog("BREACH Case #" + c.id + " (-25% Trust): Expected [" + c.expected.toUpperCase() + "]. " + c.explain, "bad");
+  }
+  state.idx += 1;
+  loadCase();
+}
+
+function finishGame() {
+  state.finished = true;
+  setButtonsDisabled(true);
+  if (timerHandle) {
+    clearInterval(timerHandle);
+    timerHandle = null;
+  }
+  const grade = state.trust >= 90 ? "S-TIER SLSA AUDITOR" : state.trust >= 60 ? "A-TIER DEVSECOPS LEAD" : "SUPPLY CHAIN BREACHED";
+  document.getElementById("stageStatus").textContent = grade;
+  document.getElementById("stageStatus").style.color = state.trust >= 60 ? "#3ee89b" : "#ff4f6d";
+  document.getElementById("briefBox").textContent =
+    "AUDIT COMPLETE — Grade: " + grade + " | Final Score: " + state.score + " | Cluster Trust: " + state.trust + "%. Press [R] or RESTART to replay.";
+  addLog("=== AUDIT SESSION CLOSED: " + grade + " (Score " + state.score + ", Trust " + state.trust + "%) ===", state.trust >= 60 ? "good" : "bad");
+  updateHUD();
+}
+
+function resetGame() {
+  if (timerHandle) clearInterval(timerHandle);
+  state = {
+    idx: 0,
+    trust: 100,
+    score: 0,
+    streak: 0,
+    timer: 45,
+    finished: false,
+    muted: state.muted,
+    packetT: 0,
+    flashColor: null,
+    flashTicks: 0
+  };
+  document.getElementById("auditLog").innerHTML = "";
+  addLog("SLSA Level 3 Supply Chain Audit Engine initialized (8 Cases loaded).", "info");
+  loadCase();
+  timerHandle = setInterval(function () {
+    if (state.finished) return;
+    state.timer -= 1;
+    if (state.timer <= 0) {
+      state.trust = Math.max(0, state.trust - 20);
+      state.streak = 0;
+      addLog("TIMEOUT Case #" + CASES[state.idx].id + " (-20% Trust): Unaudited artifact timed out.", "bad");
+      state.idx += 1;
+      loadCase();
+    } else {
+      updateHUD();
+    }
+  }, 1000);
+}
+
+function drawPipeline() {
+  const canvas = document.getElementById("pipeCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+
+  ctx.fillStyle = "#060b13";
+  ctx.fillRect(0, 0, W, H);
+
+  /* Background grid */
+  ctx.strokeStyle = "rgba(38, 70, 110, 0.22)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 32) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += 32) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  const curCase = CASES[Math.min(state.idx, CASES.length - 1)];
+  const anom = curCase ? curCase.anomalyStage : -1;
+
+  /* Connectors */
+  for (let i = 0; i < STAGES.length - 1; i++) {
+    const a = STAGES[i];
+    const b = STAGES[i + 1];
+    ctx.strokeStyle = (anom >= 0 && i >= anom) ? "#ff4f6d" : "#2e6ca3";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  /* Animated artifact packet */
+  if (!state.finished) {
+    state.packetT = (state.packetT + 0.0085) % 1.0;
+    const seg = state.packetT * (STAGES.length - 1);
+    const si = Math.min(STAGES.length - 2, Math.floor(seg));
+    const frac = seg - si;
+    const px = STAGES[si].x + (STAGES[si + 1].x - STAGES[si].x) * frac;
+    const py = STAGES[si].y;
+    const tainted = anom >= 0 && si >= anom;
+
+    ctx.beginPath();
+    ctx.arc(px, py, 9, 0, Math.PI * 2);
+    ctx.fillStyle = tainted ? "#ff4f6d" : "#38d9ff";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  /* Stage nodes */
+  for (let i = 0; i < STAGES.length; i++) {
+    const s = STAGES[i];
+    const isAnom = i === anom;
+    ctx.fillStyle = isAnom ? "#3a1020" : "#102138";
+    ctx.strokeStyle = isAnom ? "#ff4f6d" : "#38d9ff";
+    ctx.lineWidth = isAnom ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isAnom ? "#ff7a92" : "#d8eeff";
+    ctx.font = "bold 11px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("S" + (i + 1), s.x, s.y + 4);
+    ctx.fillStyle = "#9ec0e6";
+    ctx.font = "11px monospace";
+    ctx.fillText(s.label, s.x, s.y + 44);
+    if (isAnom) {
+      ctx.fillStyle = "#ff4f6d";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText("TAMPER", s.x, s.y - 34);
+    }
+  }
+
+  /* Header watermark inside canvas */
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#6fa3d4";
+  ctx.font = "12px monospace";
+  ctx.fillText("PROVENANCE STREAM: in-toto v1 / SLSA Build Level 3 / Sigstore Fulcio+Rekor", 16, 24);
+  ctx.fillStyle = state.trust >= 75 ? "#3ee89b" : "#ffb84d";
+  ctx.fillText("PRODUCTION ADMISSION GATE: " + (state.trust >= 75 ? "LOCKED & ENFORCING" : "DEGRADED"), 16, H - 16);
+
+  if (state.flashTicks > 0) {
+    ctx.strokeStyle = state.flashColor;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, W - 6, H - 6);
+    state.flashTicks -= 1;
+  }
+
+  window.requestAnimationFrame(drawPipeline);
+}
+
+window.addEventListener("keydown", function (e) {
+  if (e.key === "1") submitAction("approve");
+  else if (e.key === "2") submitAction("quarantine");
+  else if (e.key === "3") submitAction("revoke");
+  else if (e.key === "4") submitAction("pin");
+  else if (e.key === "r" || e.key === "R") resetGame();
+});
+
+resetGame();
+window.requestAnimationFrame(drawPipeline);
+</script>
+</body>
+</html>
