@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DLQ-OPS 2027: Kafka Poison-Pill &amp; RAG TCO Defense Command</title>
+<style>
+  :root{--bg:#060c18;--panel:#0e182b;--line:#22385c;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  .hdr{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:16px 20px;border-radius:10px;margin-bottom:16px}
+  .badge{color:var(--accent);font-size:12px;letter-spacing:1px}
+  h1{margin:4px 0 0;font-size:20px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:8px}
+  .bar{height:8px;background:#1e293b;border-radius:4px;margin-top:8px;overflow:hidden}
+  .fill{height:100%;transition:width .25s}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+  .btn{display:block;width:100%;text-align:left;background:#16233d;color:var(--txt);border:1px solid #2d446e;padding:12px 14px;border-radius:8px;margin-top:10px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);background:#1b2d4f}
+  .log{background:#050912;border:1px solid var(--line);padding:12px;border-radius:8px;min-height:110px;font-size:13px;line-height:1.5}
+  .promo{font-size:12px;color:#94a3b8;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="badge">ITCH99 // WAVE-106 ZERO-CDN TACTICAL COMMAND SIM (99TH RELEASE)</div>
+      <h1>DLQ-OPS 2027: Kafka Poison-Pill &amp; RAG TCO Defense Command</h1>
+    </div>
+    <div id="turnBadge" class="badge">TURN 1 / 6</div>
+  </div>
+  <div class="grid">
+    <div class="stat">DLQ Isolation Score: <strong id="dlqVal">56%</strong><div class="bar"><div id="dlqBar" class="fill" style="width:56%;background:var(--accent)"></div></div></div>
+    <div class="stat">RAG TCO Waste Index: <strong id="tcoVal">74%</strong><div class="bar"><div id="tcoBar" class="fill" style="width:74%;background:var(--warn)"></div></div></div>
+    <div class="stat">System Resilience: <strong id="resVal">58%</strong><div class="bar"><div id="resBar" class="fill" style="width:58%;background:var(--good)"></div></div></div>
+  </div>
+  <div id="scenarioCard" class="card"></div>
+  <div class="card"><div class="badge" style="margin-bottom:8px">COMMAND TELEMETRY LOG</div><div id="logBox" class="log">[INIT] DLQ-OPS 2027 loaded (Zero-CDN offline bundle). Enforce Kafka/SQS DLQ isolation + Enterprise RAG TCO guardrails.</div></div>
+  <div class="promo">Wave-106 Cross-Promo: LS-262 &amp; LS-263 DLQ/RAG-TCO Packs · CLI #69 s99_dlq_ragtco_guard99.py (724 Vault Rules) · 100% Non-Exclusive</div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "1. Kafka Consumer Loop Stuck on Malformed Poison-Pill Payload",
+    desc: "Partition 7 has crashed 48 times in 6 minutes on a single malformed UTF-8 Protobuf record, blocking 90k valid orders.",
+    opts: [
+      {label: "Route non-retryable deserialization errors to Kafka DLQ topic with original offset headers (DLQ-001)", dd: +12, dt: -10, dr: +11, msg: "DLQ-001 PASS: Poison pill quarantined in dead-letter topic; partition lag drained in 18s."},
+      {label: "Increase consumer max.poll.interval.ms and keep retrying forever", dd: -12, dt: +14, dr: -14, msg: "Consumer group rebalanced endlessly; downstream SLA breached."}
+    ]
+  },
+  {
+    title: "2. SQS Retry Storm Amplifying Downstream Database CPU",
+    desc: "Transient checkout timeout triggers immediate flat-interval SQS retries, hammering Postgres at 8x normal load.",
+    opts: [
+      {label: "Enforce exponential backoff + jitter and redrive policy maxReceiveCount <= 5 (DLQ-002)", dd: +11, dt: -8, dr: +10, msg: "DLQ-002 PASS: Jittered backoff broke retry synchronization; DB CPU normalized."},
+      {label: "Set visibility timeout to 1 second with unlimited retries", dd: -10, dt: +12, dr: -12, msg: "Retry storm melted primary connection pool."}
+    ]
+  },
+  {
+    title: "3. Unsafe Bulk DLQ Replay Causing Duplicate Charges",
+    desc: "Operations wants to replay 14,000 SQS DLQ messages after a hotfix without checking consumer idempotency.",
+    opts: [
+      {label: "Require deterministic idempotency_key dedup store + rate-capped canary replay (DLQ-003)", dd: +11, dt: -6, dr: +10, msg: "DLQ-003 PASS: Replay completed with 0 duplicate payments."},
+      {label: "Dump all 14,000 DLQ messages directly back to primary queue", dd: -14, dt: +10, dr: -15, msg: "340 duplicate billing events triggered emergency refunds."}
+    ]
+  },
+  {
+    title: "4. Enterprise RAG vs Full Fine-Tuning TCO Bloat",
+    desc: "Product team proposes monthly full-parameter 70B fine-tuning for 120k constantly changing support docs ($64k/mo GPU bill).",
+    opts: [
+      {label: "Switch to hybrid BM25 + quantized vector RAG with semantic prompt caching (RAGTCO-001)", dd: +6, dt: -24, dr: +10, msg: "RAGTCO-001 PASS: Knowledge updates became instant and GPU spend dropped 78%."},
+      {label: "Provision 8x H100 nodes for weekly full-weight retraining", dd: -4, dt: +22, dr: -8, msg: "Fine-tuning TCO exploded while stale facts still leaked."}
+    ]
+  },
+  {
+    title: "5. Unbounded Top-K Context Stuffing Inflating LLM Token Spend",
+    desc: "RAG pipeline injects k=40 un-reranked chunks (18k tokens/query) into flagship reasoning model.",
+    opts: [
+      {label: "Apply cross-encoder reranking capped at top-5 chunks + tiered router (RAGTCO-003)", dd: +6, dt: -20, dr: +9, msg: "RAGTCO-003 PASS: Token cost per query fell 72% with higher citation precision."},
+      {label: "Raise context window to 128k tokens on every FAQ lookup", dd: -4, dt: +18, dr: -6, msg: "P99 latency hit 9.4s and monthly token burn tripled."}
+    ]
+  },
+  {
+    title: "6. Unmonitored DLQ Retention & Missing Vector Index TTL",
+    desc: "DLQ retention expires silently in 4 days while stale embeddings bloat pgvector HNSW RAM footprint.",
+    opts: [
+      {label: "Set DLQ retention >= 14 days, S3 cold archive & vector doc TTL + INT8 quantization (DLQ-006/RAGTCO-005)", dd: +10, dt: -14, dr: +12, msg: "AUDIT PASS: Zero message loss and 60% vector RAM reduction verified."},
+      {label: "Disable DLQ alerts and keep unindexed float32 vectors forever", dd: -10, dt: +12, dr: -10, msg: "Silent data loss plus OOM kill on vector cluster."}
+    ]
+  }
+];
+let turn = 0, dlq = 56, tco = 74, res = 58;
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function renderTurn(){
+  document.getElementById("dlqVal").textContent = dlq + "%";
+  document.getElementById("dlqBar").style.width = dlq + "%";
+  document.getElementById("tcoVal").textContent = tco + "%";
+  document.getElementById("tcoBar").style.width = tco + "%";
+  document.getElementById("resVal").textContent = res + "%";
+  document.getElementById("resBar").style.width = res + "%";
+  const card = document.getElementById("scenarioCard");
+  if(turn >= SCENARIOS.length){
+    const grade = (res >= 85 && dlq >= 85 && tco <= 25) ? "S-RANK DLQ & RAG FINOPS COMMANDER" : "MISSION COMPLETE (TIGHTEN GUARDRAILS)";
+    document.getElementById("turnBadge").textContent = "AUDIT COMPLETE";
+    card.innerHTML = "<h2>Simulation Complete: " + grade + "</h2><p>Final Resilience: " + res + "% | DLQ Isolation: " + dlq + "% | RAG TCO Waste: " + tco + "%</p><p>Pair with <strong>Wave-106 LS-262 / LS-263</strong> and <strong>s99_dlq_ragtco_guard99.py</strong> (CLI #69, 724 cumulative rules).</p><button class='btn' onclick='resetGame()'>Replay DLQ-OPS 2027</button>";
+    return;
+  }
+  const sc = SCENARIOS[turn];
+  document.getElementById("turnBadge").textContent = "TURN " + (turn + 1) + " / " + SCENARIOS.length;
+  let html = "<h2>" + sc.title + "</h2><p>" + sc.desc + "</p>";
+  sc.opts.forEach((o, i) => {
+    html += "<button class='btn' onclick='pick(" + i + ")'>" + o.label + "</button>";
+  });
+  card.innerHTML = html;
+}
+function pick(i){
+  const o = SCENARIOS[turn].opts[i];
+  dlq = clamp(dlq + o.dd);
+  tco = clamp(tco + o.dt);
+  res = clamp(res + o.dr);
+  const log = document.getElementById("logBox");
+  log.innerHTML = "[TURN " + (turn + 1) + "] " + o.msg + "<br>" + log.innerHTML;
+  turn += 1;
+  renderTurn();
+}
+function resetGame(){
+  turn = 0; dlq = 56; tco = 74; res = 58;
+  document.getElementById("logBox").textContent = "[REBOOT] DLQ-OPS 2027 reset.";
+  renderTurn();
+}
+renderTurn();
+</script>
+</body>
+</html>

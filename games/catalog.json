@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 98,
+  "totalGames": 99,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1082,6 +1082,17 @@
       "url": "games/itch98/index.html",
       "cover": "games/itch98/cover.png",
       "sizeKb": 8.4
+    },
+    {
+      "num": 99,
+      "code": "ITCH99",
+      "slug": "itch99",
+      "title": "DLQ-OPS 2027: Kafka Poison-Pill & RAG TCO Defense Command",
+      "category": "SecOps & Supply Chain",
+      "tagline": "DLQ-OPS 2027: Kafka Poison-Pill & RAG TCO Defense Command",
+      "url": "games/itch99/index.html",
+      "cover": "games/itch99/cover.png",
+      "sizeKb": 8.5
     }
   ]
 }
