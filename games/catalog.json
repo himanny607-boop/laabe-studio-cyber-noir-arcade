@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 104,
+  "totalGames": 105,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1147,6 +1147,17 @@
       "tagline": "FAILOVER-OPS 2027: Multi-Region Cloud DR Failover & Usage-Metering Defense Command",
       "url": "games/itch104/index.html",
       "cover": "games/itch104/cover.png",
+      "sizeKb": 3.6
+    },
+    {
+      "num": 105,
+      "code": "ITCH105",
+      "slug": "itch105",
+      "title": "ZERO-TRUST 2027: API Gateway mTLS Rotation & AI-Token FinOps Defense Command",
+      "category": "SecOps & Supply Chain",
+      "tagline": "ZERO-TRUST 2027: API Gateway mTLS Rotation & AI-Token FinOps Defense Command",
+      "url": "games/itch105/index.html",
+      "cover": "games/itch105/cover.png",
       "sizeKb": 3.6
     }
   ]
