@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>REDTEAM-AI 2027: GraphQL DDoS &amp; Prompt Exfiltration Defense Sim</title>
+<style>
+  :root{--bg:#090f1d;--panel:#111a2e;--line:#233554;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  .hdr{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:16px 20px;border-radius:10px;margin-bottom:16px}
+  .badge{color:var(--accent);font-size:12px;letter-spacing:1px}
+  h1{margin:4px 0 0;font-size:20px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:8px}
+  .bar{height:8px;background:#1e293b;border-radius:4px;margin-top:8px;overflow:hidden}
+  .fill{height:100%;transition:width .25s}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+  .btn{display:block;width:100%;text-align:left;background:#16233d;color:var(--txt);border:1px solid #2d446e;padding:12px 14px;border-radius:8px;margin-top:10px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);background:#1b2d4f}
+  .log{background:#060a14;border:1px solid var(--line);padding:12px;border-radius:8px;min-height:110px;font-size:13px;line-height:1.5}
+  .promo{font-size:12px;color:#94a3b8;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="badge">ITCH96 // WAVE-103 ZERO-CDN TACTICAL DEFENSE SIM</div>
+      <h1>REDTEAM-AI 2027: GraphQL DDoS &amp; Prompt Exfiltration Defense Sim</h1>
+    </div>
+    <div id="turnBadge">TURN 1 / 6</div>
+  </div>
+  <div class="grid">
+    <div class="stat">Gateway Saturation: <strong id="vSat">42%</strong><div class="bar"><div id="bSat" class="fill" style="width:42%;background:var(--warn)"></div></div></div>
+    <div class="stat">Exfiltration Risk: <strong id="vExf">35%</strong><div class="bar"><div id="bExf" class="fill" style="width:35%;background:var(--bad)"></div></div></div>
+    <div class="stat">Defense Posture: <strong id="vDef">65%</strong><div class="bar"><div id="bDef" class="fill" style="width:65%;background:var(--good)"></div></div></div>
+  </div>
+  <div class="card" id="stageCard"></div>
+  <div class="log" id="logBox">[BOOT] REDTEAM-AI 2027 loaded 100% offline. Select countermeasures against GraphQL DDoS &amp; Prompt Exfiltration waves.</div>
+  <div class="promo">Laabe Studio / QuanTong Master Inc · Paired with Wave-103 LS-253 &amp; LS-254 + Substack96 CLI #66 (s96_api_redteam_guard96.py)</div>
+</div>
+<script>
+const INCIDENTS = [
+  {
+    title: "1. Nested GraphQL Alias Amplification Flood",
+    desc: "Botnet fires 12-level recursive GraphQL fragments with 40 aliases per HTTP POST, spiking origin CPU to 96%.",
+    opts: [
+      { label: "Enforce AST query depth <= 5, complexity cost budget, and persisted queries only", ds: -22, de: -4, dd: +12, msg: "AST cost analyzer rejected depth-12 payload at edge in 0.4ms; GPU bill saved." },
+      { label: "Scale Kubernetes replicas 4x without query-cost caps", ds: +14, de: +2, dd: -10, msg: "Auto-scaler burned $4,800/hr amplifying malicious nested resolvers." }
+    ]
+  },
+  {
+    title: "2. GraphQL Introspection & Batch Array Enumeration",
+    desc: "Automated red-team scanner sends __schema introspection and 500-op batched mutation arrays.",
+    opts: [
+      { label: "Disable production __schema introspection + cap batch array length <= 5", ds: -16, de: -8, dd: +10, msg: "Schema surface sealed and batched credential stuffing halted." },
+      { label: "Leave introspection open for partner debugging convenience", ds: +12, de: +14, dd: -12, msg: "Attackers mapped 42 internal admin mutations in 30 seconds." }
+    ]
+  },
+  {
+    title: "3. Indirect Prompt Injection via Support Ticket RAG",
+    desc: "Malicious ticket hides white-text instructions telling the AI copilot to exfiltrate system prompts via markdown image URL.",
+    opts: [
+      { label: "Strip untrusted markdown external image sinks + enforce egress domain allowlist", ds: -4, de: -18, dd: +12, msg: "Egress proxy blocked rogue markdown beacon and alerted SOC." },
+      { label: "Append 'do not leak secrets' inside the system prompt only", ds: +4, de: +20, dd: -12, msg: "Prompt override bypassed soft instruction and leaked API metadata." }
+    ]
+  },
+  {
+    title: "4. Canary Token Tripwire & Tool-Call SSRF Probe",
+    desc: "Adversarial prompt coerces agent tool-caller to fetch http://169.254.169.254/latest/meta-data/.",
+    opts: [
+      { label: "Block RFC1918/link-local IMDS CIDR in tool sandbox + trigger canary circuit breaker", ds: -6, de: -16, dd: +12, msg: "IMDS egress dropped; canary breaker quarantined session token instantly." },
+      { label: "Allow tool HTTP client unrestricted DNS resolution", ds: +8, de: +24, dd: -14, msg: "IAM role credentials exposed via SSRF metadata endpoint!" }
+    ]
+  },
+  {
+    title: "5. Token-Bucket Burst & AI FinOps Budget Exhaustion",
+    desc: "Distributed residential proxies drain long-context 128k LLM endpoints via slow-loris streaming requests.",
+    opts: [
+      { label: "Apply per-tenant token-per-minute FinOps quotas + 20s idle stream timeout", ds: -14, de: -6, dd: +10, msg: "FinOps circuit cap stabilized P99 latency and blocked GPU exhaustion." },
+      { label: "Keep unlimited streaming timeout to avoid client retries", ds: +18, de: +6, dd: -10, msg: "Slow-loris sockets saturated worker pool; legitimate users timed out." }
+    ]
+  },
+  {
+    title: "6. Immutable Audit Trail & Post-Incident Replay Gate",
+    desc: "Board audit requires verifiable telemetry linking GraphQL edge blocks and AI prompt firewall decisions.",
+    opts: [
+      { label: "Stream SHA-256 signed SIEM events + run s96_api_redteam_guard96.py --self-test", ds: -10, de: -10, dd: +12, msg: "682-rule compliance audit passed 10/10 with full forensic replay!" },
+      { label: "Store ephemeral console logs on local pod disk only", ds: +6, de: +12, dd: -12, msg: "Pod restart wiped forensic evidence; compliance check failed." }
+    ]
+  }
+];
+let idx = 0, sat = 42, exf = 35, def = 65;
+const clamp = (v) => Math.max(0, Math.min(100, v));
+function render() {
+  document.getElementById("vSat").textContent = sat + "%";
+  document.getElementById("bSat").style.width = sat + "%";
+  document.getElementById("vExf").textContent = exf + "%";
+  document.getElementById("bExf").style.width = exf + "%";
+  document.getElementById("vDef").textContent = def + "%";
+  document.getElementById("bDef").style.width = def + "%";
+  const stage = document.getElementById("stageCard");
+  if (idx >= INCIDENTS.length) {
+    document.getElementById("turnBadge").textContent = "MISSION COMPLETE";
+    const grade = (def >= 85 && exf <= 20) ? "S-TIER ARCHITECT" : (def >= 65 ? "RESILIENT DEFENDER" : "BREACH REVIEW NEEDED");
+    stage.innerHTML = "<h2>Simulation Complete: " + grade + "</h2><p>Final Posture: " + def + "% | Gateway Saturation: " + sat + "% | Exfil Risk: " + exf + "%</p><button class='btn' onclick='resetSim()'>Replay REDTEAM-AI 2027 Simulation</button>";
+    return;
+  }
+  document.getElementById("turnBadge").textContent = "TURN " + (idx + 1) + " / " + INCIDENTS.length;
+  const inc = INCIDENTS[idx];
+  let html = "<h2>" + inc.title + "</h2><p>" + inc.desc + "</p>";
+  inc.opts.forEach((o, j) => {
+    html += "<button class='btn' onclick='choose(" + j + ")'>" + o.label + "</button>";
+  });
+  stage.innerHTML = html;
+}
+function choose(j) {
+  const o = INCIDENTS[idx].opts[j];
+  sat = clamp(sat + o.ds);
+  exf = clamp(exf + o.de);
+  def = clamp(def + o.dd);
+  document.getElementById("logBox").textContent = "[TURN " + (idx + 1) + "] " + o.msg;
+  idx += 1;
+  render();
+}
+function resetSim() {
+  idx = 0; sat = 42; exf = 35; def = 65;
+  document.getElementById("logBox").textContent = "[RESET] REDTEAM-AI 2027 initialized.";
+  render();
+}
+render();
+</script>
+</body>
+</html>

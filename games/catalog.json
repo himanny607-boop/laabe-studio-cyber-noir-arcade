@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 95,
+  "totalGames": 96,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1049,6 +1049,17 @@
       "url": "games/itch95/index.html",
       "cover": "games/itch95/cover.png",
       "sizeKb": 8.2
+    },
+    {
+      "num": 96,
+      "code": "ITCH96",
+      "slug": "itch96",
+      "title": "REDTEAM-AI 2027: GraphQL DDoS & Prompt Exfiltration Defense Sim",
+      "category": "AI & MCP",
+      "tagline": "REDTEAM-AI 2027: GraphQL DDoS & Prompt Exfiltration Defense Sim",
+      "url": "games/itch96/index.html",
+      "cover": "games/itch96/cover.png",
+      "sizeKb": 8.1
     }
   ]
 }
