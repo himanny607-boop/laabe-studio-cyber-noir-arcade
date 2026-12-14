@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCI-SHIELD 2027 — Chargeback &amp; Serverless Bill-Shock Defense Sim</title>
+<style>
+  :root {
+    --bg: #080b12;
+    --panel: #101726;
+    --panel2: #151f33;
+    --border: #28354f;
+    --gold: #eab308;
+    --cyan: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: radial-gradient(circle at 18% 0%, #16213a 0%, var(--bg) 62%); color: var(--text); font-family: var(--sans); padding: 18px; line-height: 1.45; }
+  .wrap { max-width: 1160px; margin: 0 auto; display: grid; gap: 14px; }
+  .head { background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--gold); border-radius: 12px; padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .head h1 { font-size: 20px; color: #fff; }
+  .head .sub { font-size: 12.5px; color: var(--muted); }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #0c1220; color: var(--cyan); }
+  .badge.gold { border-color: rgba(234, 179, 8, 0.55); color: #fde047; background: rgba(234, 179, 8, 0.12); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; color: var(--muted); font-family: var(--mono); }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+  .card h2 { font-size: 15px; color: #fde047; font-family: var(--mono); letter-spacing: 0.4px; }
+  .payload { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: 12.5px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { cursor: pointer; font-family: var(--mono); font-size: 12.5px; font-weight: 600; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border); background: #19243b; color: #fff; }
+  button:hover { border-color: var(--cyan); }
+  button.block { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+  button.allow { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.55); color: #86efac; }
+  button.cap { background: rgba(234, 179, 8, 0.16); border-color: rgba(234, 179, 8, 0.55); color: #fde047; }
+  .log { max-height: 250px; overflow-y: auto; background: #0a0f1a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: var(--mono); font-size: 11.5px; display: grid; gap: 6px; }
+  .promo { background: linear-gradient(135deg, #131c31, #0d1424); border: 1px solid rgba(234, 179, 8, 0.45); border-radius: 12px; padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .promo code { background: #090d16; padding: 4px 8px; border-radius: 6px; color: #38bdf8; font-family: var(--mono); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>PCI-SHIELD 2027 — Chargeback &amp; Serverless Bill-Shock Defense Sim</h1>
+      <div class="sub">Wave-95 ITCH88 Offline HTML5 Commander · Zero-CDN · PCI-DSS 4.0 &amp; Cloud Egress Guardrails</div>
+    </div>
+    <div class="badges">
+      <span class="badge gold">ITCH88 · $3.99 EDITION</span>
+      <span class="badge">ZERO-CDN OFFLINE</span>
+      <span class="badge" id="waveBadge">WAVE 1 / 5</span>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">PCI Compliance Score</div><div class="val" id="kpiPci" style="color:#22c55e;">100%</div></div>
+    <div class="kpi"><div class="lbl">Monthly Serverless Budget</div><div class="val" id="kpiBudget" style="color:#38bdf8;">$4,200</div></div>
+    <div class="kpi"><div class="lbl">Chargeback Dispute Ratio</div><div class="val" id="kpiCb" style="color:#eab308;">0.18%</div></div>
+    <div class="kpi"><div class="lbl">Threats Neutralized</div><div class="val" id="kpiScore" style="color:#fff;">0 / 10</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>// LIVE TELEMETRY &amp; INTERCEPT CONSOLE</h2>
+      <div class="payload" id="payloadBox">Initializing PCI-SHIELD 2027 defense matrix...</div>
+      <div class="actions">
+        <button class="block" id="btnBlock">BLOCK / REVOKE TOKEN</button>
+        <button class="cap" id="btnCap">ENFORCE EGRESS &amp; 3DS2 CAP</button>
+        <button class="allow" id="btnAllow">APPROVE CLEAN TRAFFIC</button>
+        <button id="btnReset">RESTART SIM</button>
+      </div>
+      <div class="log" id="eventLog"></div>
+    </div>
+
+    <div class="card">
+      <h2>// HARDENING POLICIES (ACTIVE)</h2>
+      <div class="payload" id="policyBox">
+        [PCIS-001] SAQ-A Hosted Fields Only (No Raw PAN in DOM)<br>
+        [PCIS-002] Subresource Integrity (SRI) + CSP Script-Src Lock<br>
+        [PCIS-003] 3DS2 Step-Up for BIN/IP Mismatch &amp; Velocity &gt; 3/min<br>
+        [SVLS-001] Lambda Reserved Concurrency Hard Ceiling &lt;= 150<br>
+        [SVLS-002] NAT Gateway Egress Circuit Breaker (&lt;= 250 GB/hr)<br>
+        [SVLS-003] Zero-Trust WAF Rate Limit on Unauthenticated Edge Routes
+      </div>
+      <div class="payload" id="statusBanner">Status: STANDBY — Select the optimal defense action for incoming payload #1.</div>
+    </div>
+  </div>
+
+  <div class="promo">
+    <div>
+      <strong>Wave-95 Enterprise Kit Cross-Promo (LS-228, LS-229, LS-230):</strong>
+      Pair this sim with our <code>PCI-DSS 4.0 + Serverless Bill-Shock Playbook</code> &amp; CLI #58 (<code>s88_pci_serverless_guard88.py</code>).
+    </div>
+    <div>
+      <button id="btnCopyKit">COPY KIT REF (LS-228..230)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var SCENARIOS = [
+    { id: "EVT-01", kind: "PCI-DSS 4.0", msg: "Unpinned third-party analytics JS injected into checkout iframe (no SRI hash, DOM input listener detected).", expected: "block", penaltyPci: 25, costImpact: 0 },
+    { id: "EVT-02", kind: "CHARGEBACK", msg: "Card-testing burst: 48 transactions in 60s from rotating Tor exit nodes, AVS mismatch, 3DS2 skipped.", expected: "cap", penaltyCb: 0.45, costImpact: 1200 },
+    { id: "EVT-03", kind: "SERVERLESS", msg: "Recursive S3->Lambda->S3 trigger loop scaling to 1,800 concurrent executions ($310/hr burn).", expected: "block", penaltyPci: 0, costImpact: 6400 },
+    { id: "EVT-04", kind: "CLEAN", msg: "Verified Stripe Elements SAQ-A tokenized checkout, valid 3DS2 frictionless ECI=05, low risk score 8.", expected: "allow", penaltyPci: 5, costImpact: 0 },
+    { id: "EVT-05", kind: "EGRESS", msg: "Misconfigured public image proxy pulling 1.9 TB/hr across AWS NAT Gateway to unauthenticated scraper.", expected: "cap", penaltyPci: 0, costImpact: 3900 },
+    { id: "EVT-06", kind: "PCI-DSS 4.0", msg: "Debug middleware logging raw PAN + CVV headers to CloudWatch unencrypted JSON sink.", expected: "block", penaltyPci: 35, costImpact: 0 },
+    { id: "EVT-07", kind: "CHARGEBACK", msg: "High-ticket digital license order ($890) with prepaid virtual BIN + VPN geo mismatch.", expected: "cap", penaltyCb: 0.35, costImpact: 890 },
+    { id: "EVT-08", kind: "CLEAN", msg: "Cloudflare Worker edge cache hit (99.4% cache ratio, WAF verified, 0 origin egress).", expected: "allow", penaltyPci: 0, costImpact: 0 },
+    { id: "EVT-09", kind: "SERVERLESS", msg: "DDoS HTTP/2 flood hitting uncached SSR endpoint without WAF rate cap or concurrency ceiling.", expected: "cap", penaltyPci: 0, costImpact: 5200 },
+    { id: "EVT-10", kind: "PCI-DSS 4.0", msg: "Expired TLS 1.1 fallback cipher enabled on legacy payment webhook ingress.", expected: "block", penaltyPci: 20, costImpact: 0 }
+  ];
+
+  var idx = 0;
+  var pci = 100;
+  var budget = 4200;
+  var cb = 0.18;
+  var solved = 0;
+
+  var elWave = document.getElementById("waveBadge");
+  var elPci = document.getElementById("kpiPci");
+  var elBudget = document.getElementById("kpiBudget");
+  var elCb = document.getElementById("kpiCb");
+  var elScore = document.getElementById("kpiScore");
+  var elPayload = document.getElementById("payloadBox");
+  var elLog = document.getElementById("eventLog");
+  var elStatus = document.getElementById("statusBanner");
+
+  function appendLog(txt, color) {
+    var row = document.createElement("div");
+    row.style.color = color || "#cbd5e1";
+    row.textContent = txt;
+    elLog.prepend(row);
+  }
+
+  function render() {
+    var wave = Math.min(5, Math.floor(idx / 2) + 1);
+    elWave.textContent = "WAVE " + wave + " / 5";
+    elPci.textContent = Math.max(0, pci) + "%";
+    elBudget.textContent = "$" + budget.toLocaleString();
+    elCb.textContent = cb.toFixed(2) + "%";
+    elScore.textContent = solved + " / " + SCENARIOS.length;
+
+    if (idx >= SCENARIOS.length) {
+      elPayload.innerHTML = "<strong>SIMULATION COMPLETE</strong><br>Final PCI Score: " + Math.max(0, pci) + "% | Final Egress Spend: $" + budget + " | Chargeback Ratio: " + cb.toFixed(2) + "%";
+      elStatus.textContent = pci >= 85 && cb <= 0.65 ? "VICTORY: PCI-DSS 4.0 Audit Passed & Bill-Shock Prevented!" : "AUDIT WARNING: Review failed guardrails and restart.";
+      return;
+    }
+    var sc = SCENARIOS[idx];
+    elPayload.innerHTML = "<strong>[" + sc.id + " · " + sc.kind + "]</strong><br>" + sc.msg;
+  }
+
+  function act(choice) {
+    if (idx >= SCENARIOS.length) return;
+    var sc = SCENARIOS[idx];
+    if (choice === sc.expected) {
+      solved += 1;
+      appendLog("[PASS] " + sc.id + " (" + sc.kind + ") -> Optimal action: " + choice.toUpperCase(), "#4ade80");
+      elStatus.textContent = "PASS: " + sc.id + " neutralized cleanly.";
+    } else {
+      pci = Math.max(0, pci - (sc.penaltyPci || 0));
+      cb = cb + (sc.penaltyCb || 0);
+      budget = budget + (sc.costImpact || 0);
+      appendLog("[MISS] " + sc.id + " expected " + sc.expected.toUpperCase() + ", got " + choice.toUpperCase(), "#f87171");
+      elStatus.textContent = "BREACH / COST SPIKE on " + sc.id + "!";
+    }
+    idx += 1;
+    render();
+  }
+
+  document.getElementById("btnBlock").addEventListener("click", function () { act("block"); });
+  document.getElementById("btnCap").addEventListener("click", function () { act("cap"); });
+  document.getElementById("btnAllow").addEventListener("click", function () { act("allow"); });
+  document.getElementById("btnReset").addEventListener("click", function () {
+    idx = 0; pci = 100; budget = 4200; cb = 0.18; solved = 0;
+    elLog.innerHTML = "";
+    appendLog("[SYS] Simulation reset. Ready for Wave 1.", "#38bdf8");
+    elStatus.textContent = "Status: STANDBY — Select the optimal defense action.";
+    render();
+  });
+  document.getElementById("btnCopyKit").addEventListener("click", function () {
+    var ref = "Wave-95 Kit: LS-228 / LS-229 / LS-230 + Substack88 CLI #58 (s88_pci_serverless_guard88.py)";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ref).catch(function () {});
+    }
+    elStatus.textContent = "Copied Kit Ref: " + ref;
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

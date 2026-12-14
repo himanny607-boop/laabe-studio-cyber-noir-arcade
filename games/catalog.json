@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 87,
+  "totalGames": 88,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -961,6 +961,17 @@
       "url": "games/itch87/index.html",
       "cover": "games/itch87/cover.png",
       "sizeKb": 27.1
+    },
+    {
+      "num": 88,
+      "code": "ITCH88",
+      "slug": "itch88",
+      "title": "PCI-SHIELD 2027 — Chargeback & Serverless Bill-Shock Defense Sim",
+      "category": "Cloud & K8s",
+      "tagline": "Wave-95 ITCH88 Offline HTML5 Commander · Zero-CDN · PCI-DSS 4.0 & Cloud Egress Guardrails",
+      "url": "games/itch88/index.html",
+      "cover": "games/itch88/cover.png",
+      "sizeKb": 11.5
     }
   ]
 }
