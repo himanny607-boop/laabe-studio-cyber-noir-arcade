@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 102,
+  "totalGames": 103,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1125,6 +1125,17 @@
       "tagline": "SANDBOX-ZERO 2027: AI Agent SSRF & Cloud Snapshot Defense Sim",
       "url": "games/itch102/index.html",
       "cover": "games/itch102/cover.png",
+      "sizeKb": 3.5
+    },
+    {
+      "num": 103,
+      "code": "ITCH103",
+      "slug": "itch103",
+      "title": "CACHE-WAR 2027: Redis Hot-Key & LLM GPU Autoscaling Command",
+      "category": "AI & MCP",
+      "tagline": "CACHE-WAR 2027: Redis Hot-Key & LLM GPU Autoscaling Command",
+      "url": "games/itch103/index.html",
+      "cover": "games/itch103/cover.png",
       "sizeKb": 3.5
     }
   ]
