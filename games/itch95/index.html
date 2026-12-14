@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DR-GUARD 2027: Zero-Downtime DB Migration &amp; LLM Output Firewall Sim</title>
+<style>
+  :root{--bg:#090f1d;--panel:#111a2e;--line:#233554;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:14px 18px;border-radius:10px;margin-bottom:16px}
+  h1{font-size:18px;margin:0;color:var(--accent)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .k{font-size:11px;color:#94a3b8;text-transform:uppercase}.v{font-size:20px;font-weight:700;margin-top:4px}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+  button{cursor:pointer;background:#1d2d4e;color:var(--txt);border:1px solid var(--accent);border-radius:6px;padding:10px 12px;width:100%;text-align:left;margin-top:8px;font-size:13px}
+  button:hover{background:#253b66}
+  .log{height:240px;overflow:auto;background:#070b14;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+  .promo{margin-top:14px;font-size:12px;color:#94a3b8;border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>DR-GUARD 2027: Zero-Downtime DB Migration &amp; LLM Output Firewall Sim</h1><div style="font-size:12px;color:#94a3b8">ITCH95 (95th Release) | 100% Offline Zero-CDN Simulation | Paired with Wave-102 LS-250 &amp; LS-251</div></div>
+    <button style="width:auto;margin:0" onclick="resetSim()">Reset Guard</button>
+  </header>
+  <div class="stats">
+    <div class="card"><div class="k">DB Lock Risk</div><div class="v" id="lockRisk">88%</div></div>
+    <div class="card"><div class="k">LLM Leak Exposure</div><div class="v" id="leakRisk">92%</div></div>
+    <div class="card"><div class="k">Guard Score</div><div class="v" id="guard">60 / 100</div></div>
+    <div class="card"><div class="k">Incident Turn</div><div class="v" id="turn">1 / 6</div></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="k">Active Production Incident</div>
+      <h2 id="incTitle" style="font-size:16px;margin:8px 0;color:var(--warn)"></h2>
+      <p id="incDesc" style="font-size:13px;line-height:1.5;color:#cbd5e1"></p>
+      <div id="choices"></div>
+    </div>
+    <div class="card">
+      <div class="k">Migration &amp; Firewall Telemetry Log</div>
+      <div class="log" id="log"></div>
+      <div class="promo">Companion Toolkit: Substack95 CLI #65 (<code>s95_dbdr_llm_guard95.py</code>, 668 Rules) | Wave-102 LS-250 &amp; LS-251</div>
+    </div>
+  </div>
+</div>
+<script>
+const INCIDENTS = [
+  {
+    title: "1. Destructive ALTER TABLE Blocking Checkout Writes",
+    desc: "A 420M-row Postgres ledger table needs a non-nullable tenant_uuid column during peak traffic.",
+    opts: [
+      { label: "Run Expand-and-Contract: nullable column + NOT VALID constraint + dual-write", dl: -18, dk: -4, dg: +10, msg: "Zero table-rewrite locks! Online backfill staged safely." },
+      { label: "Execute blocking ALTER TABLE ADD COLUMN NOT NULL DEFAULT in maintenance window", dl: +8, dk: 0, dg: -12, msg: "ACCESS EXCLUSIVE lock queued 14,000 API writes; P99 latency spiked." }
+    ]
+  },
+  {
+    title: "2. Backfill Replication Lag & Lock Timeout Breach",
+    desc: "Batch backfill worker is pushing read-replica lag past 18 seconds without statement timeouts.",
+    opts: [
+      { label: "Enforce lock_timeout=1500ms, batch=2000 rows, adaptive replica-lag throttle", dl: -20, dk: -4, dg: +10, msg: "Replica lag stabilized below 200ms; zero deadlocks." },
+      { label: "Run unbounded single-transaction UPDATE across all 420M rows", dl: +10, dk: 0, dg: -14, msg: "WAL bloat triggered replica eviction and connection pool exhaustion." }
+    ]
+  },
+  {
+    title: "3. Cutover Without Shadow-Read Parity Verification",
+    desc: "Dual-write trigger is active, and teams want to flip primary reads to the new schema.",
+    opts: [
+      { label: "Require >= 99.99% shadow-read hash parity & verified < 60s rollback view", dl: -18, dk: -4, dg: +9, msg: "Parity verified (0 mismatches/10M reads); instant rollback view armed." },
+      { label: "Drop legacy columns immediately after first green smoke test", dl: +12, dk: 0, dg: -15, msg: "Orphaned worker crashed on missing legacy column with no rollback path." }
+    ]
+  },
+  {
+    title: "4. LLM Egress Leaking Customer SSN & API Keys",
+    desc: "Support copilot echoed raw prompt-injected bearer tokens and PII in a customer reply.",
+    opts: [
+      { label: "Enable deterministic DLP/PII output redactor + canary secret scanner pre-egress", dl: -6, dk: -28, dg: +9, msg: "Blocked 100% of SSN/JWT/API-key patterns before client egress." },
+      { label: "Rely solely on system prompt instruction asking model not to leak secrets", dl: 0, dk: +8, dg: -14, msg: "Indirect prompt injection bypassed system prompt within 3 turns." }
+    ]
+  },
+  {
+    title: "5. Unvalidated Tool-Call JSON & Hallucinated Citations",
+    desc: "Agent emitted malformed refund payload and fabricated policy URLs to billing webhook.",
+    opts: [
+      { label: "Enforce strict JSON-Schema validator + citation grounding & allowlist firewall", dl: -6, dk: -26, dg: +8, msg: "Malformed payloads quarantined; only grounded URLs permitted." },
+      { label: "Parse LLM text with regex and auto-execute webhook side effects", dl: 0, dk: +10, dg: -12, msg: "Corrupted JSON triggered duplicate refund dispatch." }
+    ]
+  },
+  {
+    title: "6. Canary LLM Circuit Breaker & DR Failover Drill",
+    desc: "Downstream model upgrade shows 7% schema drift; DR region cutover must stay under SLA.",
+    opts: [
+      { label: "Arm automated output-firewall circuit breaker + RPO<=5s DR cutover drill", dl: -16, dk: -24, dg: +8, msg: "DR-GUARD 2027 certification passed: zero downtime & zero PII egress." },
+      { label: "Disable telemetry sampling to reduce latency during deploy", dl: +6, dk: +8, dg: -10, msg: "Blind deployment missed drift; incident SLA breached." }
+    ]
+  }
+];
+let state = {};
+function resetSim() {
+  state = { turn: 0, lockRisk: 88, leakRisk: 92, guard: 60, logs: ["[INIT] DR-GUARD 2027 online. Auditing DB migration & LLM output firewall."] };
+  render();
+}
+function pick(idx) {
+  if (state.turn >= INCIDENTS.length) return;
+  const opt = INCIDENTS[state.turn].opts[idx];
+  state.lockRisk = Math.max(2, Math.min(100, state.lockRisk + opt.dl));
+  state.leakRisk = Math.max(2, Math.min(100, state.leakRisk + opt.dk));
+  state.guard = Math.max(0, Math.min(100, state.guard + opt.dg));
+  state.logs.unshift("[T" + (state.turn + 1) + "] " + opt.msg);
+  state.turn += 1;
+  render();
+}
+function render() {
+  document.getElementById("lockRisk").textContent = state.lockRisk + "%";
+  document.getElementById("leakRisk").textContent = state.leakRisk + "%";
+  document.getElementById("guard").textContent = state.guard + " / 100";
+  document.getElementById("turn").textContent = Math.min(state.turn + 1, 6) + " / 6";
+  document.getElementById("log").innerHTML = state.logs.map(function(l) { return "<div>" + l + "</div>"; }).join("");
+  const box = document.getElementById("choices");
+  if (state.turn >= INCIDENTS.length) {
+    document.getElementById("incTitle").textContent = state.guard >= 85 ? "MISSION PASSED: ZERO-DOWNTIME & FIREWALL CERTIFIED" : "AUDIT COMPLETE: REMEDIATION NEEDED";
+    document.getElementById("incDesc").textContent = "Final Guard Score: " + state.guard + "/100 | DB Lock Risk: " + state.lockRisk + "% | LLM Leak Exposure: " + state.leakRisk + "%.";
+    box.innerHTML = '<button onclick="resetSim()">Run New DR-GUARD Simulation</button>';
+    return;
+  }
+  const inc = INCIDENTS[state.turn];
+  document.getElementById("incTitle").textContent = inc.title;
+  document.getElementById("incDesc").textContent = inc.desc;
+  box.innerHTML = inc.opts.map(function(o, i) { return '<button onclick="pick(' + i + ')">' + o.label + '</button>'; }).join("");
+}
+resetSim();
+</script>
+</body>
+</html>
