@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DORA-OPS 2027: Cloud Egress Slasher &amp; Operational Resilience Command</title>
+<style>
+  :root{--bg:#070d19;--panel:#0f192d;--line:#223656;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  body{margin:0;background:var(--bg);color:var(--txt);padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  .hdr{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--panel);padding:16px 20px;border-radius:10px;margin-bottom:16px}
+  .badge{color:var(--accent);font-size:12px;letter-spacing:1px}
+  h1{margin:4px 0 0;font-size:20px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:8px}
+  .bar{height:8px;background:#1e293b;border-radius:4px;margin-top:8px;overflow:hidden}
+  .fill{height:100%;transition:width .25s}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+  .btn{display:block;width:100%;text-align:left;background:#16233d;color:var(--txt);border:1px solid #2d446e;padding:12px 14px;border-radius:8px;margin-top:10px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);background:#1b2d4f}
+  .log{background:#060a14;border:1px solid var(--line);padding:12px;border-radius:8px;min-height:110px;font-size:13px;line-height:1.5}
+  .promo{font-size:12px;color:#94a3b8;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="badge">ITCH98 // WAVE-105 ZERO-CDN TACTICAL COMMAND SIM</div>
+      <h1>DORA-OPS 2027: Cloud Egress Slasher &amp; Operational Resilience Command</h1>
+    </div>
+    <div id="turnBadge" class="badge">TURN 1 / 6</div>
+  </div>
+  <div class="grid">
+    <div class="stat">Egress Cost Index: <strong id="egressVal">68%</strong><div class="bar"><div id="egressBar" class="fill" style="width:68%;background:var(--warn)"></div></div></div>
+    <div class="stat">EU DORA Compliance: <strong id="doraVal">54%</strong><div class="bar"><div id="doraBar" class="fill" style="width:54%;background:var(--accent)"></div></div></div>
+    <div class="stat">Resilience Score: <strong id="resVal">62%</strong><div class="bar"><div id="resBar" class="fill" style="width:62%;background:var(--good)"></div></div></div>
+  </div>
+  <div id="scenarioCard" class="card"></div>
+  <div class="card"><div class="badge" style="margin-bottom:8px">COMMAND TELEMETRY LOG</div><div id="logBox" class="log">[INIT] DORA-OPS 2027 loaded (Zero-CDN offline bundle). Enforce NAT Egress FinOps + EU DORA resilience.</div></div>
+  <div class="promo">Wave-105 Cross-Promo: LS-259 &amp; LS-260 FinOps/DORA Packs · CLI #68 s98_egress_dora_guard98.py (710 Vault Rules) · 100% Non-Exclusive</div>
+</div>
+<script>
+const SCENARIOS = [
+  {
+    title: "1. S3 & DynamoDB Traffic Routing Through NAT Gateways",
+    desc: "Telemetry shows 420 TB/mo of private S3 backup traffic hair-pinning through paid NAT Gateways ($0.045/GB).",
+    opts: [
+      {label: "Deploy Free VPC Gateway Endpoints for S3/DynamoDB + Interface Endpoint Policy (EGRESS-001)", de: -26, dd: +6, dr: +10, msg: "EGRESS-001 PASS: VPC Gateway Endpoints slashed NAT data-processing waste immediately."},
+      {label: "Scale up NAT Gateway Elastic IPs and ignore VPC flow logs", de: +14, dd: -6, dr: -8, msg: "NAT egress bill surged +$19k/mo with zero resilience gain."}
+    ]
+  },
+  {
+    title: "2. Unshielded Multi-Origin CDN Egress Storm",
+    desc: "Regional viral launch causes 3x origin cache-miss spikes across cloud egress links.",
+    opts: [
+      {label: "Enable Origin Shielding + Tiered Cache-Control >= 86400s for immutable assets (EGRESS-002)", de: -18, dd: +5, dr: +8, msg: "EGRESS-002 PASS: Origin Shield absorbed 91% of repeat egress fetches."},
+      {label: "Forward all requests directly to raw object storage buckets", de: +12, dd: -4, dr: -10, msg: "Origin saturation spiked latency and monthly cloud egress."}
+    ]
+  },
+  {
+    title: "3. Cross-Region S3/DB Replication Over Public Internet",
+    desc: "DR replication currently streams uncompressed JSON snapshots across regions without delta compression.",
+    opts: [
+      {label: "Enforce zstd Wire Compression + Private Peering / Direct Connect Cutoff (EGRESS-004)", de: -14, dd: +8, dr: +9, msg: "EGRESS-004 PASS: Bandwidth dropped 64% with deterministic DR latency."},
+      {label: "Keep uncompressed full-table dumps every 15 minutes", de: +10, dd: -5, dr: -6, msg: "Cross-region transfer fees tripled before month-end."}
+    ]
+  },
+  {
+    title: "4. EU DORA Article 11-19 Major ICT Incident Clock",
+    desc: "A Tier-1 payment microservice experiences degraded TLS handshakes in eu-central-1.",
+    opts: [
+      {label: "Trigger Automated 30-Minute Initial DORA Incident Classification & Immutable Ledger (DORA-002)", de: -2, dd: +18, dr: +12, msg: "DORA-002 PASS: Major ICT incident dossier timestamped within 14 minutes."},
+      {label: "Wait 48 hours for manual post-mortem before notifying risk desk", de: 0, dd: -22, dr: -16, msg: "EU DORA reporting SLA breached; regulatory audit escalation triggered."}
+    ]
+  },
+  {
+    title: "5. Third-Party Cloud Concentration & TLPT Red-Team",
+    desc: "EU DORA requires verifiable exit-plan portability and Threat-Led Penetration Testing (TLPT) readiness.",
+    opts: [
+      {label: "Validate IaC Multi-Cloud Exit Runbook + 90-Day Chaos GameDay Drill (DORA-004 / DORA-005)", de: -4, dd: +14, dr: +14, msg: "DORA-004/005 PASS: Multi-region failover drill completed under RTO <= 15m."},
+      {label: "Leave single-vendor lock-in undocumented in static PDF", de: +4, dd: -14, dr: -12, msg: "Vendor concentration risk flagged as CRITICAL."}
+    ]
+  },
+  {
+    title: "6. Final Gate: Egress FinOps + DORA-OPS Audit Signoff",
+    desc: "Run the unified 14-rule deterministic compliance gate (CLI #68 / 710 Vault Rules) before production cutover.",
+    opts: [
+      {label: "Execute s98_egress_dora_guard98.py (EGRESS-001..007 + DORA-001..007)", de: -8, dd: +12, dr: +12, msg: "CLI #68 PASS: 710 cumulative engineering guardrails active!"},
+      {label: "Bypass pre-prod policy gate and push directly to prod", de: +12, dd: -16, dr: -18, msg: "Policy bypass left unguarded egress & DORA telemetry gaps."}
+    ]
+  }
+];
+let turn = 0, egress = 68, dora = 54, res = 62;
+function clamp(v){return Math.max(0, Math.min(100, v));}
+function renderTurn(){
+  document.getElementById("egressVal").textContent = egress + "%";
+  document.getElementById("doraVal").textContent = dora + "%";
+  document.getElementById("resVal").textContent = res + "%";
+  document.getElementById("egressBar").style.width = egress + "%";
+  document.getElementById("doraBar").style.width = dora + "%";
+  document.getElementById("resBar").style.width = res + "%";
+  const card = document.getElementById("scenarioCard");
+  if(turn >= SCENARIOS.length){
+    const grade = (res >= 85 && dora >= 85 && egress <= 30) ? "S-RANK DORA & FINOPS COMMANDER" : "MISSION COMPLETE (OPTIMIZE EGRESS)";
+    document.getElementById("turnBadge").textContent = "AUDIT COMPLETE";
+    card.innerHTML = "<h2>Simulation Complete: " + grade + "</h2><p>Final Resilience: " + res + "% | EU DORA Compliance: " + dora + "% | Egress Waste: " + egress + "%</p><p>Pair with <strong>Wave-105 LS-259 / LS-260</strong> and <strong>s98_egress_dora_guard98.py</strong> (CLI #68, 710 cumulative rules).</p><button class='btn' onclick='resetGame()'>Replay DORA-OPS 2027</button>";
+    return;
+  }
+  const sc = SCENARIOS[turn];
+  document.getElementById("turnBadge").textContent = "TURN " + (turn + 1) + " / " + SCENARIOS.length;
+  let html = "<h2>" + sc.title + "</h2><p>" + sc.desc + "</p>";
+  sc.opts.forEach((o, i) => {
+    html += "<button class='btn' onclick='pick(" + i + ")'>" + o.label + "</button>";
+  });
+  card.innerHTML = html;
+}
+function pick(i){
+  const o = SCENARIOS[turn].opts[i];
+  egress = clamp(egress + o.de);
+  dora = clamp(dora + o.dd);
+  res = clamp(res + o.dr);
+  const log = document.getElementById("logBox");
+  log.innerHTML = "[TURN " + (turn + 1) + "] " + o.msg + "<br>" + log.innerHTML;
+  turn += 1;
+  renderTurn();
+}
+function resetGame(){
+  turn = 0; egress = 68; dora = 54; res = 62;
+  document.getElementById("logBox").textContent = "[REBOOT] DORA-OPS 2027 reset.";
+  renderTurn();
+}
+renderTurn();
+</script>
+</body>
+</html>
