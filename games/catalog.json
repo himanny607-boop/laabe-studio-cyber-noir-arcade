@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 79,
+  "totalGames": 80,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -873,6 +873,17 @@
       "url": "games/itch79/index.html",
       "cover": "games/itch79/cover.png",
       "sizeKb": 34.6
+    },
+    {
+      "num": 80,
+      "code": "ITCH80",
+      "slug": "itch80",
+      "title": "IAM PRIVILEGE ESCALATION FORTRESS 2027 — 80th Edition Zero-Trust Sim",
+      "category": "Cloud & K8s",
+      "tagline": "80th Edition Milestone offline Cloud Identity & GraphQL Zero-Trust Fortress sim — command a 4-layer defense pipeline (Permission Boundary Gate, Org SCP & IMDSv2 Lock, STS Session Policy Down-Scoper & GraphQL Zero-Trust Gateway) across 5 escalating attack waves to defeat wildcard iam:PassRole & CreateRole privilege escalation, IMDSv1 SSRF token theft, cross-account confused deputies, __schema introspection & 80x alias batch BOLA probes (zero CDN).",
+      "url": "games/itch80/index.html",
+      "cover": "games/itch80/cover.png",
+      "sizeKb": 30.6
     }
   ]
 }

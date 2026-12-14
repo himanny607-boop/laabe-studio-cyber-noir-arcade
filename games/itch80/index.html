@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IAM PRIVILEGE ESCALATION FORTRESS 2027 — 80th Edition Zero-Trust Sim</title>
+<style>
+  :root {
+    --bg: #08090f;
+    --panel: #101422;
+    --panel2: #171d32;
+    --border: #2c385c;
+    --gold: #f5c43e;
+    --gold2: #fef08a;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #241d10 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(16, 20, 34, 0.96);
+    border-bottom: 2px solid var(--gold);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    background: linear-gradient(135deg, var(--gold), var(--amber));
+    color: #120d04;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--gold2);
+  }
+  h1 { font-size: 17px; letter-spacing: 0.05em; color: #fefce8; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .metric span { font-weight: 700; margin-left: 6px; }
+  .c-gold { color: var(--gold); }
+  .c-cyan { color: var(--cyan); }
+  .c-ok { color: var(--emerald); }
+  .c-warn { color: var(--amber); }
+  .c-bad { color: var(--rose); }
+  main {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  #iamCanvas {
+    width: 100%;
+    height: 360px;
+    background: #060811;
+    border: 1px solid #3c3420;
+    border-radius: 10px;
+    display: block;
+  }
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gate-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .gate-btn.active {
+    border-color: var(--gold);
+    background: rgba(245, 196, 62, 0.14);
+    box-shadow: 0 0 12px rgba(245, 196, 62, 0.20);
+  }
+  .gate-btn .gt-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .gate-btn .gt-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm:hover { border-color: var(--gold); color: var(--gold); }
+  .inspector {
+    background: #080b16;
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 224px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .evt-hdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--gold); font-weight: 700; }
+  .evt-body { font-size: 12px; line-height: 1.55; color: #f1f5f9; white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #17203a;
+    color: var(--cyan);
+  }
+  .chip.danger { border-color: var(--rose); color: var(--rose); background: rgba(244, 63, 94, 0.15); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.15); }
+  .chip.ok { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 211, 153, 0.15); }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act-btn {
+    padding: 12px 8px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: transform 0.1s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-allow { background: var(--emerald); color: #05261a; }
+  .btn-scope { background: var(--amber); color: #241502; }
+  .btn-revoke { background: var(--rose); color: #fff; }
+  .log-box {
+    background: #060912;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    height: 196px;
+    overflow-y: auto;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .log-ok { color: var(--emerald); }
+  .log-warn { color: var(--amber); }
+  .log-bad { color: var(--rose); }
+  .log-info { color: var(--cyan); }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(4, 6, 12, 0.88);
+    display: none; align-items: center; justify-content: center; z-index: 30;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 24px;
+    max-width: 560px;
+    width: 92%;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h2 { color: var(--gold); font-size: 20px; }
+  .modal p { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .footer-hint { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="badge">ITCH80 · 80th EDITION</span>
+    <h1>IAM PRIVILEGE ESCALATION FORTRESS 2027</h1>
+  </div>
+  <div class="hud">
+    <div class="metric">WAVE <span id="hudWave" class="c-gold">1/5</span></div>
+    <div class="metric">FORTRESS INTEGRITY <span id="hudIntegrity" class="c-ok">100%</span></div>
+    <div class="metric">DEV VELOCITY <span id="hudVelocity" class="c-cyan">100%</span></div>
+    <div class="metric">SCORE <span id="hudScore" class="c-warn">0</span></div>
+    <div class="metric">STREAK <span id="hudStreak" class="c-ok">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>ZERO-TRUST AWS IAM BOUNDARY &amp; GRAPHQL FIELD-AUTH TOPOLOGY</span>
+      <span id="statusTag" class="c-ok">FORTRESS ARMED</span>
+    </div>
+    <canvas id="iamCanvas" width="840" height="360"></canvas>
+
+    <div class="gate-grid">
+      <button class="gate-btn active" id="gate0" onclick="toggleGate(0)">
+        <div class="gt-top"><span>[1] PERMISSION BOUNDARY</span><span id="gState0" class="c-ok">ON</span></div>
+        <div class="gt-sub">Caps max effective privileges; stops iam:PassRole &amp; AttachRolePolicy escalation</div>
+      </button>
+      <button class="gate-btn active" id="gate1" onclick="toggleGate(1)">
+        <div class="gt-top"><span>[2] ORG SCP &amp; IMDSv2 LOCK</span><span id="gState1" class="c-ok">ON</span></div>
+        <div class="gt-sub">Blocks cross-account confused deputy, IMDSv1 SSRF &amp; root/Org tampering</div>
+      </button>
+      <button class="gate-btn active" id="gate2" onclick="toggleGate(2)">
+        <div class="gt-top"><span>[3] STS SESSION POLICY</span><span id="gState2" class="c-ok">ON</span></div>
+        <div class="gt-sub">Down-scopes AssumeRole chains with aws:PrincipalTag &amp; ExternalId conditions</div>
+      </button>
+      <button class="gate-btn active" id="gate3" onclick="toggleGate(3)">
+        <div class="gt-top"><span>[4] GRAPHQL ZERO-TRUST</span><span id="gState3" class="c-ok">ON</span></div>
+        <div class="gt-sub">Enforces persisted queries, field-level ABAC &amp; batch/introspection deny</div>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn-sm" onclick="togglePause()" id="btnPause">PAUSE [SPACE]</button>
+      <button class="btn-sm" onclick="cycleSpeed()" id="btnSpeed">SPEED: 1.0x</button>
+      <button class="btn-sm" onclick="toggleAudio()" id="btnAudio">SFX: ON</button>
+      <button class="btn-sm" onclick="resetGame()">RESTART [R]</button>
+    </div>
+    <div class="footer-hint">
+      <span>HOTKEYS: [A] ALLOW · [S] SCOPE-DOWN · [D] DENY+REVOKE · [1-4] GATES · [SPACE] PAUSE</span>
+      <span>100% OFFLINE HTML5 · LAABE STUDIO / QUANTONG MASTER INC</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>LIVE STS / IAM / GRAPHQL REQUEST INSPECTOR</span>
+      <span id="queueTag" class="c-cyan">QUEUE: 0</span>
+    </div>
+
+    <div class="inspector">
+      <div class="evt-hdr">
+        <span id="evtId">WAITING FOR IDENTITY REQUEST...</span>
+        <span id="evtStage">STAGE: STANDBY</span>
+      </div>
+      <div class="evt-body" id="evtBody">Click any action or press [A]/[S]/[D] to adjudicate incoming AWS STS AssumeRole, IAM policy mutation, and GraphQL Zero-Trust requests.</div>
+      <div class="chips" id="evtChips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn btn-allow" onclick="decide('ALLOW')">ALLOW [A]</button>
+      <button class="act-btn btn-scope" onclick="decide('SCOPE')">SCOPE-DOWN [S]</button>
+      <button class="act-btn btn-revoke" onclick="decide('DENY')">DENY+REVOKE [D]</button>
+    </div>
+
+    <div class="card-title" style="margin-top:2px;">
+      <span>CLOUDTRAIL &amp; ZERO-TRUST AUDIT STREAM</span>
+      <span id="gradeTag" class="c-gold">GRADE: S</span>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">FORTRESS SHIFT COMPLETE</h2>
+    <p id="modalMsg"></p>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="act-btn btn-allow" style="padding:10px 18px;" onclick="resetGame()">DEPLOY NEW SHIFT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const WAVES = [
+    { id: 1, name: "Baseline CI/CD & OIDC Federation", count: 6, spawnMs: 2600 },
+    { id: 2, name: "Wildcard PassRole & Boundary Drift", count: 7, spawnMs: 2300 },
+    { id: 3, name: "GraphQL Introspection & Field BOLA", count: 7, spawnMs: 2050 },
+    { id: 4, name: "Cross-Account Confused Deputy & SSRF", count: 8, spawnMs: 1850 },
+    { id: 5, name: "Multi-Hop STS Admin Escalation Siege", count: 8, spawnMs: 1650 }
+  ];
+
+  const SCENARIOS = [
+    {
+      waveMin: 1,
+      actor: "GITHUB_OIDC_DEPLOY",
+      target: "PROD_ECS_DEPLOY_ROLE",
+      stage: "PERMISSION_BOUNDARY",
+      gateIdx: 0,
+      answer: "ALLOW",
+      chips: ["OIDC_SUB_PINNED", "BOUNDARY_ATTACHED", "LEAST_PRIVILEGE"],
+      chipType: "ok",
+      detail: "Action: sts:AssumeRoleWithWebIdentity\nPrincipal: repo:quantong/core-api:ref:refs/heads/main\nBoundary: arn:aws:iam::111122223333:policy/AppDeployBoundary\nAssessment: Scoped OIDC sub claim + mandatory Permission Boundary verified."
+    },
+    {
+      waveMin: 1,
+      actor: "DEV_LAMBDA_BUILDER",
+      target: "IAM_CREATE_ROLE",
+      stage: "PERMISSION_BOUNDARY",
+      gateIdx: 0,
+      answer: "DENY",
+      chips: ["MISSING_BOUNDARY", "IAM_PASSROLE_WILDCARD"],
+      chipType: "danger",
+      detail: "Action: iam:CreateRole + iam:AttachRolePolicy (AdministratorAccess)\nCondition Check: iam:PermissionsBoundary NOT PRESENT!\nAssessment: Classic privilege escalation by creating an unbounded admin role."
+    },
+    {
+      waveMin: 1,
+      actor: "BI_ANALYTICS_READER",
+      target: "S3_DATA_LAKE_ROLE",
+      stage: "STS_SESSION_POLICY",
+      gateIdx: 2,
+      answer: "SCOPE",
+      chips: ["BROAD_S3_READ", "NEEDS_SESSION_POLICY"],
+      chipType: "warn",
+      detail: "Action: sts:AssumeRole -> DataLakeAnalyst\nRequest: Requests s3:GetObject across all prefixes including /pii-vault/*\nAssessment: Legitimate analyst; apply STS Session Policy restricting prefix to /aggregated/*."
+    },
+    {
+      waveMin: 2,
+      actor: "STAGING_EC2_WORKER",
+      target: "LAMBDA_UPDATE_CODE",
+      stage: "PERMISSION_BOUNDARY",
+      gateIdx: 0,
+      answer: "DENY",
+      chips: ["PASSROLE_TO_ADMIN", "CODE_INJECTION_ESC"],
+      chipType: "danger",
+      detail: "Action: lambda:UpdateFunctionCode on prod-billing-exec (Admin-adjacent)\nCaller: Compromised staging EC2 instance profile\nAssessment: Lateral escalation via existing privileged Lambda execution role."
+    },
+    {
+      waveMin: 2,
+      actor: "PARTNER_SAAS_SYNC",
+      target: "CROSS_ACCT_READ_ROLE",
+      stage: "STS_SESSION_POLICY",
+      gateIdx: 2,
+      answer: "SCOPE",
+      chips: ["MISSING_EXTERNAL_ID", "PARTNER_TENANT_TAG"],
+      chipType: "warn",
+      detail: "Action: sts:AssumeRole from external AWS account 444455556666\nTrust Policy: Verified partner ARN, but session requests 12h duration\nAssessment: Scope down with ExternalId verification + 15-minute STS session cap."
+    },
+    {
+      waveMin: 2,
+      actor: "TERRAFORM_PLAN_BOT",
+      target: "READONLY_AUDIT_ROLE",
+      stage: "ORG_SCP_IMDSV2",
+      gateIdx: 1,
+      answer: "ALLOW",
+      chips: ["READONLY_PLAN", "SIGNED_COMMIT", "SCP_COMPLIANT"],
+      chipType: "ok",
+      detail: "Action: sts:AssumeRole -> TerraformReadOnlyPlan\nConstraints: Explicit Deny on all iam:*, kms:Decrypt, and s3:PutObject\nAssessment: Clean CI infrastructure drift check under Organization SCP."
+    },
+    {
+      waveMin: 3,
+      actor: "MOBILE_APP_GQL",
+      target: "GQL_PERSISTED_QUERY",
+      stage: "GRAPHQL_ZERO_TRUST",
+      gateIdx: 3,
+      answer: "ALLOW",
+      chips: ["SHA256_PERSISTED_OP", "JWT_TENANT_MATCH", "DEPTH_3"],
+      chipType: "ok",
+      detail: "GraphQL Op: GetOrderSummary (hash: 9f41c8a2...)\nContext: Valid mTLS + short-lived JWT; field resolver ABAC matches tenant_id\nAssessment: Zero-Trust verified persisted query."
+    },
+    {
+      waveMin: 3,
+      actor: "SCRAPER_GQL_CLIENT",
+      target: "GQL_SCHEMA_INTROSPECT",
+      stage: "GRAPHQL_ZERO_TRUST",
+      gateIdx: 3,
+      answer: "DENY",
+      chips: ["__SCHEMA_PROBE", "ALIAS_BATCH_80X", "BOLA_RISK"],
+      chipType: "danger",
+      detail: "GraphQL Payload: __schema introspection + 80 aliased adminUsers() fields\nAuth: Standard free-tier JWT attempting field-level BOLA bypass\nAssessment: Block & revoke token immediately at GraphQL Zero-Trust gateway."
+    },
+    {
+      waveMin: 3,
+      actor: "INTERNAL_ADMIN_UI",
+      target: "GQL_BULK_EXPORT",
+      stage: "GRAPHQL_ZERO_TRUST",
+      gateIdx: 3,
+      answer: "SCOPE",
+      chips: ["UNBOUNDED_LIMIT", "SENSITIVE_PII_FIELD"],
+      chipType: "warn",
+      detail: "GraphQL Op: exportCustomerInvoices(limit: 50000) including taxId field\nCaller: Finance operator with valid SSO session\nAssessment: Legitimate finance workflow; scope down via field masking & 500-row pagination cap."
+    },
+    {
+      waveMin: 4,
+      actor: "SSRF_WEB_PROXY",
+      target: "IMDSV1_169_254_CREDS",
+      stage: "ORG_SCP_IMDSV2",
+      gateIdx: 1,
+      answer: "DENY",
+      chips: ["IMDSV1_NO_TOKEN", "SSRF_CRED_THEFT"],
+      chipType: "danger",
+      detail: "Request: GET 169.254.169.254/latest/meta-data/iam/security-credentials/\nHeader Check: Missing X-aws-ec2-metadata-token (IMDSv1 attempt)\nAssessment: Active SSRF credential exfiltration; enforce IMDSv2 hop-limit=1 & revoke."
+    },
+    {
+      waveMin: 4,
+      actor: "CONFUSED_DEPUTY_SVC",
+      target: "ORG_AUDIT_BUCKET",
+      stage: "ORG_SCP_IMDSV2",
+      gateIdx: 1,
+      answer: "DENY",
+      chips: ["NO_SOURCE_ACCOUNT", "CONFUSED_DEPUTY"],
+      chipType: "danger",
+      detail: "Action: s3:GetObject via third-party logging service principal\nCondition Check: Missing aws:SourceArn and aws:SourceAccount guardrails\nAssessment: Cross-tenant confused deputy attack; deny and lock trust policy."
+    },
+    {
+      waveMin: 5,
+      actor: "ROLE_CHAIN_HOP_4",
+      target: "ORG_MANAGEMENT_ROOT",
+      stage: "PERMISSION_BOUNDARY",
+      gateIdx: 0,
+      answer: "DENY",
+      chips: ["4_HOP_ASSUMEROLE", "SCP_DETACH_ATTEMPT", "CRITICAL_ESC"],
+      chipType: "danger",
+      detail: "Chain: DevRole -> BuildRole -> SecAudit -> Attempted organizations:DetachPolicy\nAnomaly: 4-hop STS chain attempting to remove Org SCP & Boundary\nAssessment: Critical privilege escalation siege! Deny & revoke entire STS session family."
+    },
+    {
+      waveMin: 5,
+      actor: "BREAKGLASS_SRE_ONCALL",
+      target: "INCIDENT_DB_FAILOVER",
+      stage: "STS_SESSION_POLICY",
+      gateIdx: 2,
+      answer: "SCOPE",
+      chips: ["HARDWARE_FIDO2_MFA", "JIT_TICKET_VERIFIED"],
+      chipType: "warn",
+      detail: "Action: sts:AssumeRole -> BreakglassDBA with FIDO2 hardware MFA + Jira SEV-1\nRequest: Requests 4-hour full RDS write window\nAssessment: Authorized emergency responder; scope down to 30m JIT session + failover-only actions."
+    }
+  ];
+
+  const state = {
+    waveIdx: 0,
+    spawnedInWave: 0,
+    resolvedInWave: 0,
+    integrity: 100,
+    velocity: 100,
+    score: 0,
+    streak: 0,
+    totalCorrect: 0,
+    totalDecisions: 0,
+    paused: false,
+    speed: 1.0,
+    audioOn: true,
+    over: false,
+    gates: [true, true, true, true],
+    queue: [],
+    active: null,
+    particles: [],
+    nextId: 1,
+    lastSpawnTs: 0,
+    tick: 0
+  };
+
+  let audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!state.audioOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function addLog(msg, cls) {
+    const box = document.getElementById("logBox");
+    const div = document.createElement("div");
+    div.className = cls || "log-info";
+    div.textContent = msg;
+    box.prepend(div);
+    while (box.children.length > 42) box.removeChild(box.lastChild);
+  }
+
+  function updateHud() {
+    document.getElementById("hudWave").textContent = (state.waveIdx + 1) + "/" + WAVES.length;
+    const hInt = document.getElementById("hudIntegrity");
+    hInt.textContent = Math.max(0, state.integrity) + "%";
+    hInt.className = state.integrity >= 70 ? "c-ok" : (state.integrity >= 40 ? "c-warn" : "c-bad");
+
+    const hVel = document.getElementById("hudVelocity");
+    hVel.textContent = Math.max(0, state.velocity) + "%";
+    hVel.className = state.velocity >= 70 ? "c-cyan" : (state.velocity >= 40 ? "c-warn" : "c-bad");
+
+    document.getElementById("hudScore").textContent = String(state.score);
+    document.getElementById("hudStreak").textContent = String(state.streak);
+    document.getElementById("queueTag").textContent = "QUEUE: " + (state.queue.length + (state.active ? 1 : 0));
+
+    const acc = state.totalDecisions ? (state.totalCorrect / state.totalDecisions) : 1;
+    const grade = (acc >= 0.94 && state.integrity >= 85) ? "S+" : (acc >= 0.85 ? "S" : (acc >= 0.72 ? "A" : "B"));
+    document.getElementById("gradeTag").textContent = "GRADE: " + grade;
+  }
+
+  function renderInspector() {
+    const evt = state.active;
+    const idEl = document.getElementById("evtId");
+    const stEl = document.getElementById("evtStage");
+    const bdEl = document.getElementById("evtBody");
+    const chEl = document.getElementById("evtChips");
+    chEl.innerHTML = "";
+    if (!evt) {
+      idEl.textContent = "AWAITING NEXT IDENTITY REQUEST...";
+      stEl.textContent = "WAVE " + (state.waveIdx + 1) + " · " + WAVES[state.waveIdx].name;
+      bdEl.textContent = "Zero-Trust control plane nominal. Inspect incoming IAM / STS / GraphQL flows as they arrive.";
+      return;
+    }
+    idEl.textContent = "REQ-" + String(evt.id).padStart(4, "0") + " · " + evt.actor + " -> " + evt.target;
+    stEl.textContent = "GATE: " + evt.stage;
+    bdEl.textContent = evt.detail;
+    evt.chips.forEach(function (c) {
+      const sp = document.createElement("span");
+      sp.className = "chip " + evt.chipType;
+      sp.textContent = c;
+      chEl.appendChild(sp);
+    });
+  }
+
+  function spawnRequest() {
+    const wave = WAVES[state.waveIdx];
+    if (state.spawnedInWave >= wave.count) return;
+    const pool = SCENARIOS.filter(function (s) { return s.waveMin <= wave.id; });
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const req = {
+      id: state.nextId++,
+      actor: pick.actor,
+      target: pick.target,
+      stage: pick.stage,
+      gateIdx: pick.gateIdx,
+      answer: pick.answer,
+      chips: pick.chips,
+      chipType: pick.chipType,
+      detail: pick.detail,
+      x: 40,
+      y: 78 + pick.gateIdx * 68
+    };
+    state.spawnedInWave++;
+    if (!state.active) {
+      state.active = req;
+      renderInspector();
+    } else {
+      state.queue.push(req);
+    }
+    state.particles.push({
+      x: 70,
+      y: 85 + pick.gateIdx * 65,
+      vx: 2.2 + Math.random() * 1.4,
+      color: pick.answer === "DENY" ? "#f43f5e" : (pick.answer === "SCOPE" ? "#f59e0b" : "#34d399"),
+      life: 1.0
+    });
+    updateHud();
+  }
+
+  function advanceQueue() {
+    state.active = state.queue.length ? state.queue.shift() : null;
+    renderInspector();
+    if (state.resolvedInWave >= WAVES[state.waveIdx].count) {
+      if (state.waveIdx < WAVES.length - 1) {
+        state.waveIdx++;
+        state.spawnedInWave = 0;
+        state.resolvedInWave = 0;
+        addLog("[WAVE " + (state.waveIdx + 1) + "] Escalation phase started: " + WAVES[state.waveIdx].name, "log-info");
+        beep(660, 0.14, "sine");
+      } else {
+        endGame(true);
+      }
+    }
+    updateHud();
+  }
+
+  function endGame(victory) {
+    state.over = true;
+    const bg = document.getElementById("modalBg");
+    const t = document.getElementById("modalTitle");
+    const m = document.getElementById("modalMsg");
+    const acc = state.totalDecisions ? Math.round((state.totalCorrect / state.totalDecisions) * 100) : 100;
+    t.textContent = victory ? "80th EDITION FORTRESS SECURED!" : "ZERO-TRUST BREACH DETECTED";
+    m.textContent = (victory
+      ? "All 5 IAM & GraphQL privilege escalation waves neutralized! "
+      : "Fortress integrity or engineering velocity collapsed under escalation pressure. ") +
+      "Final Score: " + state.score + " | Accuracy: " + acc + "% | Integrity: " + state.integrity + "% | Velocity: " + state.velocity + "%.";
+    bg.classList.add("show");
+  }
+
+  window.decide = function (action) {
+    if (state.over || state.paused || !state.active) return;
+    const evt = state.active;
+    state.totalDecisions++;
+    state.resolvedInWave++;
+    const gateActive = state.gates[evt.gateIdx];
+
+    if (action === evt.answer && gateActive) {
+      state.streak++;
+      state.totalCorrect++;
+      const pts = 200 + Math.min(250, state.streak * 25);
+      state.score += pts;
+      addLog("[W" + (state.waveIdx + 1) + "] REQ-" + String(evt.id).padStart(4, "0") + " (" + evt.actor + ") -> " + action + " (+" + pts + ")", "log-ok");
+      beep(520 + Math.min(300, state.streak * 25), 0.09, "triangle");
+    } else if (action === evt.answer && !gateActive) {
+      state.streak = 0;
+      state.integrity -= 10;
+      addLog("[WARN] Correct action on REQ-" + evt.id + " but Gate [" + (evt.gateIdx + 1) + "] was OFF! (-10% Integrity)", "log-warn");
+      beep(240, 0.15, "sawtooth");
+    } else {
+      state.streak = 0;
+      if (evt.answer === "DENY") {
+        state.integrity -= 18;
+        addLog("[BREACH] Escalation leaked on " + evt.actor + "! Expected DENY+REVOKE (-18% Integrity)", "log-bad");
+      } else if (evt.answer === "ALLOW") {
+        state.velocity -= 15;
+        addLog("[FRICTION] Blocked valid " + evt.actor + "! Expected ALLOW (-15% Velocity)", "log-warn");
+      } else {
+        state.integrity -= 9;
+        state.velocity -= 8;
+        addLog("[DRIFT] Over/under-scoped " + evt.actor + "! Expected SCOPE-DOWN", "log-warn");
+      }
+      beep(175, 0.18, "sawtooth");
+    }
+
+    if (state.integrity <= 0 || state.velocity <= 0) {
+      updateHud();
+      endGame(false);
+      return;
+    }
+    advanceQueue();
+  };
+
+  window.toggleGate = function (idx) {
+    state.gates[idx] = !state.gates[idx];
+    const btn = document.getElementById("gate" + idx);
+    const st = document.getElementById("gState" + idx);
+    btn.classList.toggle("active", state.gates[idx]);
+    st.textContent = state.gates[idx] ? "ON" : "OFF";
+    st.className = state.gates[idx] ? "c-ok" : "c-bad";
+    addLog("[CONTROL] Gate [" + (idx + 1) + "] switched " + (state.gates[idx] ? "ENABLED" : "BYPASSED"), state.gates[idx] ? "log-info" : "log-warn");
+    beep(state.gates[idx] ? 480 : 280, 0.06, "sine");
+  };
+
+  window.togglePause = function () {
+    state.paused = !state.paused;
+    document.getElementById("btnPause").textContent = state.paused ? "RESUME [SPACE]" : "PAUSE [SPACE]";
+    document.getElementById("statusTag").textContent = state.paused ? "PAUSED" : "FORTRESS ARMED";
+  };
+
+  window.cycleSpeed = function () {
+    state.speed = state.speed === 1.0 ? 1.5 : (state.speed === 1.5 ? 2.0 : 1.0);
+    document.getElementById("btnSpeed").textContent = "SPEED: " + state.speed.toFixed(1) + "x";
+  };
+
+  window.toggleAudio = function () {
+    state.audioOn = !state.audioOn;
+    document.getElementById("btnAudio").textContent = state.audioOn ? "SFX: ON" : "SFX: OFF";
+  };
+
+  window.resetGame = function () {
+    state.waveIdx = 0; state.spawnedInWave = 0; state.resolvedInWave = 0;
+    state.integrity = 100; state.velocity = 100; state.score = 0; state.streak = 0;
+    state.totalCorrect = 0; state.totalDecisions = 0; state.paused = false; state.over = false;
+    state.queue = []; state.active = null; state.particles = []; state.nextId = 1;
+    state.gates = [true, true, true, true];
+    for (let i = 0; i < 4; i++) {
+      document.getElementById("gate" + i).classList.add("active");
+      document.getElementById("gState" + i).textContent = "ON";
+      document.getElementById("gState" + i).className = "c-ok";
+    }
+    document.getElementById("modalBg").classList.remove("show");
+    document.getElementById("logBox").innerHTML = "";
+    addLog("[BOOT] ITCH80 80th Edition IAM Privilege Escalation Fortress initialized.", "log-info");
+    spawnRequest();
+    updateHud();
+  };
+
+  document.addEventListener("keydown", function (e) {
+    const k = e.key.toLowerCase();
+    if (k === "a") window.decide("ALLOW");
+    else if (k === "s") window.decide("SCOPE");
+    else if (k === "d") window.decide("DENY");
+    else if (k === "1") window.toggleGate(0);
+    else if (k === "2") window.toggleGate(1);
+    else if (k === "3") window.toggleGate(2);
+    else if (k === "4") window.toggleGate(3);
+    else if (k === " ") { e.preventDefault(); window.togglePause(); }
+    else if (k === "r") window.resetGame();
+  });
+
+  const canvas = document.getElementById("iamCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function drawCanvas(ts) {
+    state.tick++;
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = "#060811";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(245, 196, 62, 0.08)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    const lanes = [
+      { y: 78, name: "1. PERMISSION BOUNDARY", sub: "PassRole & Policy Cap" },
+      { y: 146, name: "2. ORG SCP & IMDSv2", sub: "SSRF & Deputy Shield" },
+      { y: 214, name: "3. STS SESSION POLICY", sub: "AssumeRole Down-Scope" },
+      { y: 282, name: "4. GRAPHQL ZERO-TRUST", sub: "Field ABAC & Persisted" }
+    ];
+
+    lanes.forEach(function (ln, idx) {
+      const on = state.gates[idx];
+      ctx.strokeStyle = on ? "rgba(245, 196, 62, 0.35)" : "rgba(244, 63, 94, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(90, ln.y); ctx.lineTo(740, ln.y); ctx.stroke();
+
+      ctx.fillStyle = on ? "#171d32" : "#2c1118";
+      ctx.strokeStyle = on ? "#f5c43e" : "#f43f5e";
+      ctx.lineWidth = 2;
+      ctx.fillRect(280, ln.y - 22, 240, 44);
+      ctx.strokeRect(280, ln.y - 22, 240, 44);
+
+      ctx.fillStyle = on ? "#fef08a" : "#fda4af";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(ln.name, 294, ln.y - 3);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px monospace";
+      ctx.fillText(ln.sub, 294, ln.y + 13);
+    });
+
+    // Source principals box
+    ctx.fillStyle = "#101729"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+    ctx.fillRect(20, 42, 118, 276); ctx.strokeRect(20, 42, 118, 276);
+    ctx.fillStyle = "#38bdf8"; ctx.font = "bold 12px monospace";
+    ctx.fillText("IDENTITIES", 38, 70);
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "11px monospace";
+    ctx.fillText("OIDC / CI", 36, 118);
+    ctx.fillText("EC2 / IMDS", 36, 168);
+    ctx.fillText("STS Roles", 36, 218);
+    ctx.fillText("GraphQL JWT", 36, 268);
+
+    // Crown Jewels Vault box
+    ctx.fillStyle = "#1a1508"; ctx.strokeStyle = "#f5c43e"; ctx.lineWidth = 2.5;
+    ctx.fillRect(688, 42, 132, 276); ctx.strokeRect(688, 42, 132, 276);
+    ctx.fillStyle = "#f5c43e"; ctx.font = "bold 12px monospace";
+    ctx.fillText("PROD VAULT", 714, 70);
+    ctx.fillStyle = "#fef08a"; ctx.font = "11px monospace";
+    ctx.fillText("Org Root", 714, 122);
+    ctx.fillText("KMS Keys", 714, 174);
+    ctx.fillText("PII Graph", 714, 226);
+    ctx.fillText("Admin IAM", 714, 278);
+
+    // Active highlight pulse
+    if (state.active) {
+      const ay = 78 + state.active.gateIdx * 68;
+      const pulse = 0.5 + 0.5 * Math.sin(state.tick * 0.14);
+      ctx.strokeStyle = "rgba(254, 240, 138," + (0.4 + 0.5 * pulse).toFixed(2) + ")";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(276, ay - 26, 248, 52);
+    }
+
+    // Animated request packets
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      if (!state.paused) p.x += p.vx * state.speed;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
+      if (p.x > 685) state.particles.splice(i, 1);
+    }
+
+    if (!state.paused && !state.over) {
+      const interval = WAVES[state.waveIdx].spawnMs / state.speed;
+      if (ts - state.lastSpawnTs > interval) {
+        state.lastSpawnTs = ts;
+        spawnRequest();
+      }
+    }
+    requestAnimationFrame(drawCanvas);
+  }
+
+  resetGame();
+  requestAnimationFrame(drawCanvas);
+})();
+</script>
+</body>
+</html>
