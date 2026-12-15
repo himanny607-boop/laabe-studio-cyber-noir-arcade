@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 111,
+  "totalGames": 112,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1225,6 +1225,17 @@
       "url": "games/itch111/index.html",
       "cover": "games/itch111/cover.png",
       "sizeKb": 4.2
+    },
+    {
+      "num": 112,
+      "code": "ITCH112",
+      "slug": "itch112",
+      "title": "MCP-SHIELD 2027: Autonomous AI-Agent Prompt-Injection & Cloud FinOps 300 Defense Sim",
+      "category": "AI & MCP",
+      "tagline": "MCP-SHIELD 2027: Autonomous AI-Agent Prompt-Injection & Cloud FinOps 300 Defense Sim",
+      "url": "games/itch112/index.html",
+      "cover": "games/itch112/cover.png",
+      "sizeKb": 4.3
     }
   ]
 }
