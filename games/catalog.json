@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 112,
+  "totalGames": 113,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1235,6 +1235,17 @@
       "tagline": "MCP-SHIELD 2027: Autonomous AI-Agent Prompt-Injection & Cloud FinOps 300 Defense Sim",
       "url": "games/itch112/index.html",
       "cover": "games/itch112/cover.png",
+      "sizeKb": 4.3
+    },
+    {
+      "num": 113,
+      "code": "ITCH113",
+      "slug": "itch113",
+      "title": "PROMPT-CACHE 2027: LLM Inference Margin Router & S3 Glacier Cost-Defense Sim",
+      "category": "AI & MCP",
+      "tagline": "PROMPT-CACHE 2027: LLM Inference Margin Router & S3 Glacier Cost-Defense Sim",
+      "url": "games/itch113/index.html",
+      "cover": "games/itch113/cover.png",
       "sizeKb": 4.3
     }
   ]
