@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ZERO-LOCK 2027: Zero-Downtime Schema Migration &amp; Enterprise FinOps 100K Defense Sim</title>
+  <style>
+    body{margin:0;background:#070e1c;color:#e6f1ff;font-family:system-ui,-apple-system,sans-serif;padding:24px}
+    .wrap{max-width:960px;margin:0 auto} h1{color:#38bdf8;margin:0 0 8px}
+    #hud{background:#0f1d34;border:1px solid #2b548a;padding:12px 16px;border-radius:8px;margin:14px 0;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+    .card{background:#13233d;border:1px solid #3c6ea8;border-radius:10px;padding:14px}
+    .card.safe{border-color:#34d399;background:#0f2b26}
+    button{background:#2563eb;color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600}
+    button:disabled{background:#10b981;cursor:default}
+    #resetBtn{background:#334155}
+    .promo{margin-top:18px;font-size:13px;color:#93c5fd;border-top:1px solid #1e3a5f;padding-top:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ZERO-LOCK 2027: Zero-Downtime Schema Migration &amp; Enterprise FinOps 100K Defense Sim</h1>
+    <p>Zero-CDN Tactical Simulator | Enforce Zero-Downtime Expand/Contract Schema Migration &amp; Enterprise FinOps $100K RFP Defense Gates.</p>
+    <div id="hud"><span id="hudText">Loading telemetry...</span><button id="resetBtn" type="button">NEXT WAVE</button></div>
+    <div id="targets" class="grid"></div>
+    <p id="status"></p>
+    <div class="promo">Wave-122 Cross-Promo: LS-309 &amp; LS-310 Official Store + Zero-Downtime DDL &amp; Enterprise FinOps 100K RFP Funnel (948 Rules) | Laabe Studio / QuanTong Master Inc</div>
+  </div>
+  <script>
+(() => {
+  const NODES = [
+    { id: "ddl_lock", name: "Unbounded ALTER TABLE AccessExclusiveLock Blocking Production Checkout", risk: 30, kind: "DDL-LOCK", hint: "Enforce Expand-Contract Dual-Write & <=2000ms Lock Timeout Gate (DDL-001/002)" },
+    { id: "ddl_backfill", name: "Monolithic Single-Transaction Backfill Exhausting WAL & Replica Lag", risk: 25, kind: "DDL-SYNC", hint: "Enforce CONCURRENTLY Index Build & <=5000-Row Throttled Backfill (DDL-003/004/005)" },
+    { id: "rfp_tco", name: "Opaque 100K Enterprise Vendor Lock-In & Uncapped Egress Renewal Clauses", risk: 25, kind: "RFP-FINOPS", hint: "Mandate 3-Year TCO Audit, Price-Cap Collar & Sovereign KMS Exit Escrow (RFP-001/002/004)" },
+    { id: "rfp_sla", name: "Unverified SOC2/ISO Attestation & Sub-99.95% SLA Credit Remedies", risk: 20, kind: "RFP-GOV", hint: "Lock >=99.95% SLA Credit, 24h Breach Notice & Automated CLI #85 Gate (RFP-005/006/007)" }
+  ];
+  let budget = 100, risk = 100, wave = 1, mitigated = new Set();
+  const el = (id) => document.getElementById(id);
+  function render() {
+    const list = el("targets");
+    if (!list) return;
+    list.innerHTML = "";
+    NODES.forEach((n) => {
+      const done = mitigated.has(n.id);
+      const card = document.createElement("div");
+      card.className = "card" + (done ? " safe" : "");
+      card.innerHTML = `<strong>[${n.kind}] ${n.name}</strong><p>${n.hint}</p>` +
+        `<button data-id="${n.id}" ${done ? "disabled" : ""}>${done ? "DEFENDED" : "ENFORCE GATE (-20 OPS)"}</button>`;
+      list.appendChild(card);
+    });
+    el("hudText").textContent = `WAVE ${wave} | OPS BUDGET ${budget} | DDL & RFP RISK ${risk}% | DEFENDED ${mitigated.size}/${NODES.length}`;
+    el("status").textContent = mitigated.size === NODES.length
+      ? "ALL ZERO-DOWNTIME DDL & 100K FINOPS RFP GATES LOCKED — ZERO OUTAGE & ZERO LOCK-IN."
+      : "";
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "resetBtn") {
+      mitigated.clear();
+      budget = 100;
+      risk = 100;
+      wave += 1;
+      render();
+      return;
+    }
+    const btn = e.target.closest("button[data-id]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-id");
+    const node = NODES.find((x) => x.id === id);
+    if (!node || mitigated.has(id) || budget < 20) return;
+    mitigated.add(id);
+    budget -= 20;
+    risk = Math.max(0, risk - node.risk);
+    render();
+  });
+  render();
+})();
+  </script>
+</body>
+</html>

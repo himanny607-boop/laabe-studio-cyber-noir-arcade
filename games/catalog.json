@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 114,
+  "totalGames": 115,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1258,6 +1258,17 @@
       "url": "games/itch114/index.html",
       "cover": "games/itch114/cover.png",
       "sizeKb": 4.3
+    },
+    {
+      "num": 115,
+      "code": "ITCH115",
+      "slug": "itch115",
+      "title": "ZERO-LOCK 2027: Zero-Downtime Schema Migration & Enterprise FinOps 100K Defense Sim",
+      "category": "SecOps & Supply Chain",
+      "tagline": "ZERO-LOCK 2027: Zero-Downtime Schema Migration & Enterprise FinOps 100K Defense Sim",
+      "url": "games/itch115/index.html",
+      "cover": "games/itch115/cover.png",
+      "sizeKb": 4.2
     }
   ]
 }
