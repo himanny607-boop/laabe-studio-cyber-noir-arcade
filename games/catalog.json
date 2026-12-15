@@ -1,7 +1,7 @@
 {
   "brand": "Laabe Studio",
   "project": "Cyber-Noir Detective Arcade",
-  "totalGames": 113,
+  "totalGames": 114,
   "officialPortal": "https://laabe-studio.pages.dev/",
   "githubMirrorPortal": "https://himanny607-boop.github.io/laabe-studio-site/",
   "games": [
@@ -1246,6 +1246,17 @@
       "tagline": "PROMPT-CACHE 2027: LLM Inference Margin Router & S3 Glacier Cost-Defense Sim",
       "url": "games/itch113/index.html",
       "cover": "games/itch113/cover.png",
+      "sizeKb": 4.3
+    },
+    {
+      "num": 114,
+      "code": "ITCH114",
+      "slug": "itch114",
+      "title": "DLP-PROXY 2027: Enterprise GenAI Prompt Redaction & Webhook Idempotency Defense Sim",
+      "category": "AI & MCP",
+      "tagline": "DLP-PROXY 2027: Enterprise GenAI Prompt Redaction & Webhook Idempotency Defense Sim",
+      "url": "games/itch114/index.html",
+      "cover": "games/itch114/cover.png",
       "sizeKb": 4.3
     }
   ]
